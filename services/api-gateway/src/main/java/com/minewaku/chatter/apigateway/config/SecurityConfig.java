@@ -8,8 +8,6 @@ import java.util.Arrays;
 import java.util.Base64;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.oauth2.jwt.NimbusReactiveJwtDecoder;
@@ -22,10 +20,6 @@ import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 @Configuration
 @EnableWebFluxSecurity
 public class SecurityConfig {
-
-    private static final String[] WHITE_LIST_URLS = {"/api/v*/webhooks/cloudinary/**", "/api/v*/auth/authenticate", "/api/v*/auth/verification/**", "/api/v*/auth/register",
-            "/api/v*/users/email-change/confirm",
-            "/api/v1/ws/guilds/**", "/api/v1/ws/channels/**",};
 
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
@@ -40,15 +34,20 @@ public class SecurityConfig {
         return source;
     }
 
+    /**
+     * The gateway does not authenticate requests: every service validates the access token itself and decides which of its
+     * endpoints are public, so there is no second allow-list to keep in step. The gateway's own actuator endpoints are not
+     * reachable over HTTP.
+     */
     @Bean
     SecurityWebFilterChain security(ServerHttpSecurity http, CorsConfigurationSource cors) {
         http.cors(corsSpec -> corsSpec.configurationSource(cors)).csrf(csrf -> csrf.disable())
-                .authorizeExchange(ex -> ex.pathMatchers(HttpMethod.OPTIONS).permitAll().pathMatchers(WHITE_LIST_URLS).permitAll().anyExchange().authenticated())
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
+                .authorizeExchange(ex -> ex.pathMatchers("/actuator/**").denyAll().anyExchange().permitAll());
 
         return http.build();
     }
 
+    /** Used by the rate limiter to tell users apart; it never rejects a request. */
     @Bean
     public ReactiveJwtDecoder jwtDecoder(VaultJwtProperties jwtProperties) {
         try {

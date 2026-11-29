@@ -8,21 +8,21 @@ app:
         period: 1s
         isGreedyRefill: false
 
-      - pathPattern: "api/v*/users/**"
+      - pathPattern: "/api/v*/users/**"
         initialTokens: 100
         capacity: 100
         refilltokens: 100
         period: 1s
         isGreedyRefill: false
 
-      - pathPattern: "api/v*/guilds/**"
+      - pathPattern: "/api/v*/guilds/**"
         initialTokens: 100
         capacity: 100
         refilltokens: 100
         period: 1s
         isGreedyRefill: false
 
-      - pathPattern: "api/index"
+      - pathPattern: "/api/index"
         initialTokens: 10
         capacity: 10
         refilltokens: 10
