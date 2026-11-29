@@ -43,6 +43,7 @@ public abstract class E2eSupport {
 
     public static final String PASSWORD = "S3cure-pass!";
     public static final String KEY_PREFIX = "e2e:";
+    public static final String GATEWAY_URL = "http://gateway.test:5001";
 
     protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17")
             .withDatabaseName("chatter")
@@ -65,6 +66,7 @@ public abstract class E2eSupport {
         System.setProperty("spring.cloud.vault.token", VaultContainerSupport.ROOT_TOKEN);
         VaultContainerSupport.put(
                 "common/jwt/rs256", Map.of("private-key", TestKeys.privatePem(), "public-key", TestKeys.publicPem()));
+        VaultContainerSupport.put("common/gateway", Map.of("gateway.public-base-url", GATEWAY_URL));
     }
 
     @DynamicPropertySource

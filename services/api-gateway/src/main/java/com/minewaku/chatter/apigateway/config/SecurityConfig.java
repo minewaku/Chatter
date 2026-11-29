@@ -24,6 +24,7 @@ import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
 
     private static final String[] WHITE_LIST_URLS = {"/api/v*/webhooks/cloudinary/**", "/api/v*/auth/authenticate", "/api/v*/auth/verification/**", "/api/v*/auth/register",
+            "/api/v*/users/email-change/confirm",
             "/api/v1/ws/guilds/**", "/api/v1/ws/channels/**",};
 
     @Bean

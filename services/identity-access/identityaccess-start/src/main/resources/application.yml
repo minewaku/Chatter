@@ -23,9 +23,10 @@ spring:
       kv:
         enabled: true
         backend: secret
-        # reads secret/identityaccess; the mail credentials are the keys mail.username and mail.password
+        # reads secret/identityaccess (the mail credentials are the keys mail.username and mail.password) and
+        # secret/common/gateway, shared by all services (gateway.public-base-url)
         application-name: identityaccess
-        default-context: identityaccess
+        default-context: common/gateway
   datasource:
     url: ${IDENTITY_ACCESS_DB_URL:jdbc:postgresql://localhost:5432/chatter?currentSchema=identity_access}
     username: ${IDENTITY_ACCESS_DB_USERNAME:admin}
@@ -155,7 +156,8 @@ identity-access:
       # Gmail sends as the authenticated account, so the sender defaults to the mail username
       from: ${IDENTITY_ACCESS_MAIL_FROM:${mail.username:no-reply@chatter.local}}
       subject: Verify your Chatter email
-      public-base-url: http://localhost:5001
+      # links in emails are opened from outside, so they go through the api-gateway
+      public-base-url: ${gateway.public-base-url:http://localhost:5001}
       confirm-path: /api/v1/auth/verification/confirm
       email-change-subject: Confirm your new Chatter email
       email-change-confirm-path: /api/v1/users/email-change/confirm

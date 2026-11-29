@@ -2,7 +2,7 @@
 # Push secrets from .env into Vault.
 #
 # Usage: configure-secrets.sh [--no-db] [--no-scylla] [service ...]
-#   services:   identityaccess apigateway message jwt storage   (default: all)
+#   services:   identityaccess apigateway message jwt storage gateway   (default: all)
 #   --no-db     only write KV secrets and JWT keys; skip the database engine config
 #               (use it while the databases are down or the *_VAULT_* credentials are placeholders)
 #   --no-scylla skip the ScyllaDB config of the message service only
@@ -15,11 +15,12 @@
 # Variables named <SERVICE>_<GROUP>_<FIELD> become key <group>.<field> in secret/<service>;
 # *_DB_VAULT_* and *_SCYLLA_VAULT_* configure the database engine instead.
 # 'storage' is shared by all services: STORAGE_ACCOUNT_ID / _BUCKET / _ACCESS_KEY / _SECRET_KEY go to secret/common/storage.
+# 'gateway' is shared too: GATEWAY_PUBLIC_BASE_URL goes to secret/common/gateway as gateway.public-base-url.
 set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-ALL_SERVICES=(identityaccess apigateway message jwt storage)
+ALL_SERVICES=(identityaccess apigateway message jwt storage gateway)
 declare -A HAS_POSTGRES=([identityaccess]=1 [message]=1)
 declare -A HAS_SCYLLA=([message]=1)
 POSTGRES_HOST="${VAULT_POSTGRES_HOST:-postgresql-chatter}"
@@ -155,6 +156,11 @@ configure_storage() {
   log "kv: secret/common/storage"
 }
 
+configure_gateway() {
+  kv_upsert common/gateway "$(json_obj "gateway.public-base-url=$GATEWAY_PUBLIC_BASE_URL")"
+  log "kv: secret/common/gateway"
+}
+
 for svc in "${services[@]}"; do
   if [[ $svc == jwt ]]; then
     configure_jwt
@@ -162,6 +168,10 @@ for svc in "${services[@]}"; do
   fi
   if [[ $svc == storage ]]; then
     configure_storage
+    continue
+  fi
+  if [[ $svc == gateway ]]; then
+    configure_gateway
     continue
   fi
   configure_kv "$svc"

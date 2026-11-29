@@ -38,6 +38,9 @@ class EmailChangeE2eTest extends E2eSupport {
         assertThat(signInStatus(oldEmail)).isEqualTo(200);
         assertThat(signInStatus(newEmail)).isEqualTo(401);
 
+        assertThat(mail.wasSentTo(newEmail, GATEWAY_URL + "/api/v1/users/email-change/confirm?token="))
+                .isTrue();
+
         String token = mail.latestTokenFor(newEmail).orElseThrow();
         ApiResponse confirmed = confirm(token);
 

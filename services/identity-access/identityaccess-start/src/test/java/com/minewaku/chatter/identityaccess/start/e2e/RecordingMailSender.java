@@ -55,6 +55,11 @@ public class RecordingMailSender extends JavaMailSenderImpl {
         return Optional.empty();
     }
 
+    /** Whether any message sent to the address contains the fragment. */
+    public boolean wasSentTo(String email, String fragment) {
+        return sent.stream().anyMatch(message -> isAddressedTo(message, email) && textOf(message).contains(fragment));
+    }
+
     private static boolean isAddressedTo(MimeMessage message, String email) {
         try {
             Address[] to = message.getRecipients(Message.RecipientType.TO);

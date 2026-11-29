@@ -37,7 +37,9 @@ export VAULT_HOST=localhost VAULT_PORT=5002                       # defaults
 | `IDENTITY_ACCESS_MAIL_SSL` | `true` | Implicit TLS on port 465 |
 | `IDENTITY_ACCESS_MAIL_FROM` | the mail username | Sender address |
 
-The host in the mailed link is `identity-access.verification.mail.public-base-url` (default `http://localhost:5001`).
+Mailed links point at the api-gateway: `identity-access.verification.mail.public-base-url` takes `gateway.public-base-url`
+from `secret/common/gateway` (set `GATEWAY_PUBLIC_BASE_URL` in `.env`, then run `configure-secrets.sh gateway`) and falls
+back to `http://localhost:5001` when the secret is absent. The service reads it at start-up.
 
 With no token at all, startup fails with "requires either a Token ... or a token file at ~/.vault-token".
 

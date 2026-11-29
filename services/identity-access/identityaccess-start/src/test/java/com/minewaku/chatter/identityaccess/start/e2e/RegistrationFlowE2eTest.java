@@ -30,6 +30,10 @@ class RegistrationFlowE2eTest extends E2eSupport {
         assertThat(beforeVerification.status()).isEqualTo(401);
         assertThat(beforeVerification.text("code")).isEqualTo("authentication_failed");
 
+        // the link's base address is the shared gateway.public-base-url seeded into Vault
+        assertThat(mail.wasSentTo(email, GATEWAY_URL + "/api/v1/auth/verification/confirm?token="))
+                .isTrue();
+
         String token = mail.latestTokenFor(email).orElseThrow();
         ApiResponse confirmed = api().get("/auth/verification/confirm?token=" + token, null);
         assertThat(confirmed.status()).isEqualTo(200);
