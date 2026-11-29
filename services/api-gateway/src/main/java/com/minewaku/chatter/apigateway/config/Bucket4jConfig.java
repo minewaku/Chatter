@@ -25,11 +25,8 @@ public class Bucket4jConfig {
     @Bean
     @RefreshScope
     RedisClient redisClient(RedisProperties redisProperties) {
-        log.info("port: " + redisProperties.getPort());
-        log.info("host: " + redisProperties.getHost());
-        log.info("username: " + redisProperties.getUsername());
-        log.info("password: " + redisProperties.getPassword());
-        log.info("ssl: " + redisProperties.getSsl().isEnabled());
+        // never log the credentials
+        log.info("Redis at {}:{}, ssl: {}", redisProperties.getHost(), redisProperties.getPort(), redisProperties.getSsl().isEnabled());
 
         RedisURI redisUri = RedisURI.builder().withHost(redisProperties.getHost()).withPort(redisProperties.getPort())
                 .withAuthentication(redisProperties.getUsername(), redisProperties.getPassword())
