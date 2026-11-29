@@ -7,6 +7,8 @@ spring:
   config:
     import: optional:vault://
   cloud:
+    inetutils:
+      preferred-networks: ${PREFERRED_NETWORKS:127.0.0.1}
     vault:
       # always on: the JWT signing keys can only come from Vault, so the service does not start without it
       enabled: true
@@ -55,6 +57,21 @@ spring:
           connectiontimeout: 5000
           timeout: 5000
           writetimeout: 5000
+
+eureka:
+  instance:
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:localhost}
+    instance-id: ${spring.application.name}:${spring.application.instance_id:${random.value}}
+  client:
+    # the gateway finds this service as lb://IDENTITY-ACCESS, the application name above
+    service-url:
+      defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:5000/eureka}
+    healthcheck:
+      enabled: true
+    fetch-registry: true
+    register-with-eureka: true
+    jersey:
+      enabled: false
 
 management:
   endpoints:

@@ -28,6 +28,8 @@ import org.testcontainers.utility.DockerImageName;
         classes = StartApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
+            // no registry runs in tests
+            "eureka.client.enabled=false",
             // generous limits so the other end-to-end tests never trip them; ThrottlingE2eTest overrides these
             // with @DynamicPropertySource, which outranks inline properties
             "identity-access.throttle.sign-in.max-attempts=1000",

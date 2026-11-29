@@ -13,13 +13,13 @@ public class AuthenticationRoute {
     RouteLocator authenticationRouteLocator(RouteLocatorBuilder builder, RequestThrottlingFilter requestThrottlingFilter) {
 
         return builder.routes()
-                // IDENTITYACCESS
+                // IDENTITY-ACCESS
                 .route("auth",
-                        r -> r.path("/api/v*/auth/**").filters(f -> f.filter(requestThrottlingFilter.apply(new RequestThrottlingFilter.Config()))).uri("lb://IDENTITYACCESS"))
+                        r -> r.path("/api/v*/auth/**").filters(f -> f.filter(requestThrottlingFilter.apply(new RequestThrottlingFilter.Config()))).uri("lb://IDENTITY-ACCESS"))
                 .route("user",
-                        r -> r.path("/api/v*/users/**").filters(f -> f.filter(requestThrottlingFilter.apply(new RequestThrottlingFilter.Config()))).uri("lb://IDENTITYACCESS"))
+                        r -> r.path("/api/v*/users/**").filters(f -> f.filter(requestThrottlingFilter.apply(new RequestThrottlingFilter.Config()))).uri("lb://IDENTITY-ACCESS"))
                 .route("session",
-                        r -> r.path("/api/v*/sessions/**").filters(f -> f.filter(requestThrottlingFilter.apply(new RequestThrottlingFilter.Config()))).uri("lb://IDENTITYACCESS"))
+                        r -> r.path("/api/v*/sessions/**").filters(f -> f.filter(requestThrottlingFilter.apply(new RequestThrottlingFilter.Config()))).uri("lb://IDENTITY-ACCESS"))
 
                 // PROFILE
                 .route("profile",
