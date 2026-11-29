@@ -18,12 +18,11 @@
 	<artifactId>service-registry</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>service-registry</name>
-	<description>Chatter Service Registry Parent Project</description>
+	<description>Chatter Service Registry (Eureka server)</description>
 	
 
     <properties>
-		<maven.compiler.release>21</maven.compiler.release>
-		<spring-boot.version>3.5.16</spring-boot.version>
+		<java.version>21</java.version>
 		<spring-cloud.version>2025.0.0</spring-cloud.version>
 	</properties>
 
@@ -56,28 +55,17 @@
 		</dependency>
 		
 		<!-- https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-devtools -->
-        <dependency>
-          <groupId>org.springframework.boot</groupId>
-          <artifactId>spring-boot-devtools</artifactId>
-        </dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-devtools</artifactId>
+			<scope>runtime</scope>
+			<optional>true</optional>
+		</dependency>
 
 		<!-- https://mvnrepository.com/artifact/org.springframework.boot/spring-boot-starter-actuator -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
-		</dependency>
-
-
-
-		<!-- 
-			*** LOMBOK PACKAGES ***
-		-->
-		
-		<!-- https://mvnrepository.com/artifact/org.projectlombok/lombok -->
-		<dependency>
-			<groupId>org.projectlombok</groupId>
-			<artifactId>lombok</artifactId>
-			<scope>provided</scope>
 		</dependency>
 	</dependencies>
 
@@ -85,24 +73,10 @@
 	<build>
 		<plugins>
 
-			<!-- Define all the stuff for the compilation process -->
+			<!-- repackages the jar so that it runs with java -jar -->
 			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-	            <artifactId>maven-compiler-plugin</artifactId>
-	            <configuration>
-					<release>${java.version}</release>
-
-					<compilerArgs>
-						<arg>-parameters</arg>
-					</compilerArgs>
-	                
-	                <annotationProcessorPaths>
-	                    <path>
-	                        <groupId>org.projectlombok</groupId>
-	                        <artifactId>lombok</artifactId>
-	                    </path>
-	                </annotationProcessorPaths>
-	            </configuration>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
 		</plugins>
 	</build>
