@@ -27,7 +27,7 @@ Do not maintain a separate topic catalog.
 ## Key Files
 
 ```text
-docker-compose.yml                 # includes kafka-connect-chatter (Debezium relay, REST on 127.0.0.1:5004)
+docker-compose.yml                 # includes kafka-connect-chatter (Debezium relay, REST on 127.0.0.1:8083)
 scripts/create-topics.sh
 scripts/register-connectors.sh     # registers connectors/*.json with Kafka Connect
 scripts/soak-relay.sh              # outage soak for the relay

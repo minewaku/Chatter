@@ -6,7 +6,7 @@ if ! command -v kafka-topics >/dev/null 2>&1; then
   exec docker exec -i kafka-chatter bash /opt/kafka/scripts/create-topics.sh
 fi
 
-BROKER="kafka-chatter:5003"
+BROKER="kafka-chatter:9092"
 REPLICATION_FACTOR=1
 
 create_topic() {

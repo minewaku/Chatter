@@ -16,7 +16,7 @@ PG_ENV="$HERE/../../postgresql/.env"
 PG_CONTAINER="${POSTGRES_CONTAINER:-postgresql-chatter}"
 BROKER_CONTAINER=kafka-chatter
 CONNECT_CONTAINER=kafka-connect-chatter
-BROKER="kafka-chatter:5003"
+BROKER="kafka-chatter:9092"
 TOPIC="identityaccess.soak.v1"
 
 env_value() { [[ -f $PG_ENV ]] && grep -E "^$1=" "$PG_ENV" | tail -n 1 | cut -d= -f2- | tr -d '\r' || true; }

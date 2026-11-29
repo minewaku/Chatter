@@ -24,7 +24,7 @@ final class VaultSigningKeyLoader {
     private final String endpoint;
     private final String location;
 
-    /** {@code endpoint} is only used in messages, for example {@code http://localhost:5002}. */
+    /** {@code endpoint} is only used in messages, for example {@code http://localhost:8200}. */
     VaultSigningKeyLoader(VaultOperations vault, JwtProperties.Keys keys, String endpoint) {
         this.vault = vault;
         this.keys = keys;

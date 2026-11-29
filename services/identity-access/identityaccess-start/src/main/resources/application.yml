@@ -1,5 +1,5 @@
 server:
-  port: ${IDENTITY_ACCESS_SERVER_PORT:5001}
+  port: ${IDENTITY_ACCESS_SERVER_PORT:5002}
 
 spring:
   application:
@@ -16,7 +16,7 @@ spring:
       enabled: true
       scheme: ${VAULT_SCHEME:http}
       host: ${VAULT_HOST:localhost}
-      port: ${VAULT_PORT:5002}
+      port: ${VAULT_PORT:8200}
       authentication: TOKEN
       token: ${VAULT_TOKEN:}
       fail-fast: false

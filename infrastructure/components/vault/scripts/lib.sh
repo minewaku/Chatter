@@ -73,7 +73,7 @@ load_config() {
   if [[ -f $INIT_FILE ]]; then
     load_env_file "$INIT_FILE"
   fi
-  export VAULT_ADDR="${VAULT_ADDR:-http://127.0.0.1:5002}"
+  export VAULT_ADDR="${VAULT_ADDR:-http://127.0.0.1:8200}"
 }
 
 # Variable names the template (.env.example) declares for a service prefix.

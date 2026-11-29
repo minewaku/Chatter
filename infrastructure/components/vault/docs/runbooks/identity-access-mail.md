@@ -28,7 +28,7 @@ The service reads `secret/identityaccess` through Spring Cloud Vault, so it need
 
 ```bash
 export VAULT_TOKEN=<token that can read secret/identityaccess>   # local dev: the value in .vault-init, or run `vault login`
-export VAULT_HOST=localhost VAULT_PORT=5002                       # defaults
+export VAULT_HOST=localhost VAULT_PORT=8200                       # defaults
 ```
 
 | Setting | Default | Purpose |

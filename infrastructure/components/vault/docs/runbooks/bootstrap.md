@@ -23,7 +23,7 @@ Add `--configure` to also push the secrets from `.env` ([configure secrets](conf
 ## Use the CLI yourself
 
 ```bash
-export VAULT_ADDR=http://127.0.0.1:5002
+export VAULT_ADDR=http://127.0.0.1:8200
 export VAULT_TOKEN=$(sed -n 's/^VAULT_TOKEN=//p' infrastructure/components/vault/.vault-init)
 ```
 
@@ -35,7 +35,7 @@ If the `vault` binary is not installed: `docker exec -i -e VAULT_TOKEN vault-cha
 |---------|-----|
 | `Vault is not initialised but .vault-init exists` | `data/` was deleted but `.vault-init` was not; see [reset](reset.md). |
 | `Vault is sealed and VAULT_UNSEAL_KEY is not set` | Restore `.vault-init` or set `VAULT_UNSEAL_KEY` in `.env`. |
-| `Vault did not become reachable` | `docker logs vault-chatter`; check that port 5002 is free. |
+| `Vault did not become reachable` | `docker logs vault-chatter`; check that port 8200 is free. |
 
 ## Next
 

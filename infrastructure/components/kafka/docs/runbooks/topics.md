@@ -26,7 +26,7 @@ Edit `infrastructure/components/kafka/scripts/create-topics.sh`, then rerun it.
 
 ```bash
 kafka-topics \
-  --bootstrap-server kafka-chatter:5003 \
+  --bootstrap-server kafka-chatter:9092 \
   --delete \
   --topic <topic_name>
 ```

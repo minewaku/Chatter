@@ -27,7 +27,7 @@ See [configure secrets](docs/runbooks/configure-secrets.md) for the naming conve
 ## Layout
 
 ```
-docker-compose.yml        # Standalone Vault server (127.0.0.1:5002, file storage in data/)
+docker-compose.yml        # Standalone Vault server (127.0.0.1:8200, file storage in data/)
 .env / .env.example      # Credentials you fill in (gitignored) / committed template and manifest
 scripts/start.sh          # Start, initialise on first run, unseal, optionally configure
 scripts/configure-secrets.sh  # .env -> Vault (KV, database roles, JWT keys), per service

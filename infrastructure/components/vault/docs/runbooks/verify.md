@@ -9,4 +9,4 @@ Use the corresponding path for other services (`secret/message`, `secret/common/
 
 ## UI
 
-Vault UI is available at `http://localhost:5002`. Sign in with the token from `infrastructure/components/vault/.vault-init`.
+Vault UI is available at `http://localhost:8200`. Sign in with the token from `infrastructure/components/vault/.vault-init`.

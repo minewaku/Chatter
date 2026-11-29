@@ -28,14 +28,16 @@ services:
     user: root
     depends_on:
       - kafka-zookeeper-chatter
+    # Both listeners are reached on 9092: containers use kafka-chatter:9092, the host uses localhost:9092. Two
+    # listeners cannot share a port, so the host one listens on 29092 inside the container and is published as 9092.
     ports:
-      - "5003:5003"
+      - "9092:29092"
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: kafka-zookeeper-chatter:2181
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
-      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:5003
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-chatter:29092,EXTERNAL://localhost:5003   
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,EXTERNAL://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-chatter:9092,EXTERNAL://localhost:9092
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
@@ -53,7 +55,7 @@ services:
       - "8080:8080"
     environment:
       - KAFKA_CLUSTERS_0_NAME=local
-      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka-chatter:29092
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka-chatter:9092
       - KAFKA_CLUSTERS_0_READONLY=false
     depends_on:
       - kafka-chatter
@@ -70,9 +72,9 @@ services:
     depends_on:
       - kafka-chatter
     ports:
-      - "127.0.0.1:5004:8083"
+      - "127.0.0.1:8083:8083"
     environment:
-      BOOTSTRAP_SERVERS: kafka-chatter:29092
+      BOOTSTRAP_SERVERS: kafka-chatter:9092
       GROUP_ID: connect-chatter
       CONFIG_STORAGE_TOPIC: connect-configs
       OFFSET_STORAGE_TOPIC: connect-offsets

@@ -33,9 +33,9 @@ PostgreSQL connector) reads the insert from the Postgres change log and publishe
 ## Verify
 
 ```bash
-curl -s localhost:5004/connectors/identity-access-outbox/status      # connector and task: RUNNING
-curl -s localhost:5004/connectors/identity-access-outbox/config      # shows ${env:...} placeholders, no password
-docker exec kafka-chatter kafka-console-consumer --bootstrap-server kafka-chatter:5003 \
+curl -s localhost:8083/connectors/identity-access-outbox/status      # connector and task: RUNNING
+curl -s localhost:8083/connectors/identity-access-outbox/config      # shows ${env:...} placeholders, no password
+docker exec kafka-chatter kafka-console-consumer --bootstrap-server kafka-chatter:9092 \
   --topic identityaccess.user.v1 --from-beginning --max-messages 1 --timeout-ms 30000 \
   --property print.key=true --property print.headers=true
 ```
@@ -62,7 +62,7 @@ while no relay was reading are then lost.
 ## Reset
 
 ```bash
-curl -s -X DELETE localhost:5004/connectors/identity-access-outbox
+curl -s -X DELETE localhost:8083/connectors/identity-access-outbox
 docker exec postgresql-chatter psql -U admin -d chatter -c "SELECT pg_drop_replication_slot('identity_access_outbox')"
 docker exec postgresql-chatter psql -U admin -d chatter -c "DROP PUBLICATION IF EXISTS identity_access_outbox"
 ```
@@ -79,6 +79,6 @@ automatically; remove them by hand if you want:
 for t in dev.shared.event.identityaccess.user dev.internal.event.identityaccess.outbox dev.internal.event.identityaccess.dlq \
          debezium-offsets.identityaccess debezium-offsets.profile debezium-offsets.message \
          debezium-schema-history.identityaccess debezium-schema-history.profile debezium-schema-history.message; do
-  docker exec kafka-chatter kafka-topics --bootstrap-server kafka-chatter:5003 --delete --topic "$t" || true
+  docker exec kafka-chatter kafka-topics --bootstrap-server kafka-chatter:9092 --delete --topic "$t" || true
 done
 ```

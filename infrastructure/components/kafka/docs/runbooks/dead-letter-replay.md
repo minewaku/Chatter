@@ -16,7 +16,7 @@ The notice processing is idempotent (deleting a profile that is already gone is 
 ## Inspect
 
 ```bash
-docker exec kafka-chatter kafka-console-consumer --bootstrap-server kafka-chatter:5003 \
+docker exec kafka-chatter kafka-console-consumer --bootstrap-server kafka-chatter:9092 \
   --topic identityaccess.user.v1.profile.dlt --from-beginning --timeout-ms 10000 \
   --property print.key=true --property print.headers=true --property print.partition=true
 ```
@@ -25,7 +25,7 @@ The key is the user id; the headers include the original `eventType` and `id`, a
 
 ```bash
 docker exec kafka-chatter kafka-run-class kafka.tools.GetOffsetShell \
-  --broker-list kafka-chatter:5003 --topic identityaccess.user.v1.profile.dlt
+  --broker-list kafka-chatter:9092 --topic identityaccess.user.v1.profile.dlt
 ```
 
 (The topic is never trimmed by the service; the offsets are the total ever dead-lettered.)
@@ -38,7 +38,7 @@ The console producer reads one line per record as `headers<TAB>key<TAB>value` wh
 
 ```bash
 printf 'eventType:UserSoftDeleted,id:0197...\t123456789\t{"eventId":"0197...","userId":"123456789","occurredAt":"2026-10-29T08:15:30Z"}\n' | \
-docker exec -i kafka-chatter kafka-console-producer --bootstrap-server kafka-chatter:5003 \
+docker exec -i kafka-chatter kafka-console-producer --bootstrap-server kafka-chatter:9092 \
   --topic identityaccess.user.v1 \
   --property parse.headers=true --property parse.key=true
 ```
@@ -50,7 +50,7 @@ Take the value and `eventId` from the dead-lettered record, not from memory.
 Resetting the consumer group re-reads the main topic, which re-applies every notice since that point. Because processing is idempotent this is safe, but stop `profile` first (a group with active members cannot be reset):
 
 ```bash
-docker exec kafka-chatter kafka-consumer-groups --bootstrap-server kafka-chatter:5003 \
+docker exec kafka-chatter kafka-consumer-groups --bootstrap-server kafka-chatter:9092 \
   --group profile --topic identityaccess.user.v1 --reset-offsets --to-datetime 2026-10-29T00:00:00.000 --dry-run
 # review the plan, then repeat with --execute instead of --dry-run
 ```
@@ -60,7 +60,7 @@ Use `--to-earliest` for everything the topic still holds, or `--shift-by -N` for
 ## Verify the outcome
 
 ```bash
-docker exec kafka-chatter kafka-consumer-groups --bootstrap-server kafka-chatter:5003 --group profile --describe
+docker exec kafka-chatter kafka-consumer-groups --bootstrap-server kafka-chatter:9092 --group profile --describe
 ```
 
 `LAG` should fall to 0. Then read the user's profile (`GET /api/v1/profiles/{id}` returns defaults once the row is gone) and, for the images, check `profile.pending_image_removal` is draining.

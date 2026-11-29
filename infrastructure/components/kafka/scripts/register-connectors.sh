@@ -4,7 +4,7 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CONNECT_URL="${CONNECT_URL:-http://localhost:5004}"
+CONNECT_URL="${CONNECT_URL:-http://localhost:8083}"
 # shellcheck source=../../../shared/scripts/relay-env.sh
 source "$HERE/../../../shared/scripts/relay-env.sh"
 
