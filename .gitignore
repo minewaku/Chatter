@@ -194,3 +194,6 @@ services/identity-access/email.txt
 
 # local list of gitignored files to copy into new worktrees
 .worktreeinclude
+
+# worktrees created by Claude Code
+.claude/worktrees/
