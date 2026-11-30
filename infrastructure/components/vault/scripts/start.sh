@@ -41,7 +41,7 @@ if ! vault_is_initialized; then
 fi
 
 if vault_is_sealed; then
-  [[ -n ${VAULT_UNSEAL_KEY:-} ]] || die "Vault is sealed and VAULT_UNSEAL_KEY is not set (.env or $INIT_FILE)"
+  [[ -n ${VAULT_UNSEAL_KEY:-} ]] || die "Vault is sealed and VAULT_UNSEAL_KEY is not set (environment, .vault-init or .env)"
   unseal_vault "$VAULT_UNSEAL_KEY"
 fi
 

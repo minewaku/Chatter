@@ -18,7 +18,9 @@ It will:
 
 Add `--configure` to also push the secrets from `.env` ([configure secrets](configure-secrets.md)).
 
-`VAULT_UNSEAL_KEY` and `VAULT_TOKEN` set in `.env` or the environment take precedence over `.vault-init`.
+`.vault-init` is the one place the unseal key and root token are kept; do not copy them into `.env`. The scripts take
+`VAULT_UNSEAL_KEY` and `VAULT_TOKEN` from the shell environment first, then `.vault-init` (from a git worktree: the main
+checkout's), then `.env`. Services do not read `.vault-init`: put the token in each service's `VAULT_TOKEN`.
 
 ## Use the CLI yourself
 
@@ -34,7 +36,7 @@ If the `vault` binary is not installed: `docker exec -i -e VAULT_TOKEN vault-cha
 | Symptom | Fix |
 |---------|-----|
 | `Vault is not initialised but .vault-init exists` | `data/` was deleted but `.vault-init` was not; see [reset](reset.md). |
-| `Vault is sealed and VAULT_UNSEAL_KEY is not set` | Restore `.vault-init` or set `VAULT_UNSEAL_KEY` in `.env`. |
+| `Vault is sealed and VAULT_UNSEAL_KEY is not set` | Restore `.vault-init`, or export `VAULT_UNSEAL_KEY`. |
 | `Vault did not become reachable` | `docker logs vault-chatter`; check that port 8200 is free. |
 
 ## Next

@@ -13,21 +13,40 @@ VAULT_CONTAINER="${VAULT_CONTAINER:-vault-chatter}"
 log() { printf '%s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
-# ---------------------------------------------------------------- env file
+# ---------------------------------------------------------------- local files
+
+# This folder's path in the main checkout. Git worktrees do not share untracked files, so the
+# main checkout's copy is the fallback for them.
+main_vault_dir() {
+  local common_dir
+  common_dir="$(git -C "$ROOT_DIR" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+  [[ -n $common_dir ]] || return 0
+  printf '%s\n' "${common_dir%/.git}/${VAULT_DIR#"$ROOT_DIR"/}"
+}
+
+# The keys start.sh saved: this folder's .vault-init, then the main checkout's.
+find_init_file() {
+  local main_dir candidate
+  main_dir="$(main_vault_dir)"
+  for candidate in "$INIT_FILE" "${main_dir:+$main_dir/.vault-init}"; do
+    if [[ -n $candidate && -f $candidate ]]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
 
 # Resolution order: $VAULT_ENV_FILE, this folder's .env, the main checkout's copy of it,
-# then a legacy repository-root .env. Git worktrees do not share untracked files, so the
-# main checkout is a fallback.
+# then a legacy repository-root .env.
 find_env_file() {
-  local common_dir main_root candidate vault_rel
+  local main_dir candidate
   if [[ -n ${VAULT_ENV_FILE:-} ]]; then
     printf '%s\n' "$VAULT_ENV_FILE"
     return 0
   fi
-  common_dir="$(git -C "$ROOT_DIR" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
-  main_root="${common_dir%/.git}"
-  vault_rel="${VAULT_DIR#"$ROOT_DIR"/}"
-  for candidate in "$VAULT_DIR/.env" "${main_root:+$main_root/$vault_rel/.env}" "$ROOT_DIR/.env"; do
+  main_dir="$(main_vault_dir)"
+  for candidate in "$VAULT_DIR/.env" "${main_dir:+$main_dir/.env}" "$ROOT_DIR/.env"; do
     if [[ -n $candidate && -f $candidate ]]; then
       printf '%s\n' "$candidate"
       return 0
@@ -62,16 +81,19 @@ load_env_file() {
   done < "$file"
 }
 
+# The first value of a variable wins: the shell environment, then .vault-init, then .env. So a key
+# left in .env cannot shadow the one start.sh saved for the Vault that exists now.
 load_config() {
-  local env_file
+  local init_file env_file
+  if init_file="$(find_init_file)"; then
+    load_env_file "$init_file"
+    log "Loaded $init_file"
+  fi
   if env_file="$(find_env_file)"; then
     load_env_file "$env_file"
     log "Loaded $env_file"
   else
     log "No .env found (set VAULT_ENV_FILE to use another path); using the process environment only"
-  fi
-  if [[ -f $INIT_FILE ]]; then
-    load_env_file "$INIT_FILE"
   fi
   export VAULT_ADDR="${VAULT_ADDR:-http://127.0.0.1:8200}"
 }
@@ -164,7 +186,7 @@ require_unsealed_vault() {
   wait_for_vault
   vault_is_initialized || die "Vault is not initialised; run scripts/start.sh first"
   ! vault_is_sealed || die "Vault is sealed; run scripts/start.sh first"
-  [[ -n ${VAULT_TOKEN:-} ]] || die "VAULT_TOKEN is not set (.env or $INIT_FILE)"
+  [[ -n ${VAULT_TOKEN:-} ]] || die "VAULT_TOKEN is not set (environment, .vault-init or .env)"
   vault token lookup >/dev/null || die "VAULT_TOKEN was rejected by Vault"
 }
 
