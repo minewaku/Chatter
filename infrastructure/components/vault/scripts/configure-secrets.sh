@@ -123,7 +123,7 @@ configure_scylla() {
   vault_write "database/config/$db" "$(json_obj \
     plugin_name=cassandra-database-plugin \
     "hosts=$svc-scylladb-chatter" \
-    port:=9052 \
+    port:=9042 \
     protocol_version:=4 \
     tls:=false \
     "allowed_roles=$role" \

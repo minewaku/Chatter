@@ -30,7 +30,10 @@ create_topic "identityaccess.user.v1.profile.dlt" 3
 # written by the CDC relay's heartbeat so its replication slot keeps advancing while no announcements arrive
 create_topic "__debezium-heartbeat.identityaccess" 1 --config cleanup.policy=delete --config retention.ms=3600000
 
-# Message
+# Message (message-next): created, edited and deleted messages, keyed by channel id, for the realtime fan-out
+create_topic "message.message.v1" 6
+
+# Message (legacy service)
 create_topic "dev.internal.event.message.outbox" 3
 create_topic "dev.internal.event.message.dlq" 3
 create_topic "dev.private.event.message.file.guildIconFileStorageUploaded" 3

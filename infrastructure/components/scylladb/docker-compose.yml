@@ -1,0 +1,31 @@
+services:
+  message-scylladb-chatter:
+    image: scylladb/scylla:6.2
+    container_name: message-scylladb-chatter
+    restart: unless-stopped
+    # One small node for development. Logins are required; scripts/init.sh creates the account from .env.
+    command:
+      - --developer-mode=1
+      - --smp=1
+      - --memory=1G
+      - --overprovisioned=1
+      - --authenticator=PasswordAuthenticator
+      - --authorizer=CassandraAuthorizer
+    ports:
+      # owned by the message service (port 5004): default CQL port 9042 + 4
+      - "${SCYLLA_PORT:-9046}:9042"
+    volumes:
+      - ./data:/var/lib/scylla
+    healthcheck:
+      test: ["CMD-SHELL", "nodetool status | grep -q '^UN'"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+    networks:
+      - chatter-net
+
+networks:
+  chatter-net:
+    name: chatter-net
+    driver: bridge

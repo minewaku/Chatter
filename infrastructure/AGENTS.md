@@ -7,6 +7,7 @@
 * `components/cloudflare/` → `components/cloudflare/AGENTS.md`
 * `components/postgresql/` → `components/postgresql/README.md`
 * `components/redis/` → `components/redis/README.md`
+* `components/scylladb/` → `components/scylladb/README.md`
 
 ## Shared
 
