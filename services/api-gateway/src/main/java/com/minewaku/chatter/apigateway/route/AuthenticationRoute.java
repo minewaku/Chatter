@@ -32,6 +32,8 @@ public class AuthenticationRoute {
                 .route("guild icon webhook", r -> r.path("/api/v*/webhooks/cloudinary/guild-icons/**").uri("lb://MESSAGE"))
                 .route("guild", r -> r.path("/api/v*/guilds/**").filters(f -> f.filter(requestThrottlingFilter.apply(new RequestThrottlingFilter.Config()))).uri("lb://MESSAGE"))
                 .route("invite", r -> r.path("/api/v*/invites/**").filters(f -> f.filter(requestThrottlingFilter.apply(new RequestThrottlingFilter.Config()))).uri("lb://MESSAGE"))
+                .route("channel", r -> r.path("/api/v*/channels/**").filters(f -> f.filter(requestThrottlingFilter.apply(new RequestThrottlingFilter.Config()))).uri("lb://MESSAGE"))
+                .route("attachment", r -> r.path("/api/v*/attachments/**").filters(f -> f.filter(requestThrottlingFilter.apply(new RequestThrottlingFilter.Config()))).uri("lb://MESSAGE"))
                 .build();
     }
 }
