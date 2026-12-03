@@ -1,0 +1,124 @@
+server:
+  port: ${MESSAGE_SERVER_PORT:5004}
+
+spring:
+  application:
+    # the final name: the gateway finds this service as lb://MESSAGE
+    name: message
+  config:
+    import:
+      - "optional:file:.env[.properties]"
+      - "optional:vault://"
+  cloud:
+    inetutils:
+      preferred-networks: ${PREFERRED_NETWORKS:127.0.0.1}
+    vault:
+      # always on: the token public key can only come from Vault, so the service does not start without it
+      enabled: true
+      scheme: ${VAULT_SCHEME:http}
+      host: ${VAULT_HOST:localhost}
+      port: ${VAULT_PORT:8200}
+      authentication: TOKEN
+      token: ${VAULT_TOKEN:}
+      fail-fast: false
+      kv:
+        enabled: true
+        backend: secret
+        # secret/message: redis.username and redis.password (from MESSAGE_REDIS_* in infrastructure/components/vault/.env)
+        application-name: message
+        # secret/common/storage, shared by all services: storage.account-id, storage.bucket, storage.access-key and
+        # storage.secret-key
+        default-context: common/storage
+  datasource:
+    url: ${MESSAGE_DB_URL:jdbc:postgresql://localhost:5432/chatter?currentSchema=message}
+    username: ${MESSAGE_DB_USERNAME:admin}
+    password: ${MESSAGE_DB_PASSWORD:123456}
+  flyway:
+    enabled: true
+    schemas: message
+    default-schema: message
+    create-schemas: true
+  cassandra:
+    # the node of infrastructure/components/scylladb; the keyspace is created by its scripts/init.sh
+    contact-points: ${MESSAGE_SCYLLA_CONTACT_POINTS:localhost:9046}
+    local-datacenter: ${MESSAGE_SCYLLA_DATACENTER:datacenter1}
+    keyspace-name: ${MESSAGE_SCYLLA_KEYSPACE:message}
+    username: ${MESSAGE_SCYLLA_USERNAME:}
+    password: ${MESSAGE_SCYLLA_PASSWORD:}
+    connection:
+      connect-timeout: 5s
+      init-query-timeout: 10s
+    request:
+      timeout: 2s
+  data:
+    redis:
+      # the shared Redis; keys of this service start with message:
+      host: ${MESSAGE_REDIS_HOST:localhost}
+      port: ${MESSAGE_REDIS_PORT:6379}
+      username: ${redis.username:${MESSAGE_REDIS_USERNAME:}}
+      password: ${redis.password:${MESSAGE_REDIS_PASSWORD:}}
+      timeout: 2s
+  kafka:
+    bootstrap-servers: ${MESSAGE_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        # announcements are best effort: a broker that is down must not hold a send request for a minute
+        max.block.ms: 2000
+        delivery.timeout.ms: 30000
+        request.timeout.ms: 10000
+
+eureka:
+  instance:
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:localhost}
+    instance-id: ${spring.application.name}:${spring.application.instance_id:${random.value}}
+  client:
+    service-url:
+      defaultZone: ${EUREKA_DEFAULT_ZONE:http://localhost:5000/eureka}
+    healthcheck:
+      enabled: true
+    fetch-registry: true
+    register-with-eureka: true
+    jersey:
+      enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+message:
+  security:
+    jwt:
+      # the public key is read once at start-up from Vault (secret/common/jwt/rs256: public-key)
+      issuer: identity-access
+    public-endpoints: []
+    cors:
+      allowed-origins: []
+  ids:
+    # 0 to 1023, different on every running instance (spec 015 research R8)
+    worker-id: ${MESSAGE_WORKER_ID:0}
+  sends:
+    # how long a client nonce stays reserved (research R7)
+    nonce-ttl: PT10M
+  messaging:
+    messages-topic: message.message.v1
+  attachments:
+    # limits and lifetimes, research R4, R5 and R10
+    max-bytes: 26214400
+    ticket-lifetime: PT15M
+    uploaded-lifetime: PT6H
+    grace: PT10M
+    inspect-bytes: 65536
+    sweep:
+      interval: PT1M
+      batch-size: 100
+      retry-delay: PT5M
+    # Cloudflare R2, the bucket shared by every service; this one keeps its files under messages/. The account id, the
+    # bucket and the two keys come from Vault (secret/common/storage). Without them every storage call is "unavailable".
+    r2:
+      account-id: ${storage.account-id:}
+      bucket: ${storage.bucket:}
+      access-key: ${storage.access-key:}
+      secret-key: ${storage.secret-key:}
