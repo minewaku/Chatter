@@ -1,0 +1,97 @@
+message-next: những việc còn lại
+Cập nhật: 2026-12-03
+
+Hiện trạng: service mới có phần GHI của context `message` (upload attachment, gửi, sửa,
+xoá message, sweeper, channel purge). Phần đọc, guild context và realtime chưa có.
+
+Thay đổi chưa commit trong worktree `message-next`:
+- services/message-next/ (toàn bộ service, chưa commit lần nào)
+- specs/015-message-next-rebuild/
+- services/api-gateway/.../route/AuthenticationRoute.java (thêm route `channels`, `attachments`)
+- Fix 2026-12-03: cột `ticket_closed_at` trong ledger. Không row nào được đến hạn sweep
+  hay bị xoá trước khi presigned URL hết dùng được. Xem research.md R5, mục
+  "Tickets cannot be revoked".
+
+
+============================================================
+A. THIẾU HẲN, CHẶN DÙNG THẬT  (nên làm theo thứ tự 1 → 2 → 3)
+============================================================
+
+1. Đọc lịch sử message
+   - `MessageLog` chỉ có append, find, delete, deleteAllIn. Không có endpoint GET
+     lịch sử hay phân trang.
+   - Code đã dựa vào việc này:
+     * SendMessageService: sự kiện bị lỡ sẽ được client bù bằng cách đọc history.
+     * MessageId: "history paging is built on that order".
+   - Cần: use case + port đọc theo trang (theo MessageId, xuyên bucket Scylla, xem
+     research.md R9 và MessageBuckets), controller, thêm vào contracts-http.md.
+
+2. Guild context (hiện chỉ có model: Guild, Channel, Member, Invite + bảng V1)
+   - Chưa có use case, repository hay controller nào.
+   - Hệ quả:
+     * Không tạo được guild/channel/member, nên JdbcChannelMembership.canPost() luôn
+       false nếu không chèn dữ liệu tay. Mọi API hiện có đều trả 403.
+     * RequestChannelPurgeUseCase chưa có ai gọi (phải gọi trong cùng transaction xoá
+       channel, xem research.md R11), nên channel purge chưa chạy được.
+     * Quyền theo role chưa có: chỉ tác giả được sửa hoặc xoá message (R10, R12).
+   - Tối thiểu: tạo guild, tạo channel, invite/join, xoá channel (có gọi purge).
+
+3. Realtime / WebSocket
+   - Gateway vẫn route /api/v*/ws/guilds/** và /api/v*/ws/channels/** tới MESSAGE,
+     nhưng message-next không có WebSocket.
+   - Service đang publish Kafka (KafkaMessageEvents) nhưng chưa có gì đẩy sự kiện tới
+     client.
+
+
+============================================================
+B. CHƯA XONG HOẶC LỆCH NHAU
+============================================================
+
+4. Gateway còn route cũ của service legacy
+   - Webhook Cloudinary /webhooks/cloudinary/attachments/** và
+     /webhooks/cloudinary/guild-icons/** trỏ tới endpoint không còn tồn tại.
+   - Dọn khi thay `services/message` bằng message-next.
+
+5. Ảnh/icon guild
+   - Có ImageId trong shared model và route webhook icon guild, nhưng chưa có luồng
+     upload icon. Có thể dùng lại mô hình presigned PUT + ledger của attachment.
+
+6. Spec 015 chưa đủ bộ
+   - Chỉ có research.md, data-model.md, contracts-http.md.
+   - Thiếu spec.md, plan.md, tasks.md (spec 014 có đủ). Có thể bắt đầu bằng
+     /speckit-specify rồi /speckit-plan, /speckit-tasks.
+
+7. Các giá trị mặc định chưa chốt (research.md R10 "Defaults still to confirm")
+   - Ticket 15 phút, UPLOADED 6 giờ, grace 10 phút, file tối đa 25 MB, 10 file/message,
+     chỉ tác giả được xoá, member chỉ có joinedAt, invite được phép không hết hạn.
+
+8. Cache membership
+   - JdbcChannelMembership query DB mỗi request. Thêm cache khi guild context phát sự
+     kiện thay đổi membership.
+
+
+============================================================
+C. CHẤT LƯỢNG
+============================================================
+
+9. Test gần như không có
+   - Hiện chỉ có:
+     * JdbcAttachmentUploadRepositoryTicketCloseTest (7 test, Testcontainers Postgres 17)
+     * PurgeDeletedChannelsServiceTest (2 test, Mockito)
+   - Có dependency archunit-junit5 nhưng chưa có test kiến trúc nào.
+   - Chưa test: SendMessageService, EditMessageService, DeleteMessageService,
+     CompleteAttachmentUploadService, RequestAttachmentUploadsService,
+     SweepAttachmentUploadsService, ImageSniffer, controller, adapter
+     R2/Scylla/Redis/Kafka.
+
+10. Một câu spec lỗi thời
+   - research.md R5: "A crash anywhere leaves at worst a file alive for one grace
+     period". Giờ đúng là: tới khi ticket đóng (ticket_closed_at), có thể lâu hơn một
+     grace.
+
+
+Ghi chú khi làm
+- Build/test bằng ./mvnw trong services/message-next, không dùng mvn trần.
+- Hạ tầng (Postgres, Redis, Vault, Kafka, Scylla) chạy từ main checkout, không compose
+  up từ worktree. Testcontainers thì dùng được.
+- Không sửa services/message (legacy).
