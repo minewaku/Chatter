@@ -1,8 +1,8 @@
 message-next: những việc còn lại
-Cập nhật: 2026-12-03
+Cập nhật: 2026-12-05
 
 Hiện trạng: service mới có phần GHI của context `message` (upload attachment, gửi, sửa,
-xoá message, sweeper, channel purge). Phần đọc, guild context và realtime chưa có.
+xoá message, sweeper, channel purge) và phần đọc lịch sử. Guild context và realtime chưa có.
 
 Thay đổi chưa commit trong worktree `message-next`:
 - services/message-next/ (toàn bộ service, chưa commit lần nào)
@@ -17,14 +17,9 @@ Thay đổi chưa commit trong worktree `message-next`:
 A. THIẾU HẲN, CHẶN DÙNG THẬT  (nên làm theo thứ tự 1 → 2 → 3)
 ============================================================
 
-1. Đọc lịch sử message
-   - `MessageLog` chỉ có append, find, delete, deleteAllIn. Không có endpoint GET
-     lịch sử hay phân trang.
-   - Code đã dựa vào việc này:
-     * SendMessageService: sự kiện bị lỡ sẽ được client bù bằng cách đọc history.
-     * MessageId: "history paging is built on that order".
-   - Cần: use case + port đọc theo trang (theo MessageId, xuyên bucket Scylla, xem
-     research.md R9 và MessageBuckets), controller, thêm vào contracts-http.md.
+1. Đọc lịch sử message: XONG (2026-12-05)
+   - GET /api/v1/channels/{id}/messages với before/after/around, bảng chỉ mục channel_bucket.
+     Xem research.md R15, contracts-http.md.
 
 2. Guild context (hiện chỉ có model: Guild, Channel, Member, Invite + bảng V1)
    - Chưa có use case, repository hay controller nào.
@@ -34,13 +29,19 @@ A. THIẾU HẲN, CHẶN DÙNG THẬT  (nên làm theo thứ tự 1 → 2 → 3)
      * RequestChannelPurgeUseCase chưa có ai gọi (phải gọi trong cùng transaction xoá
        channel, xem research.md R11), nên channel purge chưa chạy được.
      * Quyền theo role chưa có: chỉ tác giả được sửa hoặc xoá message (R10, R12).
-   - Tối thiểu: tạo guild, tạo channel, invite/join, xoá channel (có gọi purge).
+   - THIẾT KẾ ĐÃ CHỐT, chưa code: research.md R17 (dữ liệu, outbox, khoá đồng thời, thứ tự
+     làm a → b → c) và contracts-http.md mục "Guild context" (toàn bộ route).
+   - Quyền đã chốt (research.md R14): chỉ owner và member; owner tạo invite, kick, ban/unban
+     (bảng `ban` mới, có reason không bắt buộc), xoá message người khác; owner rời guild thì
+     chuyển quyền owner hoặc xoá guild.
 
-3. Realtime / WebSocket
-   - Gateway vẫn route /api/v*/ws/guilds/** và /api/v*/ws/channels/** tới MESSAGE,
-     nhưng message-next không có WebSocket.
-   - Service đang publish Kafka (KafkaMessageEvents) nhưng chưa có gì đẩy sự kiện tới
-     client.
+3. Realtime / WebSocket (thiết kế đã chốt: research.md R16, chưa code)
+   - WebSocket thuần + JSON, một socket mỗi client tại /api/v1/ws, IDENTIFY bằng JWT.
+   - Fan-out từ Kafka: mỗi instance assign mọi partition, không dùng consumer group.
+   - Cần: thêm guildId (và nonce cho MessageCreated) vào event message; topic
+     message.guild.v1 qua outbox + Debezium (guild context phải phát); đổi 2 route ws cũ
+     trên gateway thành /api/v*/ws.
+   - Bản đầu: chỉ sự kiện message và membership; online/đang gõ để sau.
 
 
 ============================================================

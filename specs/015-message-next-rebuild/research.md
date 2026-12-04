@@ -164,7 +164,7 @@ the deletion's transaction means a crash cannot lose the purge.
 
 **Decision**: an edit can change the text and drop attachments, never add one (`EditMessageUseCase`). A dropped file is
 released exactly like a deleted message's files: a `RELEASING` row before the message is rewritten. Only the author may
-edit or delete for now; roles come with the guild context.
+edit; the author or the guild owner may delete (R14).
 
 ## R13. Runtime layout
 
@@ -172,7 +172,7 @@ edit or delete for now; roles come with the guild context.
 |---|---|
 | Service | port 5004, application name `message` (the gateway routes `lb://MESSAGE`) |
 | Postgres | shared `chatter` database, schema `message`, Flyway `V1__create_guild`, `V2__create_attachment_upload` |
-| ScyllaDB | `infrastructure/components/scylladb`, container `message-scylladb-chatter`, host port 9046 (9042 + 4), keyspace `message`; the service creates its tables at start-up |
+| ScyllaDB | `infrastructure/components/scylladb`, container `message-scylladb-chatter`, host port 9046 (9042 + 4), keyspace `message`, tables `message` and `channel_bucket`; the service creates its tables at start-up |
 | Redis | the shared instance, keys `message:nonce:*`; account from Vault `secret/message` |
 | Kafka | topic `message.message.v1`, key = channel id, header `eventType` = `MessageCreated`, `MessageEdited` or `MessageDeleted` |
 | R2 | the shared bucket from Vault `secret/common/storage`, keys `messages/{channelId}/{attachmentId}` |
@@ -181,6 +181,223 @@ edit or delete for now; roles come with the guild context.
 Membership is read straight from the guild context's tables (`channel` joined to `member`) by
 `JdbcChannelMembership`, one indexed lookup per call; a cache can be added once the guild context announces membership
 changes.
+
+## R14. Two roles: owner and member
+
+**Decision**: a guild has exactly one owner (`guild.owner_id`, also a `member` row) and members; there are no other
+roles, no per-channel permissions and no private channels. A member can read and post in every channel of the guild.
+Every permission check goes through one policy in the guild context, so adding a fixed admin role later is a migration
+plus a change to that policy.
+
+| Action | Owner | Member |
+|---|---|---|
+| Read, post, edit and delete own messages | yes | yes |
+| Delete another member's message | yes | no |
+| Create, rename or delete a channel | yes | no |
+| Edit the guild's name, description or icon; delete the guild | yes | no |
+| Create or revoke an invite | yes | no |
+| Kick, ban or unban a member | yes | no |
+| Leave the guild | no (see below) | yes |
+
+- **Deleting another's message** takes the same path as an author's delete: same event, same file release; nothing
+  records who deleted it. Editing stays the author's alone.
+- **Kick** deletes the `member` row; the user may join again with any valid invite.
+- **Ban** deletes the `member` row and writes `ban(guild_id, user_id, banned_at, reason)` in one transaction; `reason`
+  is optional free text. Joining by invite fails with 403 while a ban row exists. A user can be banned while not a
+  member, so a ban also stops a first join. **Unban** deletes the ban row only; the user must join again by invite.
+  The banned user's messages are kept.
+- Nobody can kick or ban the owner, and the owner cannot kick or ban itself.
+- **The owner cannot leave directly**: it either transfers ownership to another current member (who becomes the owner;
+  the old owner stays a plain member and may then leave) or deletes the guild. Deleting the guild requests a purge
+  (R11) for every one of its channels in the same transaction.
+- Kick, ban and channel or guild deletion must also stop realtime delivery to the users who lost access; this is a
+  requirement on the realtime design, which is not built yet.
+- Limits on guilds per user or channels per guild: none for now.
+
+**Rationale**: membership of a guild is a yes/no question, so the send and read checks stay one indexed lookup and
+realtime fan-out is "every online member of the guild", with no per-user, per-channel filtering. Discord-style custom
+roles with channel overrides would make both the membership cache and the fan-out compute permissions per user per
+channel, which this project does not need. Kick alone does not keep anyone out, because invite codes get passed on;
+ban does.
+
+## R15. Reading history
+
+**Decision**: `GET .../messages` returns one page, newest first, anchored on at most one of `before`, `after` or
+`around` (message ids); `limit` is 1–100, default 50. `around` is built in core from `readAfter` (half the page), the
+anchor itself if it still exists, and `readBefore` filling the rest. Members only, through the same check as sending.
+
+A Scylla table indexes the buckets that ever held a message of a channel:
+
+```sql
+CREATE TABLE channel_bucket (channel_id bigint, bucket int, PRIMARY KEY (channel_id, bucket))
+    WITH CLUSTERING ORDER BY (bucket DESC);
+```
+
+- Writing a message inserts its bucket into the index **before** the message row. A crash in between leaves an empty
+  bucket indexed (one wasted read), never a message history cannot reach. Each instance remembers the last bucket it
+  indexed per channel (up to 10,000 channels) and skips repeating the insert.
+- Reading walks the index eight buckets at a time (`bucket <= ?` downwards for `before`, `bucket >= ? ORDER BY bucket
+  ASC` for `after`) and reads only those partitions with `id < ?` or `id > ? ORDER BY id ASC`, until the page is
+  full.
+- A bucket stays indexed after its messages are deleted. A channel purge deletes the partitions from the channel's
+  creation to now as before, then the index partition last.
+- Responses carry `createdAt`, read from the id, and the attachment id; the client builds the file URL from the R2
+  public URL, `messages/{channelId}/{attachmentId}`. Author names and avatars come from the profile service.
+
+**Rationale**: without the index, a page of a quiet channel walks every ten-day bucket back to the last message, up to
+36 empty reads a year. A row per bucket, rather than the legacy service's one `set<int>` per channel, lets Scylla
+return only the buckets in range and in order. `after` is how a client recovers what realtime delivery missed, so
+realtime can stay best effort.
+
+## R16. Realtime: one WebSocket per client, fanned out from Kafka
+
+**Decision**: plain WebSocket (Spring `TextWebSocketHandler`, no STOMP) with JSON frames, inside message-next as its
+own package. A client opens **one** socket at `/api/v1/ws`; the server, not the client, decides what it receives:
+every event of every guild the user is a member of. The gateway's two legacy routes `/api/v*/ws/guilds/**` and
+`/api/v*/ws/channels/**` are replaced by that one route. First version: message and membership events only; presence
+and typing come later (Redis).
+
+### Frames
+
+Every frame is `{"op": "...", "t": "...", "d": {...}}`; `t` is set on `DISPATCH` only. Ids are strings.
+
+| op | Direction | `d` |
+|---|---|---|
+| `HELLO` | server → client, right after connecting | `{heartbeatInterval: 30000}` |
+| `IDENTIFY` | client → server, within 10 s | `{token}`: the access token, the same JWT as HTTP |
+| `READY` | server → client | `{userId, guildIds:[...]}` |
+| `HEARTBEAT` | client → server, every `heartbeatInterval` | `{}` |
+| `HEARTBEAT_ACK` | server → client | `{}` |
+| `DISPATCH` | server → client | the event, named by `t` |
+
+The token travels in `IDENTIFY` because browsers cannot set headers on a WebSocket and a token in the URL ends up in
+access logs. The socket stays open after the token expires; access is then governed by membership events.
+
+Close codes: `4001` not identified within 10 s or a frame before `IDENTIFY`, `4002` invalid token, `4003` no heartbeat
+for 60 s, `4004` malformed frame, `4005` the client reads too slowly (send buffer full).
+
+### Events (`t`)
+
+| `t` | Sent to | Cause |
+|---|---|---|
+| `MESSAGE_CREATE`, `MESSAGE_UPDATE` | members of the guild | message sent or edited; full message, `MESSAGE_CREATE` also carries the sender's `nonce` so the sender can match its pending message |
+| `MESSAGE_DELETE` | members of the guild | `{guildId, channelId, messageId}` |
+| `CHANNEL_CREATE`, `CHANNEL_UPDATE`, `CHANNEL_DELETE` | members of the guild | channel changes |
+| `GUILD_UPDATE` | members of the guild | name, description, icon or owner changed |
+| `GUILD_CREATE` | the user | the user created or joined a guild; the guild is added to their sessions |
+| `GUILD_DELETE` | the user | `{guildId, reason}`, reason `DELETED`, `LEFT`, `KICKED` or `BANNED`; the guild is removed from their sessions at once |
+| `GUILD_MEMBER_ADD`, `GUILD_MEMBER_REMOVE` | the other members | for member lists |
+
+### Between instances
+
+- Sources: the existing `message.message.v1` (gains `guildId`, and `nonce` on `MessageCreated`) and a new
+  `message.guild.v1`, key = guild id, header `eventType` = `GuildCreated`, `GuildUpdated`, `GuildDeleted`,
+  `ChannelCreated`, `ChannelUpdated`, `ChannelDeleted`, `MemberAdded`, `MemberRemoved` (with reason) or
+  `OwnershipTransferred`.
+- Every instance must see every event, so the consumer does not join a consumer group: it `assign`s all partitions of
+  both topics and starts at the end. Missed events are not replayed; clients recover messages with `after` (R15).
+- **Guild events go through a transactional outbox** (an `outbox` table in the `message` schema, written in the same
+  transaction as the change, relayed by a Debezium connector as identity-access already does). A kick or ban that
+  committed must reach realtime, otherwise the removed user keeps receiving the guild until they reconnect. Message
+  events stay best effort as today: a lost one is recovered with `after`.
+- Each instance keeps, in memory: `sessionsByGuild` (guild → sessions) and `sessionsByUser` (user → sessions).
+  Message and guild-wide events are sent to `sessionsByGuild[guildId]`; `GUILD_CREATE`/`GUILD_DELETE` update the
+  user's sessions and both maps.
+- **Race at `IDENTIFY`**: the session is registered in `sessionsByUser` first, membership events for that user are
+  queued while the user's guilds are read from Postgres, then the snapshot is taken and the queue replayed on it. Add
+  and remove are idempotent and ordered per guild (same partition), so replaying events the snapshot already contains
+  ends in the right state.
+- Sends go through a bounded buffer (Spring `ConcurrentWebSocketSessionDecorator`, 10 s, 512 KB); a client that
+  cannot keep up is closed with `4005` rather than slowing the fan-out for everyone.
+
+### Client duty
+
+Reconnect with backoff (1 s, 2 s, 4 s … capped at 30 s, with jitter), wait for `HELLO`, send `IDENTIFY`, then for each
+open channel call `GET .../messages?after=<newest id seen>` until a page comes back short.
+
+**Rationale**: membership (R14) is the only access rule, so letting the server assign what a socket receives keeps
+that rule in one place; with STOMP every `SUBSCRIBE` would need its own check and a kick would mean finding and
+cancelling broker subscriptions. Kafka already carries the message events; reading them on every instance costs no
+new infrastructure, and the tens of milliseconds it adds are not noticeable in chat. Realtime is best effort for
+messages because `after` makes recovery cheap; membership events are not, because a missed removal leaks a guild.
+
+## R17. Guild context: design to implement
+
+Agreed 2026-12-05, not built yet. Permissions are R14; the routes are in contracts-http.md, section "Guild context".
+
+**Data** (Postgres, schema `message`):
+
+```sql
+-- V3__create_ban.sql
+CREATE TABLE ban (
+    guild_id   bigint      NOT NULL REFERENCES guild (id) ON DELETE CASCADE,
+    user_id    bigint      NOT NULL,
+    banned_by  bigint      NOT NULL,
+    reason     text        NULL CHECK (char_length(reason) <= 512),
+    banned_at  timestamptz NOT NULL,
+    PRIMARY KEY (guild_id, user_id)
+);
+
+-- V4__create_outbox.sql, the same shape as identity-access V2 and V3
+CREATE TABLE outbox (
+    id uuid PRIMARY KEY, aggregate_type text NOT NULL, aggregate_id text NOT NULL,
+    event_type text NOT NULL, payload jsonb NOT NULL, occurred_at timestamptz NOT NULL);
+CREATE TABLE relay_heartbeat (id integer PRIMARY KEY, beat_at timestamptz NOT NULL);
+INSERT INTO relay_heartbeat (id, beat_at) VALUES (1, now());
+```
+
+- **Events** (R16) are written to `outbox` and deleted again in the same transaction as the change, as
+  `JdbcUserAccountEventPublisher` in identity-access does; Debezium relays them from the change log. `aggregate_type`
+  = `guild`, `aggregate_id` = guild id, so the topic is `message.guild.v1` and one guild's events keep their order.
+  Event types: `GuildCreated`, `GuildUpdated`, `GuildDeleted`, `ChannelCreated`, `ChannelUpdated`, `ChannelDeleted`,
+  `MemberAdded`, `MemberRemoved` (`reason` = `LEFT`, `KICKED` or `BANNED`), `OwnershipTransferred`. Banning a user
+  who is not a member writes no event.
+- **Infrastructure** (edit the files in the worktree, run them from the main checkout):
+  `infrastructure/components/kafka/connectors/message-outbox.json` (copy of `identity-access-outbox.json` with
+  `topic.prefix` `message`, slot and publication `message_outbox`, `table.include.list` `message.outbox`, heartbeat on
+  `message.relay_heartbeat`, topic replacement `message.${routedByValue}.v1`, credentials `MESSAGE_DEBEZIUM_*`), and
+  `infrastructure/components/postgresql/scripts/create-relay-role.sh` generalised so it can create the role and the
+  publication for the `message` schema too.
+- **Ids**: guild and channel ids come from the Snowflake generator used for messages, behind a port the guild context
+  can use. Invite codes are 8 random characters of `InviteCode.ALPHABET`; a primary-key clash draws again.
+- **Creating a guild** creates the owner's `member` row and a first channel named `general`, in one transaction.
+- **Invite limits**: `maxUses` 1–1000 or null (no limit); `expiresInSeconds` 60 s – 30 days or null (never expires).
+  No public preview endpoint: the client learns the guild from the join response.
+
+**Concurrency**:
+
+- Every write that changes membership or ownership (join, leave, kick, ban, transfer, delete guild) first locks the
+  guild row with `SELECT ... FOR UPDATE`, so these run one at a time per guild. Without it a join and a ban of the
+  same user can interleave and leave a banned user as a member.
+- An invite use is one statement: `UPDATE invite SET uses = uses + 1 WHERE code = ? AND (max_uses IS NULL OR uses <
+  max_uses) AND (expires_at IS NULL OR expires_at > now)`; no row updated means used up or expired (410). Joining
+  while already a member returns 200 and does not count a use; a banned user gets 403.
+- Ownership goes only to a current member, checked under the guild lock.
+- Deleting a channel calls the message context's `RequestChannelPurgeUseCase` (through its api, R1) in the same
+  transaction (R11); deleting a guild does that for every channel, then deletes the guild (cascades) and writes
+  `GuildDeleted`.
+
+**Change in the message context**: `ChannelMembership.canPost` becomes `accessOf(UserId, ChannelId)` returning the
+channel's `GuildId` and the caller's role (`NONE`, `MEMBER`, `OWNER`) in one query (join `guild.owner_id`).
+`DeleteMessageService` then lets the author or the owner delete; editing stays the author's. The `guildId` it returns
+is what realtime needs on message events (R16).
+
+**Core layout**:
+
+```
+guild/api/command/   CreateGuild, UpdateGuild, DeleteGuild, TransferOwnership, CreateChannel, UpdateChannel,
+                     DeleteChannel, CreateInvite, RevokeInvite, JoinByInvite, LeaveGuild, KickMember, BanMember,
+                     UnbanMember (each *UseCase)
+guild/api/query/     ListMyGuilds, GetGuild, ListMembers, ListBans, ListInvites
+guild/api/exception/ GuildNotFound, GuildAccessDenied(reason), InviteUnusable(reason), OwnerCannotLeave, ...
+guild/internal/application/  services and one GuildPermissions policy (R14)
+guild/internal/port/         GuildRepository, ChannelRepository, MemberRepository, BanRepository,
+                             InviteRepository, GuildEvents (outbox)
+```
+
+**Build order**, each step built and tested before the next: (a) guilds and channels with the outbox; (b) invites,
+join and members; (c) leave, kick, ban and unban, ownership transfer, and `accessOf` in the message context. Then
+realtime (R16).
 
 ## R10. Defaults still to confirm
 
@@ -191,6 +408,5 @@ changes.
 | Grace for slow uploads and for `CLAIMED`/`RELEASING` | 10 minutes |
 | Largest file | 25 MB |
 | Files per message | 10 |
-| Who may delete a message | its author (roles later) |
 | Member fields | `joinedAt` only |
 | Invite without expiry | allowed (`expiresAt` null) |
