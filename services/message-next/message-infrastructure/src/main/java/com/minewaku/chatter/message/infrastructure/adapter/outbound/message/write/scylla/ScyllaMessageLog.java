@@ -15,14 +15,22 @@ import com.minewaku.chatter.message.message.internal.port.MessageLog;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.UserId;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Component;
 
 /**
  * Messages in ScyllaDB, one row per message in the partition {@code (channel_id, bucket)}, attachments inside the
- * row (spec 015 research R6). Creates its tables when it starts; the keyspace comes from the infrastructure. Every
- * call is a single-partition statement; a channel purge deletes one partition per bucket.
+ * row (spec 015 research R6). Creates its tables when it starts; the keyspace comes from the infrastructure.
+ *
+ * <p>{@code channel_bucket} lists the buckets of a channel that ever held a message (research R15), so a page of
+ * history only reads partitions that can have rows and a quiet channel costs no run of empty reads. The bucket is
+ * indexed <em>before</em> the message is written: a crash in between leaves an empty bucket in the index, which costs
+ * one empty read, never a message that history cannot find. A bucket stays indexed after its messages are deleted.
  */
 @Component
 public class ScyllaMessageLog implements MessageLog {
@@ -42,14 +50,35 @@ public class ScyllaMessageLog implements MessageLog {
                 attachments list<frozen<attachment>>,
                 edited_at timestamp,
                 PRIMARY KEY ((channel_id, bucket), id)
-            ) WITH CLUSTERING ORDER BY (id DESC)""");
+            ) WITH CLUSTERING ORDER BY (id DESC)""",
+            """
+            CREATE TABLE IF NOT EXISTS channel_bucket (
+                channel_id bigint,
+                bucket int,
+                PRIMARY KEY (channel_id, bucket)
+            ) WITH CLUSTERING ORDER BY (bucket DESC)""");
+
+    private static final String COLUMNS = "id, author_id, content, reply_to, attachments, edited_at";
+
+    /** How many bucket numbers one index read returns; a page usually needs only the first one or two. */
+    private static final int BUCKETS_PER_LOOKUP = 8;
+
+    /** Channels whose current bucket is known to be indexed; cleared when it grows past this, then refilled. */
+    private static final int MAX_REMEMBERED_CHANNELS = 10_000;
 
     private final CqlSession session;
     private final UserDefinedType attachmentType;
     private final PreparedStatement insert;
     private final PreparedStatement select;
+    private final PreparedStatement selectBefore;
+    private final PreparedStatement selectAfter;
     private final PreparedStatement delete;
     private final PreparedStatement deletePartition;
+    private final PreparedStatement indexBucket;
+    private final PreparedStatement bucketsDown;
+    private final PreparedStatement bucketsUp;
+    private final PreparedStatement deleteIndex;
+    private final Map<Long, Integer> indexedBuckets = new ConcurrentHashMap<>();
 
     ScyllaMessageLog(CqlSession session) {
         this.session = session;
@@ -64,19 +93,31 @@ public class ScyllaMessageLog implements MessageLog {
         this.insert = session.prepare("""
                 INSERT INTO message (channel_id, bucket, id, author_id, content, reply_to, attachments, edited_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)""");
-        this.select = session.prepare("""
-                SELECT id, author_id, content, reply_to, attachments, edited_at FROM message
-                WHERE channel_id = ? AND bucket = ? AND id = ?""");
+        this.select = session.prepare(
+                "SELECT " + COLUMNS + " FROM message WHERE channel_id = ? AND bucket = ? AND id = ?");
+        this.selectBefore = session.prepare(
+                "SELECT " + COLUMNS + " FROM message WHERE channel_id = ? AND bucket = ? AND id < ? LIMIT ?");
+        this.selectAfter = session.prepare("SELECT " + COLUMNS
+                + " FROM message WHERE channel_id = ? AND bucket = ? AND id > ? ORDER BY id ASC LIMIT ?");
         this.delete = session.prepare("DELETE FROM message WHERE channel_id = ? AND bucket = ? AND id = ?");
         this.deletePartition = session.prepare("DELETE FROM message WHERE channel_id = ? AND bucket = ?");
+        this.indexBucket = session.prepare("INSERT INTO channel_bucket (channel_id, bucket) VALUES (?, ?)");
+        this.bucketsDown = session.prepare(
+                "SELECT bucket FROM channel_bucket WHERE channel_id = ? AND bucket <= ? LIMIT ?");
+        this.bucketsUp = session.prepare(
+                "SELECT bucket FROM channel_bucket WHERE channel_id = ? AND bucket >= ? ORDER BY bucket ASC LIMIT ?");
+        this.deleteIndex = session.prepare("DELETE FROM channel_bucket WHERE channel_id = ?");
     }
 
     @Override
     public void append(Message message) {
+        long channelId = message.channelId().value();
+        int bucket = MessageBuckets.of(message.id());
+        index(channelId, bucket);
         List<UdtValue> attachments = message.attachments().stream().map(this::toUdt).toList();
         session.execute(insert.bind(
-                message.channelId().value(),
-                MessageBuckets.of(message.id()),
+                channelId,
+                bucket,
                 message.id().value(),
                 message.authorId().value(),
                 message.content().value(),
@@ -92,15 +133,94 @@ public class ScyllaMessageLog implements MessageLog {
         return Optional.ofNullable(row).map(found -> toMessage(channelId, found));
     }
 
+    /** Walks the indexed buckets downwards from the one holding {@code exclusiveUpper}, or from the newest. */
+    @Override
+    public List<Message> readBefore(ChannelId channelId, MessageId exclusiveUpper, int limit) {
+        long bound = exclusiveUpper == null ? Long.MAX_VALUE : exclusiveUpper.value();
+        int from = exclusiveUpper == null ? Integer.MAX_VALUE : MessageBuckets.of(exclusiveUpper);
+        List<Message> page = new ArrayList<>(limit);
+        while (page.size() < limit) {
+            List<Integer> buckets = buckets(bucketsDown, channelId, from);
+            for (int bucket : buckets) {
+                readInto(page, channelId, selectBefore, bucket, bound, limit);
+                if (page.size() == limit) {
+                    break;
+                }
+            }
+            if (buckets.size() < BUCKETS_PER_LOOKUP) {
+                break;
+            }
+            from = buckets.getLast() - 1;
+        }
+        return page;
+    }
+
+    /** Walks the indexed buckets upwards, oldest first, so the page is the run right after the anchor. */
+    @Override
+    public List<Message> readAfter(ChannelId channelId, MessageId exclusiveLower, int limit) {
+        long bound = exclusiveLower.value();
+        int from = MessageBuckets.of(exclusiveLower);
+        List<Message> page = new ArrayList<>(limit);
+        while (page.size() < limit) {
+            List<Integer> buckets = buckets(bucketsUp, channelId, from);
+            for (int bucket : buckets) {
+                readInto(page, channelId, selectAfter, bucket, bound, limit);
+                if (page.size() == limit) {
+                    break;
+                }
+            }
+            if (buckets.size() < BUCKETS_PER_LOOKUP) {
+                break;
+            }
+            from = buckets.getLast() + 1;
+        }
+        Collections.reverse(page);
+        return page;
+    }
+
     @Override
     public void delete(ChannelId channelId, MessageId messageId) {
         session.execute(delete.bind(channelId.value(), MessageBuckets.of(messageId), messageId.value()));
     }
 
+    /**
+     * Deletes every bucket from {@code since} to {@code until}, indexed or not, so rows written before the index
+     * existed go too; the index goes last, so a failure part-way leaves it for the repeat.
+     */
     @Override
     public void deleteAllIn(ChannelId channelId, Instant since, Instant until) {
         for (int bucket = MessageBuckets.of(since); bucket <= MessageBuckets.of(until); bucket++) {
             session.execute(deletePartition.bind(channelId.value(), bucket));
+        }
+        session.execute(deleteIndex.bind(channelId.value()));
+        indexedBuckets.remove(channelId.value());
+    }
+
+    /** Writes the index row unless this instance already wrote it; writing it twice is harmless. */
+    private void index(long channelId, int bucket) {
+        Integer known = indexedBuckets.get(channelId);
+        if (known != null && known == bucket) {
+            return;
+        }
+        session.execute(indexBucket.bind(channelId, bucket));
+        if (indexedBuckets.size() >= MAX_REMEMBERED_CHANNELS) {
+            indexedBuckets.clear();
+        }
+        indexedBuckets.put(channelId, bucket);
+    }
+
+    private List<Integer> buckets(PreparedStatement statement, ChannelId channelId, int from) {
+        List<Integer> buckets = new ArrayList<>(BUCKETS_PER_LOOKUP);
+        for (Row row : session.execute(statement.bind(channelId.value(), from, BUCKETS_PER_LOOKUP))) {
+            buckets.add(row.getInt("bucket"));
+        }
+        return buckets;
+    }
+
+    private void readInto(
+            List<Message> page, ChannelId channelId, PreparedStatement statement, int bucket, long bound, int limit) {
+        for (Row row : session.execute(statement.bind(channelId.value(), bucket, bound, limit - page.size()))) {
+            page.add(toMessage(channelId, row));
         }
     }
 

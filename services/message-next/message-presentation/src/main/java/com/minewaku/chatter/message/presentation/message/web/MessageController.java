@@ -3,26 +3,32 @@ package com.minewaku.chatter.message.presentation.message.web;
 import com.minewaku.chatter.message.message.api.command.DeleteMessageUseCase;
 import com.minewaku.chatter.message.message.api.command.EditMessageUseCase;
 import com.minewaku.chatter.message.message.api.command.SendMessageUseCase;
+import com.minewaku.chatter.message.message.api.query.ReadHistoryUseCase;
 import com.minewaku.chatter.message.presentation.message.dto.EditMessageRequest;
 import com.minewaku.chatter.message.presentation.message.dto.EditMessageResponse;
+import com.minewaku.chatter.message.presentation.message.dto.MessageResponse;
 import com.minewaku.chatter.message.presentation.message.dto.SendMessageRequest;
 import com.minewaku.chatter.message.presentation.message.dto.SendMessageResponse;
 import com.minewaku.chatter.message.presentation.shared.error.PathIds;
 import com.minewaku.chatter.message.presentation.shared.security.AccessPrincipal;
+import com.minewaku.chatter.message.shared.exception.InvalidValueException;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Sending, editing and deleting messages, always as the caller (the token's subject). */
+/** Reading history and sending, editing and deleting messages, always as the caller (the token's subject). */
 @RestController
 @RequiredArgsConstructor
 public class MessageController {
@@ -32,6 +38,26 @@ public class MessageController {
     private final SendMessageUseCase send;
     private final EditMessageUseCase edit;
     private final DeleteMessageUseCase delete;
+    private final ReadHistoryUseCase history;
+
+    /** A page of history, newest first, anchored on at most one of {@code before}, {@code after} or {@code around}. */
+    @GetMapping(MESSAGES)
+    public List<MessageResponse> history(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String channelId,
+            @RequestParam(required = false) String before,
+            @RequestParam(required = false) String after,
+            @RequestParam(required = false) String around,
+            @RequestParam(required = false) String limit) {
+        var result = history.handle(new ReadHistoryUseCase.Query(
+                AccessPrincipal.from(jwt).userId(),
+                PathIds.positive(channelId, "channelId"),
+                PathIds.positiveOrNull(before, "before"),
+                PathIds.positiveOrNull(after, "after"),
+                PathIds.positiveOrNull(around, "around"),
+                limitOf(limit)));
+        return result.messages().stream().map(MessageResponse::from).toList();
+    }
 
     /** 201 for a new message, 200 when the nonce shows it was already sent. */
     @PostMapping(MESSAGES)
@@ -72,5 +98,17 @@ public class MessageController {
                 AccessPrincipal.from(jwt).userId(),
                 PathIds.positive(channelId, "channelId"),
                 PathIds.positive(messageId, "messageId")));
+    }
+
+    /** Null when absent; the range itself is checked by the use case. */
+    private static Integer limitOf(String text) {
+        if (text == null) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(text);
+        } catch (NumberFormatException e) {
+            throw new InvalidValueException("limit", "history_limit", "The limit must be 1 to 100.");
+        }
     }
 }

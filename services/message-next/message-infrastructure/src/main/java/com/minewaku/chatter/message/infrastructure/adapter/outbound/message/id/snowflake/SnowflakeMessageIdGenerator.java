@@ -3,6 +3,7 @@ package com.minewaku.chatter.message.infrastructure.adapter.outbound.message.id.
 import com.minewaku.chatter.message.message.internal.model.MessageId;
 import com.minewaku.chatter.message.message.internal.port.MessageIdGenerator;
 import java.time.Clock;
+import java.time.Instant;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -49,6 +50,11 @@ public class SnowflakeMessageIdGenerator implements MessageIdGenerator {
         }
         lastMillis = now;
         return MessageId.of(SnowflakeIds.compose(now, worker, sequence));
+    }
+
+    @Override
+    public Instant timeOf(MessageId id) {
+        return SnowflakeIds.instantOf(id.value());
     }
 
     private long millisSinceEpoch() {
