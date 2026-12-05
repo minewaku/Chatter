@@ -1,6 +1,8 @@
 package com.minewaku.chatter.message.presentation.shared.error;
 
 import com.minewaku.chatter.message.guild.api.exception.GuildAccessDeniedException;
+import com.minewaku.chatter.message.guild.api.exception.InviteNotFoundException;
+import com.minewaku.chatter.message.guild.api.exception.InviteUnusableException;
 import com.minewaku.chatter.message.message.api.exception.AttachmentStorageUnavailableException;
 import com.minewaku.chatter.message.message.api.exception.AttachmentUploadRejectedException;
 import com.minewaku.chatter.message.message.api.exception.MessageAccessDeniedException;
@@ -79,6 +81,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler({MessageAccessDeniedException.class, GuildAccessDeniedException.class})
     ResponseEntity<ApiError> accessDenied() {
         return body(ErrorCode.FORBIDDEN);
+    }
+
+    @ExceptionHandler(InviteNotFoundException.class)
+    ResponseEntity<ApiError> inviteNotFound() {
+        return body(ErrorCode.NOT_FOUND);
+    }
+
+    @ExceptionHandler(InviteUnusableException.class)
+    ResponseEntity<ApiError> inviteUnusable() {
+        return body(ErrorCode.INVITE_UNUSABLE);
     }
 
     @ExceptionHandler(MessageNotFoundException.class)

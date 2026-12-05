@@ -4,7 +4,7 @@ import org.springframework.http.HttpStatus;
 
 /**
  * Stable machine-readable error codes, with the names, statuses and messages profile and identity-access use, plus the
- * ones attachments need. Each message is fixed and never contains submitted values.
+ * ones attachments and guilds need. Each message is fixed and never contains submitted values.
  */
 public enum ErrorCode {
     VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "The request contains invalid values."),
@@ -16,6 +16,7 @@ public enum ErrorCode {
     UPLOAD_EXPIRED(HttpStatus.GONE, "The upload ticket has expired."),
     ATTACHMENT_REJECTED(HttpStatus.UNPROCESSABLE_ENTITY, "The attachment was rejected."),
     ATTACHMENT_NOT_USABLE(HttpStatus.CONFLICT, "An attachment cannot be sent with this message."),
+    INVITE_UNUSABLE(HttpStatus.GONE, "The invite has expired or has been used up."),
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "The method is not allowed for this resource."),
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "The content type is not supported."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred."),

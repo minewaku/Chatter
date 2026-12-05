@@ -3,14 +3,18 @@ package com.minewaku.chatter.message.guild.internal.application;
 import com.minewaku.chatter.message.guild.internal.model.Channel;
 import com.minewaku.chatter.message.guild.internal.model.Guild;
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent;
+import com.minewaku.chatter.message.guild.internal.model.Invite;
+import com.minewaku.chatter.message.guild.internal.model.InviteCode;
 import com.minewaku.chatter.message.guild.internal.model.Member;
 import com.minewaku.chatter.message.guild.internal.port.ChannelRepository;
 import com.minewaku.chatter.message.guild.internal.port.GuildEvents;
 import com.minewaku.chatter.message.guild.internal.port.GuildRepository;
+import com.minewaku.chatter.message.guild.internal.port.InviteRepository;
 import com.minewaku.chatter.message.guild.internal.port.MemberRepository;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.GuildId;
 import com.minewaku.chatter.message.shared.model.UserId;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -21,11 +25,13 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 
 /** The guild tables and the outbox in memory, with the cascades of the real schema. */
-public class FakeGuildStore implements GuildRepository, ChannelRepository, MemberRepository, GuildEvents {
+public class FakeGuildStore
+        implements GuildRepository, ChannelRepository, MemberRepository, InviteRepository, GuildEvents {
 
     public final Map<GuildId, Guild> guilds = new LinkedHashMap<>();
     public final Map<ChannelId, Channel> channels = new LinkedHashMap<>();
     public final List<Member> members = new ArrayList<>();
+    public final Map<InviteCode, Invite> invites = new LinkedHashMap<>();
     public final List<GuildEvent> events = new ArrayList<>();
     public final List<GuildId> locked = new ArrayList<>();
     private final AtomicLong ids = new AtomicLong(1000);
@@ -62,6 +68,7 @@ public class FakeGuildStore implements GuildRepository, ChannelRepository, Membe
         guilds.remove(id);
         channels.values().removeIf(channel -> channel.guildId().equals(id));
         members.removeIf(member -> member.guildId().equals(id));
+        invites.values().removeIf(invite -> invite.guildId().equals(id));
     }
 
     @Override
@@ -138,6 +145,45 @@ public class FakeGuildStore implements GuildRepository, ChannelRepository, Membe
                 .sorted(Comparator.comparingLong(member -> member.userId().value()))
                 .limit(limit)
                 .toList();
+    }
+
+    // invites
+
+    @Override
+    public boolean insert(Invite invite) {
+        return invites.putIfAbsent(invite.code(), invite) == null;
+    }
+
+    @Override
+    public Optional<Invite> find(InviteCode code) {
+        return Optional.ofNullable(invites.get(code));
+    }
+
+    @Override
+    public List<Invite> listInvites(GuildId guildId) {
+        return invites.values().stream().filter(invite -> invite.guildId().equals(guildId)).toList();
+    }
+
+    @Override
+    public boolean delete(InviteCode code) {
+        return invites.remove(code) != null;
+    }
+
+    @Override
+    public boolean use(InviteCode code, Instant now) {
+        Invite invite = invites.get(code);
+        if (invite == null || !invite.canBeUsedAt(now)) {
+            return false;
+        }
+        invites.put(code, new Invite(
+                code,
+                invite.guildId(),
+                invite.inviterId(),
+                invite.maxUses(),
+                invite.uses() + 1,
+                invite.expiresAt(),
+                invite.createdAt()));
+        return true;
     }
 
     // events

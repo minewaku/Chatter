@@ -2,8 +2,12 @@ package com.minewaku.chatter.message.guild.internal.application;
 
 import com.minewaku.chatter.message.guild.api.view.ChannelView;
 import com.minewaku.chatter.message.guild.api.view.GuildView;
+import com.minewaku.chatter.message.guild.api.view.InviteView;
+import com.minewaku.chatter.message.guild.api.view.MemberView;
 import com.minewaku.chatter.message.guild.internal.model.Channel;
 import com.minewaku.chatter.message.guild.internal.model.Guild;
+import com.minewaku.chatter.message.guild.internal.model.Invite;
+import com.minewaku.chatter.message.guild.internal.model.Member;
 import java.util.List;
 
 /** Turns models into the views the api returns. */
@@ -29,5 +33,20 @@ public final class GuildViews {
                 channel.name().value(),
                 channel.topic().value(),
                 channel.createdAt());
+    }
+
+    public static InviteView of(Invite invite) {
+        return new InviteView(
+                invite.code().value(),
+                invite.guildId().value(),
+                invite.inviterId().value(),
+                invite.maxUses(),
+                invite.uses(),
+                invite.expiresAt(),
+                invite.createdAt());
+    }
+
+    public static MemberView of(Member member, Guild guild) {
+        return new MemberView(member.userId().value(), member.joinedAt(), guild.isOwnedBy(member.userId()));
     }
 }
