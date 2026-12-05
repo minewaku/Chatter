@@ -104,6 +104,18 @@ message:
     nonce-ttl: PT10M
   messaging:
     messages-topic: message.message.v1
+  guild-icons:
+    # research R18, the values of profile's avatar; files live in the same bucket at guilds/{guildId}/icon/{imageId}
+    max-bytes: 5MB
+    max-dimension: 1024
+    allowed-formats: [jpg, png, webp]
+    ticket-lifetime: PT5M
+    grace: PT10M
+    inspect-bytes: 512KB
+    sweep:
+      interval: PT1M
+      batch-size: 100
+      retry-delay: PT5M
   attachments:
     # limits and lifetimes, research R4, R5 and R10
     max-bytes: 26214400

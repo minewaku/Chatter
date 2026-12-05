@@ -87,7 +87,8 @@ spans both stores writes the ledger first and is reconciled against the message:
 - delete: a `RELEASING` row (ledger) before the Scylla delete;
 - a file is destroyed only after the sweeper has looked at the message itself.
 
-A crash anywhere leaves at worst a file alive for one grace period; it never leaves a message pointing at a deleted file.
+A crash anywhere leaves at worst a file alive until its ticket is closed (`ticket_closed_at`, the ticket's expiry plus
+grace), which can be longer than one grace period; it never leaves a message pointing at a deleted file.
 
 **Sweeper** (one job, rows due by `delete_after`, `FOR UPDATE SKIP LOCKED`):
 
@@ -413,6 +414,57 @@ is refused (403) for a non-member. Members are listed by user id, `limit` 1–10
 **Build order**, each step built and tested before the next: (a) guilds and channels with the outbox; (b) invites,
 join and members; (c) leave, kick, ban and unban, ownership transfer, and `accessOf` in the message context. Then
 realtime (R16).
+
+## R18. Guild icon: presigned PUT and a ledger, as attachments
+
+Built 2026-12-06. The flow is profile's avatar flow (spec 014: ask, upload straight to storage, confirm, a ledger and a
+sweeper), on the R2 bucket and with the ticket rule of attachments (R4, R5) instead of Cloudinary. Owner only (R14).
+
+**Flow**:
+
+1. `POST /guilds/{id}/icon/upload {contentType, size}`: the type and size the client declares are checked, then a
+   ledger row is written and a presigned PUT signed for `guilds/{guildId}/icon/{imageId}` (`imageId` a UUIDv7). The PUT
+   fixes type and length and can only create the object (`If-None-Match: *`), so a file never changes once there.
+2. The client PUTs the file.
+3. `POST /guilds/{id}/icon/commit {imageId}`: the first 512 KiB of the stored file are read **before** the transaction
+   and sniffed (`shared.image.ImageSniffer`, shared with attachments); a refused file has its row discarded (no longer
+   pending) and is left to the sweeper. Then, under the guild lock: the row stops being pending, every other pending
+   ticket of the guild is discarded, the former icon is retired, `guild.icon_id` is set and `GuildUpdated` is written to
+   the outbox. Committing the current icon again answers 200 and announces nothing.
+4. `DELETE /guilds/{id}/icon` retires the icon and announces `GuildUpdated`; with no icon it does nothing.
+5. Deleting the guild discards its pending tickets and retires its icon in the same transaction as the delete.
+
+**Ledger** `guild_icon_upload` (`V5`), one row per key that was authorized or retired, no foreign key to `guild` so a
+deleted guild's files are still swept:
+
+| Row | `expires_at` | `delete_after` |
+|---|---|---|
+| ticket issued | `now + ticket lifetime` | `ticket_closed_at` = `expires_at + grace` |
+| committed (current icon) | null | unchanged (`ticket_closed_at`) |
+| refused file, or another ticket of the guild ended by a commit or a guild delete | null | unchanged |
+| former icon retired (replaced, removed, guild deleted) | null | `max(now, ticket_closed_at)`; a row is written if none is left |
+| failed sweep | unchanged | `max(now + retry delay, ticket_closed_at)` |
+
+No statement makes a row due before `ticket_closed_at` (a `CHECK` holds it), because a signed upload cannot be revoked
+(R5). The **sweeper** (every minute, 100 rows, `FOR UPDATE SKIP LOCKED`, one transaction per row) asks the guild: when
+it exists and its icon is this image, only the row goes (the current icon whose ticket has closed); otherwise the file
+is deleted, then the row. A failed delete postpones the row.
+
+**Races**: commit, remove and delete all take the guild lock. The sweeper locks the row; a concurrent retire of the
+same image waits on that row, and if the sweeper removed it the retire writes a new row (`INSERT ... ON CONFLICT`), so
+the file of a removed icon is never forgotten.
+
+**Limits** (`message.guild-icons.*`, profile's avatar values): JPEG, PNG or WebP; at most 5 MB and 1024 px a side (no
+minimum); ticket 5 minutes, grace 10 minutes. The declared type and size are checked at the ticket, the sniffed format
+and dimensions at commit; R2 enforces the declared length.
+
+**Serving**: the client builds `{R2 public URL}/guilds/{guildId}/icon/{iconId}` from the guild's `iconId`, as for
+attachments. Keys never repeat, so the URL can be cached forever.
+
+**Errors**: `GuildIconRejectedException` with `UPLOAD_NOT_FOUND` (404), `UPLOAD_EXPIRED` (410 `upload_expired`),
+`UPLOAD_INCOMPLETE` (409 `upload_incomplete`), and `FORMAT_NOT_ALLOWED`, `FILE_TOO_LARGE`, `DIMENSIONS_NOT_ALLOWED`,
+`UNREADABLE_IMAGE` (422 `image_rejected`, field `icon`). Storage failures are `StorageUnavailableException` (503),
+moved to `shared.exception` from the message context since both contexts use it.
 
 ## R10. Defaults still to confirm
 

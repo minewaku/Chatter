@@ -16,7 +16,7 @@ body shared with profile (`status`, `code`, `message`, `timestamp`, `errors[]`).
 Client rules (R3): start uploads when files are picked; complete each file right after its PUT; send the message once
 every file is complete, with a nonce; keep one send queue per channel.
 
-## Guild context (built 2026-12-05: research.md R14, R17)
+## Guild context (built 2026-12-05: research.md R14, R17; icon 2026-12-06: R18)
 
 Who may call: **U** any signed-in user, **M** a member of the guild, **O** its owner.
 
@@ -27,6 +27,10 @@ Who may call: **U** any signed-in user, **M** a member of the guild, **O** its o
 | `GET /api/v1/guilds/{guildId}` | M | — | 200 `{id, name, description, ownerId, createdAt, channels:[{id, name, topic, createdAt}]}` | 403 |
 | `PATCH /api/v1/guilds/{guildId}` | O | `{name?, description?}` | 200 the guild | 403, 400 |
 | `DELETE /api/v1/guilds/{guildId}` | O | — | 204; every channel is queued for purge | 403 |
+| `POST /api/v1/guilds/{guildId}/icon/upload` | O | `{contentType, size}` (`image/jpeg`, `image/png` or `image/webp`; ≤ 5 MB) | 200 `{imageId, uploadUrl, method, headers, fields, expiresAt}` | 403, 400 no size, 422 `image_rejected` (type or size) |
+| *client* `PUT {uploadUrl}` | | the file, with exactly `headers` | 200 from R2 | 412 when the key already holds a file |
+| `POST /api/v1/guilds/{guildId}/icon/commit` | O | `{imageId}` | 200 the guild with its new `iconId`; repeating it gives the same answer | 403, 404 unknown ticket, 410 `upload_expired`, 409 `upload_incomplete`, 422 `image_rejected` (not JPEG, PNG or WebP, larger than 1024 px, unreadable) |
+| `DELETE /api/v1/guilds/{guildId}/icon` | O | — | 204, also when there was no icon | 403 |
 | `PUT /api/v1/guilds/{guildId}/owner` | O | `{userId}` | 204; to the owner itself changes nothing | 403, 422 `not_a_member` |
 | `POST /api/v1/guilds/{guildId}/channels` | O | `{name, topic?}` | 201 the channel | 403, 400 |
 | `PATCH /api/v1/channels/{channelId}` | O | `{name?, topic?}` | 200 the channel | 403, 400 |
@@ -53,4 +57,5 @@ History (R15): without an anchor the page holds the newest messages; `limit` def
 `before` = the oldest id shown. After a reconnect, call `after` = the newest id seen and repeat with the newest id of
 each page until a page comes back shorter than `limit`. `around` centres the page on a message, for jumping to a reply;
 it still works when that message was deleted. An attachment is served at
-`{R2 public URL}/messages/{channelId}/{attachment id}`; the client builds the URL.
+`{R2 public URL}/messages/{channelId}/{attachment id}` and a guild icon at
+`{R2 public URL}/guilds/{guildId}/icon/{iconId}`; the client builds the URL.

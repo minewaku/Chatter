@@ -10,6 +10,8 @@ import com.minewaku.chatter.message.message.internal.model.UploadState;
 import com.minewaku.chatter.message.message.internal.port.AttachmentStorage;
 import com.minewaku.chatter.message.message.internal.port.AttachmentStorage.FileHead;
 import com.minewaku.chatter.message.message.internal.port.repository.AttachmentUploadRepository;
+import com.minewaku.chatter.message.shared.image.ImageSniffer;
+import com.minewaku.chatter.message.shared.image.SniffedImage;
 import com.minewaku.chatter.message.shared.model.UserId;
 import java.time.Clock;
 import java.time.Instant;

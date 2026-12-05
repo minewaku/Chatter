@@ -12,7 +12,7 @@ import java.util.Optional;
 /**
  * The object storage, seen from core. No method exposes a bucket, a key or a provider type: core names a file by
  * channel and attachment id and the adapter alone knows where it lives. Provider failures surface as
- * {@code AttachmentStorageUnavailableException}.
+ * {@code StorageUnavailableException}.
  */
 public interface AttachmentStorage {
 

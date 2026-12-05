@@ -16,6 +16,7 @@ public enum ErrorCode {
     UPLOAD_EXPIRED(HttpStatus.GONE, "The upload ticket has expired."),
     ATTACHMENT_REJECTED(HttpStatus.UNPROCESSABLE_ENTITY, "The attachment was rejected."),
     ATTACHMENT_NOT_USABLE(HttpStatus.CONFLICT, "An attachment cannot be sent with this message."),
+    IMAGE_REJECTED(HttpStatus.UNPROCESSABLE_ENTITY, "The image was rejected."),
     INVITE_UNUSABLE(HttpStatus.GONE, "The invite has expired or has been used up."),
     OWNER_CANNOT_LEAVE(HttpStatus.CONFLICT, "The owner must transfer ownership or delete the guild."),
     OWNER_PROTECTED(HttpStatus.CONFLICT, "The owner cannot be kicked or banned."),

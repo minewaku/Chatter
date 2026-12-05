@@ -6,7 +6,7 @@ import java.util.Optional;
 
 /**
  * The only place that knows buckets and keys, and the seam between the storage adapter and the SDK. Every provider or
- * connection failure surfaces as {@code AttachmentStorageUnavailableException}; an SDK exception never crosses this
+ * connection failure surfaces as {@code StorageUnavailableException}; an SDK exception never crosses this
  * interface.
  */
 public interface ObjectStoreClient {

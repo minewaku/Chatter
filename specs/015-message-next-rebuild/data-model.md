@@ -59,6 +59,20 @@ the primary key and `channel (guild_id)` is indexed, so the membership check is 
 (`V4__create_ban.sql`) keeps banned users out. All of them go when their guild is deleted (`ON DELETE CASCADE`), the
 outbox excepted, which is empty at rest. See research R17.
 
+### `guild_icon_upload` (the guild icon ledger, R18)
+
+| Column | Type | Rules |
+|---|---|---|
+| `image_id` | `uuid` PK | The key is `guilds/{guild_id}/icon/{image_id}`. |
+| `guild_id` | `bigint NOT NULL` | No foreign key: the rows of a deleted guild stay until their files are swept. |
+| `expires_at` | `timestamptz NULL` | Set while the ticket can be committed; null once the row only waits for the sweeper. |
+| `ticket_closed_at` | `timestamptz NULL` | `expires_at + grace`, never changed; null only for a row written by a retire when none was left. |
+| `delete_after` | `timestamptz NOT NULL` | Due time; `CHECK (delete_after >= ticket_closed_at)`. |
+| `created_at` | `timestamptz NOT NULL` | |
+
+Indexes: pending tickets by guild (`WHERE expires_at IS NOT NULL`), and `delete_after` for the sweeper. The transitions
+are in research R18.
+
 ## ScyllaDB
 
 ```sql
@@ -102,6 +116,7 @@ The send time is not stored: it is in `id`.
 | `Attachment` | `message.internal.model` | record | Metadata held inside a message. |
 | `StoredAttachment` | `message.internal.model` | record | `(channelId, attachmentId)`: where a file lives, as core names it. |
 | `AttachmentUpload`, `UploadState` | `message.internal.model` | record, enum | One ledger row. |
+| `GuildIconUpload` | `guild.internal.model` | record | One row of the guild icon ledger (R18). |
 | `SendNonce` | `message.internal.model` | value object | Client nonce, 1–64 characters. |
 | `ChannelPurge` | `message.internal.model` | record | One deleted channel waiting to be purged. |
 

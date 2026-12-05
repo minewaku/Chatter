@@ -1,4 +1,4 @@
-package com.minewaku.chatter.message.message.internal.application.command;
+package com.minewaku.chatter.message.shared.image;
 
 import java.util.Optional;
 

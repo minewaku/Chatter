@@ -46,13 +46,15 @@ import org.junit.jupiter.api.Test;
 class GuildAndChannelServicesTest {
 
     private final FakeGuildStore store = GuildFixture.store();
+    private final FakeGuildIcons icons = new FakeGuildIcons();
     private final List<RequestChannelPurgeUseCase.Command> purges = new ArrayList<>();
     private final RequestChannelPurgeUseCase purge = command -> {
         purges.add(command);
         return new RequestChannelPurgeUseCase.Result();
     };
     private final GuildAccess access = new GuildAccess(store, store);
-    private final GuildCommandServices services = new GuildCommandServices(access, store, purge, store::nextId, CLOCK);
+    private final GuildCommandServices services =
+            new GuildCommandServices(access, store, icons, purge, store::nextId, CLOCK);
 
     @Test
     void creatingAGuildMakesTheCallerItsOwnerAndOnlyMemberWithAGeneralChannel() {

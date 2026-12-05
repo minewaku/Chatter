@@ -1,6 +1,6 @@
 package com.minewaku.chatter.message.infrastructure.adapter.outbound.attachment.storage.r2;
 
-import com.minewaku.chatter.message.message.api.exception.AttachmentStorageUnavailableException;
+import com.minewaku.chatter.message.shared.exception.StorageUnavailableException;
 import java.time.Duration;
 import java.util.Optional;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -35,8 +35,8 @@ public class R2Configuration {
     /** Stands in while no R2 credentials are configured. */
     static final class UnconfiguredObjectStoreClient implements ObjectStoreClient, AutoCloseable {
 
-        private static AttachmentStorageUnavailableException unavailable() {
-            return new AttachmentStorageUnavailableException("attachment storage is not configured");
+        private static StorageUnavailableException unavailable() {
+            return new StorageUnavailableException("object storage is not configured");
         }
 
         @Override

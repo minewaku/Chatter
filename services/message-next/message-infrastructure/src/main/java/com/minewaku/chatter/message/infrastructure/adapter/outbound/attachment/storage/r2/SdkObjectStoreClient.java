@@ -1,6 +1,6 @@
 package com.minewaku.chatter.message.infrastructure.adapter.outbound.attachment.storage.r2;
 
-import com.minewaku.chatter.message.message.api.exception.AttachmentStorageUnavailableException;
+import com.minewaku.chatter.message.shared.exception.StorageUnavailableException;
 import java.net.URI;
 import java.time.Duration;
 import java.util.LinkedHashMap;
@@ -153,7 +153,7 @@ public class SdkObjectStoreClient implements ObjectStoreClient, AutoCloseable {
                             .delete(Delete.builder().objects(keys).quiet(true).build())
                             .build());
                     if (response.hasErrors() && !response.errors().isEmpty()) {
-                        throw new AttachmentStorageUnavailableException(
+                        throw new StorageUnavailableException(
                                 "the storage refused to delete " + response.errors().size() + " objects");
                     }
                     deleted += keys.size();
@@ -161,7 +161,7 @@ public class SdkObjectStoreClient implements ObjectStoreClient, AutoCloseable {
                 continuation = Boolean.TRUE.equals(page.isTruncated()) ? page.nextContinuationToken() : null;
             } while (continuation != null);
             return deleted;
-        } catch (AttachmentStorageUnavailableException e) {
+        } catch (StorageUnavailableException e) {
             throw e;
         } catch (RuntimeException e) {
             throw map(e);
@@ -191,10 +191,10 @@ public class SdkObjectStoreClient implements ObjectStoreClient, AutoCloseable {
         s3.close();
     }
 
-    private static AttachmentStorageUnavailableException map(RuntimeException e) {
+    private static StorageUnavailableException map(RuntimeException e) {
         if (e instanceof SdkException) {
-            return new AttachmentStorageUnavailableException("the storage could not be reached or refused the call", e);
+            return new StorageUnavailableException("the storage could not be reached or refused the call", e);
         }
-        return new AttachmentStorageUnavailableException("the storage call failed", e);
+        return new StorageUnavailableException("the storage call failed", e);
     }
 }

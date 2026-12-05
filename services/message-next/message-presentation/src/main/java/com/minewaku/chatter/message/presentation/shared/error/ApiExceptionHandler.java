@@ -1,16 +1,17 @@
 package com.minewaku.chatter.message.presentation.shared.error;
 
 import com.minewaku.chatter.message.guild.api.exception.GuildAccessDeniedException;
+import com.minewaku.chatter.message.guild.api.exception.GuildIconRejectedException;
 import com.minewaku.chatter.message.guild.api.exception.InviteNotFoundException;
 import com.minewaku.chatter.message.guild.api.exception.InviteUnusableException;
 import com.minewaku.chatter.message.guild.api.exception.NotAMemberException;
 import com.minewaku.chatter.message.guild.api.exception.OwnerCannotLeaveException;
 import com.minewaku.chatter.message.guild.api.exception.OwnerProtectedException;
-import com.minewaku.chatter.message.message.api.exception.AttachmentStorageUnavailableException;
 import com.minewaku.chatter.message.message.api.exception.AttachmentUploadRejectedException;
 import com.minewaku.chatter.message.message.api.exception.MessageAccessDeniedException;
 import com.minewaku.chatter.message.message.api.exception.MessageNotFoundException;
 import com.minewaku.chatter.message.shared.exception.InvalidValueException;
+import com.minewaku.chatter.message.shared.exception.StorageUnavailableException;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import java.util.UUID;
@@ -86,6 +87,31 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return body(ErrorCode.FORBIDDEN);
     }
 
+    /** Like attachments: unknown, expired and unfinished uploads have their own status, a refused file is a 422. */
+    @ExceptionHandler(GuildIconRejectedException.class)
+    ResponseEntity<ApiError> iconRejected(GuildIconRejectedException exception) {
+        return switch (exception.reason()) {
+            case UPLOAD_NOT_FOUND -> body(ErrorCode.NOT_FOUND);
+            case UPLOAD_EXPIRED -> body(ErrorCode.UPLOAD_EXPIRED);
+            case UPLOAD_INCOMPLETE -> body(ErrorCode.UPLOAD_INCOMPLETE);
+            case FORMAT_NOT_ALLOWED, FILE_TOO_LARGE, DIMENSIONS_NOT_ALLOWED, UNREADABLE_IMAGE -> ResponseEntity.status(
+                            ErrorCode.IMAGE_REJECTED.status())
+                    .body(ApiError.of(
+                            ErrorCode.IMAGE_REJECTED,
+                            List.of(new ApiError.FieldError("icon", iconMessage(exception.reason())))));
+        };
+    }
+
+    private static String iconMessage(GuildIconRejectedException.Reason reason) {
+        return switch (reason) {
+            case FORMAT_NOT_ALLOWED -> "The icon must be a JPEG, PNG or WebP image.";
+            case FILE_TOO_LARGE -> "The icon is larger than allowed.";
+            case DIMENSIONS_NOT_ALLOWED -> "The icon is wider or taller than allowed.";
+            case UNREADABLE_IMAGE -> "The file could not be read as an image.";
+            default -> "The icon was rejected.";
+        };
+    }
+
     @ExceptionHandler(InviteNotFoundException.class)
     ResponseEntity<ApiError> inviteNotFound() {
         return body(ErrorCode.NOT_FOUND);
@@ -116,7 +142,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return body(ErrorCode.NOT_FOUND);
     }
 
-    @ExceptionHandler(AttachmentStorageUnavailableException.class)
+    @ExceptionHandler(StorageUnavailableException.class)
     ResponseEntity<ApiError> storageUnavailable() {
         return body(ErrorCode.SERVICE_UNAVAILABLE);
     }

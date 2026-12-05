@@ -1,46 +1,28 @@
 message-next: những việc còn lại
-Cập nhật: 2026-12-05
+Cập nhật: 2026-12-06
 
-Hiện trạng: service mới có phần GHI của context `message` (upload attachment, gửi, sửa,
-xoá message, sweeper, channel purge) và phần đọc lịch sử. Guild context và realtime chưa có.
-
-Thay đổi chưa commit trong worktree `message-next`:
-- services/message-next/ (toàn bộ service, chưa commit lần nào)
-- specs/015-message-next-rebuild/
-- services/api-gateway/.../route/AuthenticationRoute.java (thêm route `channels`, `attachments`)
-- Fix 2026-12-03: cột `ticket_closed_at` trong ledger. Không row nào được đến hạn sweep
-  hay bị xoá trước khi presigned URL hết dùng được. Xem research.md R5, mục
-  "Tickets cannot be revoked".
+Hiện trạng: phần GHI và phần ĐỌC lịch sử của context `message`, toàn bộ guild context (R17, các bước
+a, b, c) và icon guild (R18) đã có và đã commit. Còn thiếu realtime.
 
 
 ============================================================
-A. THIẾU HẲN, CHẶN DÙNG THẬT  (nên làm theo thứ tự 1 → 2 → 3)
+A. THIẾU HẲN, CHẶN DÙNG THẬT
 ============================================================
 
-1. Đọc lịch sử message: XONG (2026-12-05)
-   - GET /api/v1/channels/{id}/messages với before/after/around, bảng chỉ mục channel_bucket.
-     Xem research.md R15, contracts-http.md.
+1. Đọc lịch sử message: XONG (2026-12-05, R15)
 
-2. Guild context (hiện chỉ có model: Guild, Channel, Member, Invite + bảng V1)
-   - Chưa có use case, repository hay controller nào.
-   - Hệ quả:
-     * Không tạo được guild/channel/member, nên JdbcChannelMembership.canPost() luôn
-       false nếu không chèn dữ liệu tay. Mọi API hiện có đều trả 403.
-     * RequestChannelPurgeUseCase chưa có ai gọi (phải gọi trong cùng transaction xoá
-       channel, xem research.md R11), nên channel purge chưa chạy được.
-     * Quyền theo role chưa có: chỉ tác giả được sửa hoặc xoá message (R10, R12).
-   - THIẾT KẾ ĐÃ CHỐT, chưa code: research.md R17 (dữ liệu, outbox, khoá đồng thời, thứ tự
-     làm a → b → c) và contracts-http.md mục "Guild context" (toàn bộ route).
-   - Quyền đã chốt (research.md R14): chỉ owner và member; owner tạo invite, kick, ban/unban
-     (bảng `ban` mới, có reason không bắt buộc), xoá message người khác; owner rời guild thì
-     chuyển quyền owner hoặc xoá guild.
+2. Guild context: XONG (2026-12-05, R14, R17)
+   - Guild, channel, invite, join, member, leave, kick, ban/unban, chuyển owner; outbox + Debezium
+     ra message.guild.v1; xoá channel/guild gọi RequestChannelPurgeUseCase trong cùng transaction;
+     owner xoá được message người khác (ChannelMembership.accessOf).
+   - Icon guild: XONG (2026-12-06, R18), presigned PUT + ledger guild_icon_upload + sweeper.
 
-3. Realtime / WebSocket (thiết kế đã chốt: research.md R16, chưa code)
+3. Realtime / WebSocket (thiết kế đã chốt: research.md R16, chưa code). LÀM TIẾP THEO.
    - WebSocket thuần + JSON, một socket mỗi client tại /api/v1/ws, IDENTIFY bằng JWT.
    - Fan-out từ Kafka: mỗi instance assign mọi partition, không dùng consumer group.
-   - Cần: thêm guildId (và nonce cho MessageCreated) vào event message; topic
-     message.guild.v1 qua outbox + Debezium (guild context phải phát); đổi 2 route ws cũ
-     trên gateway thành /api/v*/ws.
+   - Cần: thêm guildId (và nonce cho MessageCreated) vào event message; đổi 2 route ws cũ
+     trên gateway (/api/v*/ws/guilds/**, /api/v*/ws/channels/**) thành /api/v*/ws.
+     message.guild.v1 đã có (guild context đã phát).
    - Bản đầu: chỉ sự kiện message và membership; online/đang gõ để sau.
 
 
@@ -53,9 +35,7 @@ B. CHƯA XONG HOẶC LỆCH NHAU
      /webhooks/cloudinary/guild-icons/** trỏ tới endpoint không còn tồn tại.
    - Dọn khi thay `services/message` bằng message-next.
 
-5. Ảnh/icon guild
-   - Có ImageId trong shared model và route webhook icon guild, nhưng chưa có luồng
-     upload icon. Có thể dùng lại mô hình presigned PUT + ledger của attachment.
+5. Ảnh/icon guild: XONG (2026-12-06, research.md R18).
 
 6. Spec 015 chưa đủ bộ
    - Chỉ có research.md, data-model.md, contracts-http.md.
@@ -67,28 +47,23 @@ B. CHƯA XONG HOẶC LỆCH NHAU
      chỉ tác giả được xoá, member chỉ có joinedAt, invite được phép không hết hạn.
 
 8. Cache membership
-   - JdbcChannelMembership query DB mỗi request. Thêm cache khi guild context phát sự
-     kiện thay đổi membership.
+   - JdbcChannelMembership query DB mỗi request. Guild context đã phát sự kiện membership
+     lên message.guild.v1; làm cache sau realtime, dùng chung consumer đó để xoá cache.
 
 
 ============================================================
 C. CHẤT LƯỢNG
 ============================================================
 
-9. Test gần như không có
-   - Hiện chỉ có:
-     * JdbcAttachmentUploadRepositoryTicketCloseTest (7 test, Testcontainers Postgres 17)
-     * PurgeDeletedChannelsServiceTest (2 test, Mockito)
+9. Test còn thiếu ở phía message
+   - Đã có: guild (service, JDBC, web slice, icon), ReadHistoryService, DeleteMessageService,
+     PurgeDeletedChannelsService, ledger attachment (ticket close), Scylla history.
    - Có dependency archunit-junit5 nhưng chưa có test kiến trúc nào.
-   - Chưa test: SendMessageService, EditMessageService, DeleteMessageService,
-     CompleteAttachmentUploadService, RequestAttachmentUploadsService,
-     SweepAttachmentUploadsService, ImageSniffer, controller, adapter
-     R2/Scylla/Redis/Kafka.
+   - Chưa test: SendMessageService, EditMessageService, CompleteAttachmentUploadService,
+     RequestAttachmentUploadsService, SweepAttachmentUploadsService, ImageSniffer, controller
+     message/attachment, adapter R2/Redis/Kafka.
 
-10. Một câu spec lỗi thời
-   - research.md R5: "A crash anywhere leaves at worst a file alive for one grace
-     period". Giờ đúng là: tới khi ticket đóng (ticket_closed_at), có thể lâu hơn một
-     grace.
+10. Câu lỗi thời ở research.md R5: ĐÃ SỬA (2026-12-06).
 
 
 Ghi chú khi làm
