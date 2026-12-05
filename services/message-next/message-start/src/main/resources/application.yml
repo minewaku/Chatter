@@ -93,7 +93,8 @@ message:
     jwt:
       # the public key is read once at start-up from Vault (secret/common/jwt/rs256: public-key)
       issuer: identity-access
-    public-endpoints: []
+    # the realtime socket: its handshake carries no token, the client identifies over the socket (research R16)
+    public-endpoints: ["/api/v1/ws"]
     cors:
       allowed-origins: []
   ids:
@@ -104,6 +105,15 @@ message:
     nonce-ttl: PT10M
   messaging:
     messages-topic: message.message.v1
+  realtime:
+    # research R16; the client sends a heartbeat every heartbeat-interval and is closed after heartbeat-timeout without one
+    heartbeat-interval: PT30S
+    identify-timeout: PT10S
+    heartbeat-timeout: PT60S
+    send-time-limit: PT10S
+    send-buffer-limit: 512KB
+    max-frame-size: 16KB
+    reap-interval: PT5S
   guild-icons:
     # research R18, the values of profile's avatar; files live in the same bucket at guilds/{guildId}/icon/{imageId}
     max-bytes: 5MB

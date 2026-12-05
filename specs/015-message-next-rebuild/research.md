@@ -277,6 +277,11 @@ access logs. The socket stays open after the token expires; access is then gover
 Close codes: `4001` not identified within 10 s or a frame before `IDENTIFY`, `4002` invalid token, `4003` no heartbeat
 for 60 s, `4004` malformed frame, `4005` the client reads too slowly (send buffer full).
 
+Details settled while building it: `IDENTIFY` is sent once, a second one closes with `4004`; the heartbeat clock starts
+at `READY`; a client frame is at most 16 KB; the handshake path is public (no token on it) and its `Origin` passes the
+same CORS check as HTTP (`message.security.cors.allowed-origins`). Timings live under `message.realtime`. Timeouts are
+enforced by one reaper pass every 5 s on its own thread, so they fire up to 5 s late.
+
 ### Events (`t`)
 
 | `t` | Sent to | Cause |

@@ -17,7 +17,12 @@ A. THIẾU HẲN, CHẶN DÙNG THẬT
      owner xoá được message người khác (ChannelMembership.accessOf).
    - Icon guild: XONG (2026-12-06, R18), presigned PUT + ledger guild_icon_upload + sweeper.
 
-3. Realtime / WebSocket (thiết kế đã chốt: research.md R16, chưa code). LÀM TIẾP THEO.
+3. Realtime / WebSocket (research.md R16). ĐANG LÀM.
+   - 1a XONG: event message có guildId, createdAt, nonce; payload = `d` gửi client; topic message.guild.v1.
+   - 1b XONG: socket /api/v1/ws (HELLO/IDENTIFY/READY/HEARTBEAT, close 4001-4005), SessionRegistry, reaper.
+   - 1c TIẾP: consumer assign mọi partition, DISPATCH; OwnershipTransferred mang cả guild (Q4 cách 1);
+     GUILD_CREATE khi join đọc guild qua GetGuildUseCase.
+   - 1d: route gateway /api/v*/ws (đã đồng ý sửa trong branch này).
    - WebSocket thuần + JSON, một socket mỗi client tại /api/v1/ws, IDENTIFY bằng JWT.
    - Fan-out từ Kafka: mỗi instance assign mọi partition, không dùng consumer group.
    - Cần: thêm guildId (và nonce cho MessageCreated) vào event message; đổi 2 route ws cũ
