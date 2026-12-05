@@ -105,6 +105,8 @@ message:
     nonce-ttl: PT10M
   messaging:
     messages-topic: message.message.v1
+    # guild, channel and membership changes, relayed from the outbox by Debezium (research R16, R17)
+    guild-topic: message.guild.v1
   realtime:
     # research R16; the client sends a heartbeat every heartbeat-interval and is closed after heartbeat-timeout without one
     heartbeat-interval: PT30S
@@ -114,6 +116,7 @@ message:
     send-buffer-limit: 512KB
     max-frame-size: 16KB
     reap-interval: PT5S
+    topic-check-interval: PT1M
   guild-icons:
     # research R18, the values of profile's avatar; files live in the same bucket at guilds/{guildId}/icon/{imageId}
     max-bytes: 5MB

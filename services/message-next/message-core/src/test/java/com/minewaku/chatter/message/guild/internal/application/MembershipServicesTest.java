@@ -169,6 +169,7 @@ class MembershipServicesTest {
         assertThat(store.events).singleElement().isInstanceOfSatisfying(OwnershipTransferred.class, event -> {
             assertThat(event.previousOwnerId()).isEqualTo(OWNER);
             assertThat(event.newOwnerId()).isEqualTo(MEMBER);
+            assertThat(event.guild()).isEqualTo(store.guilds.get(GUILD));
         });
 
         leave.handle(new LeaveGuildUseCase.Command(OWNER.value(), GUILD.value()));

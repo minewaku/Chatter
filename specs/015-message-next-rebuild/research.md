@@ -294,6 +294,12 @@ enforced by one reaper pass every 5 s on its own thread, so they fire up to 5 s 
 | `GUILD_DELETE` | the user | `{guildId, reason}`, reason `DELETED`, `LEFT`, `KICKED` or `BANNED`; the guild is removed from their sessions at once |
 | `GUILD_MEMBER_ADD`, `GUILD_MEMBER_REMOVE` | the other members | for member lists |
 
+Bodies: `MESSAGE_*` are the Kafka payload as is (see below). `GUILD_CREATE` is the guild as `GET /guilds/{id}` returns
+it, read when the event arrives and only on an instance holding a session of that user. `GUILD_UPDATE` is the guild
+without channels, `CHANNEL_CREATE`/`CHANNEL_UPDATE` the channel, both as HTTP returns them; `CHANNEL_DELETE` is
+`{guildId, channelId}`; `GUILD_MEMBER_ADD` is `{guildId, userId, joinedAt, owner}`, `GUILD_MEMBER_REMOVE`
+`{guildId, userId}`. `OwnershipTransferred` carries the guild after the change, so it becomes a full `GUILD_UPDATE`.
+
 ### Between instances
 
 - Sources: the existing `message.message.v1` (gains `guildId`, and `nonce` on `MessageCreated`) and a new
@@ -303,6 +309,9 @@ enforced by one reaper pass every 5 s on its own thread, so they fire up to 5 s 
 - The payload of `message.message.v1` is the `d` sent to clients as is: a created or edited message has the shape
   history returns plus `guildId` (and `nonce` on `MessageCreated`); a deleted one is `{guildId, channelId, messageId}`.
   The fan-out serializes each frame once per event, not once per session.
+- The feed checks every minute for partitions or topics that appeared since it started and reads those from their
+  beginning. A feed that fails starts over at the end of every partition; what it missed meanwhile is lost, as for an
+  instance that was down.
 - Every instance must see every event, so the consumer does not join a consumer group: it `assign`s all partitions of
   both topics and starts at the end. Missed events are not replayed; clients recover messages with `after` (R15).
 - **Guild events go through a transactional outbox** (an `outbox` table in the `message` schema, written in the same

@@ -48,8 +48,9 @@ public class TransferOwnershipService implements TransferOwnershipUseCase {
         if (!members.exists(guild.id(), newOwnerId)) {
             throw new NotAMemberException();
         }
-        guilds.update(guild.withOwner(newOwnerId));
-        events.publish(new OwnershipTransferred(guild.id(), guild.ownerId(), newOwnerId, clock.instant()));
+        Guild transferred = guild.withOwner(newOwnerId);
+        guilds.update(transferred);
+        events.publish(new OwnershipTransferred(transferred, guild.ownerId(), clock.instant()));
         return new Result();
     }
 }

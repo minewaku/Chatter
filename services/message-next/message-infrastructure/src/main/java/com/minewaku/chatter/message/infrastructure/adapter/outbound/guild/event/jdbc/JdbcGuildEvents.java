@@ -92,6 +92,7 @@ public class JdbcGuildEvents implements GuildEvents {
                 body.put("reason", removed.reason().name());
             }
             case OwnershipTransferred transferred -> {
+                body.put("guild", guild(transferred.guild()));
                 body.put("previousOwnerId", Long.toString(transferred.previousOwnerId().value()));
                 body.put("newOwnerId", Long.toString(transferred.newOwnerId().value()));
             }

@@ -20,9 +20,10 @@ A. THIẾU HẲN, CHẶN DÙNG THẬT
 3. Realtime / WebSocket (research.md R16). ĐANG LÀM.
    - 1a XONG: event message có guildId, createdAt, nonce; payload = `d` gửi client; topic message.guild.v1.
    - 1b XONG: socket /api/v1/ws (HELLO/IDENTIFY/READY/HEARTBEAT, close 4001-4005), SessionRegistry, reaper.
-   - 1c TIẾP: consumer assign mọi partition, DISPATCH; OwnershipTransferred mang cả guild (Q4 cách 1);
-     GUILD_CREATE khi join đọc guild qua GetGuildUseCase.
-   - 1d: route gateway /api/v*/ws (đã đồng ý sửa trong branch này).
+   - 1c XONG: EventFeed (assign mọi partition, không consumer group) + RealtimeDispatcher; OwnershipTransferred
+     mang cả guild; GUILD_CREATE khi join đọc guild qua GetGuildUseCase.
+   - 1d TIẾP: route gateway /api/v*/ws (đã đồng ý sửa trong branch này).
+   - Chưa thử end-to-end với hạ tầng thật (Vault, Kafka, Debezium chạy từ main checkout).
    - WebSocket thuần + JSON, một socket mỗi client tại /api/v1/ws, IDENTIFY bằng JWT.
    - Fan-out từ Kafka: mỗi instance assign mọi partition, không dùng consumer group.
    - Cần: thêm guildId (và nonce cho MessageCreated) vào event message; đổi 2 route ws cũ

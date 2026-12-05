@@ -10,6 +10,7 @@ import com.minewaku.chatter.message.guild.internal.model.Guild;
 import com.minewaku.chatter.message.guild.internal.model.GuildDescription;
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent.GuildCreated;
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent.MemberRemoved;
+import com.minewaku.chatter.message.guild.internal.model.GuildEvent.OwnershipTransferred;
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent.RemovalReason;
 import com.minewaku.chatter.message.guild.internal.model.GuildName;
 import com.minewaku.chatter.message.guild.internal.port.GuildEvents;
@@ -105,6 +106,19 @@ class JdbcGuildEventsTest extends GuildJdbcTestSupport {
 
         assertThat(payload.get("userId").asString()).isEqualTo("8");
         assertThat(payload.get("reason").asString()).isEqualTo("BANNED");
+    }
+
+    @Test
+    void aTransferCarriesTheGuildWithItsNewOwner() {
+        transaction.executeWithoutResult(status ->
+                events.publish(new OwnershipTransferred(GUILD.withOwner(UserId.of(8)), UserId.of(7), T0)));
+
+        JsonNode payload = payloadOf(probe.drainOutbox().get(0));
+
+        assertThat(payload.get("guild").get("ownerId").asString()).isEqualTo("8");
+        assertThat(payload.get("guild").get("name").asString()).isEqualTo("Guild");
+        assertThat(payload.get("previousOwnerId").asString()).isEqualTo("7");
+        assertThat(payload.get("newOwnerId").asString()).isEqualTo("8");
     }
 
     @Test

@@ -120,13 +120,24 @@ public sealed interface GuildEvent {
         }
     }
 
-    record OwnershipTransferred(GuildId guildId, UserId previousOwnerId, UserId newOwnerId, Instant occurredAt)
-            implements GuildEvent {
+    /**
+     * {@code guild} is the state after the change, so realtime announces it as any other guild update; its owner is the
+     * new one.
+     */
+    record OwnershipTransferred(Guild guild, UserId previousOwnerId, Instant occurredAt) implements GuildEvent {
         public OwnershipTransferred {
-            Objects.requireNonNull(guildId, "guild id must not be null");
+            Objects.requireNonNull(guild, "guild must not be null");
             Objects.requireNonNull(previousOwnerId, "previous owner id must not be null");
-            Objects.requireNonNull(newOwnerId, "new owner id must not be null");
             Objects.requireNonNull(occurredAt, "occurred at must not be null");
+        }
+
+        @Override
+        public GuildId guildId() {
+            return guild.id();
+        }
+
+        public UserId newOwnerId() {
+            return guild.ownerId();
         }
     }
 }

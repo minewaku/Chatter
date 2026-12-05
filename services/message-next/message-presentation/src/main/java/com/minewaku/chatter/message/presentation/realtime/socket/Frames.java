@@ -76,7 +76,7 @@ public final class Frames {
     }
 
     /** A dispatch whose payload is built here rather than taken from Kafka. */
-    public String dispatch(String type, Map<String, ?> payload) {
+    public String dispatch(String type, Object payload) {
         return dispatch(type, json.writeValueAsString(payload));
     }
 
