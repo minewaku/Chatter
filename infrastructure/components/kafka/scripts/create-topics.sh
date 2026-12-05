@@ -32,6 +32,9 @@ create_topic "__debezium-heartbeat.identityaccess" 1 --config cleanup.policy=del
 
 # Message (message-next): created, edited and deleted messages, keyed by channel id, for the realtime fan-out
 create_topic "message.message.v1" 6
+# Message (message-next): guild, channel and membership changes from the outbox (CDC relay), keyed by guild id
+create_topic "message.guild.v1" 6
+create_topic "__debezium-heartbeat.message" 1 --config cleanup.policy=delete --config retention.ms=3600000
 
 # Message (legacy service)
 create_topic "dev.internal.event.message.outbox" 3

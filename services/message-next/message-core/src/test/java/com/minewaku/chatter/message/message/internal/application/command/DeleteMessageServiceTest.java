@@ -67,7 +67,7 @@ class DeleteMessageServiceTest {
     void theAuthorDeletes() {
         assertThat(delete(AUTHOR).deleted()).isTrue();
         verify(messages).delete(CHANNEL, MESSAGE);
-        verify(events).deleted(CHANNEL, MESSAGE);
+        verify(events).deleted(GUILD, CHANNEL, MESSAGE);
     }
 
     @Test

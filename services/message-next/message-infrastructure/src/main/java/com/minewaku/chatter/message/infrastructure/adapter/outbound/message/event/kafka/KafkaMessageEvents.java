@@ -3,8 +3,11 @@ package com.minewaku.chatter.message.infrastructure.adapter.outbound.message.eve
 import com.minewaku.chatter.message.message.internal.model.Attachment;
 import com.minewaku.chatter.message.message.internal.model.Message;
 import com.minewaku.chatter.message.message.internal.model.MessageId;
+import com.minewaku.chatter.message.message.internal.model.SendNonce;
 import com.minewaku.chatter.message.message.internal.port.MessageEvents;
+import com.minewaku.chatter.message.message.internal.port.MessageIdGenerator;
 import com.minewaku.chatter.message.shared.model.ChannelId;
+import com.minewaku.chatter.message.shared.model.GuildId;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,6 +24,10 @@ import tools.jackson.databind.ObjectMapper;
  * Announces messages on {@code message.messages-topic}, keyed by channel id so one channel's events stay in order. The
  * kind of event is in the {@code eventType} header, as on the identity-access topics. Sending is asynchronous and best
  * effort: a failure is logged and never fails the request, because the message store is the commit point.
+ *
+ * <p>The payload is what the realtime fan-out sends to clients as is (research R16): a created or edited message has
+ * the shape history returns, plus {@code guildId}, and {@code nonce} when created; a deleted one is {@code guildId},
+ * {@code channelId} and {@code messageId}. Ids are strings: they do not fit in a JavaScript number.
  */
 @Component
 public class KafkaMessageEvents implements MessageEvents {
@@ -29,30 +36,36 @@ public class KafkaMessageEvents implements MessageEvents {
 
     private final KafkaTemplate<String, String> kafka;
     private final ObjectMapper json;
+    private final MessageIdGenerator ids;
     private final String topic;
 
     KafkaMessageEvents(
             KafkaTemplate<String, String> kafka,
             ObjectMapper json,
+            MessageIdGenerator ids,
             @Value("${message.messaging.messages-topic}") String topic) {
         this.kafka = kafka;
         this.json = json;
+        this.ids = ids;
         this.topic = topic;
     }
 
     @Override
-    public void created(Message message) {
-        send("MessageCreated", message.channelId(), body(message));
+    public void created(GuildId guildId, Message message, SendNonce nonce) {
+        Map<String, Object> body = body(guildId, message);
+        body.put("nonce", nonce == null ? null : nonce.value());
+        send("MessageCreated", message.channelId(), body);
     }
 
     @Override
-    public void edited(Message message) {
-        send("MessageEdited", message.channelId(), body(message));
+    public void edited(GuildId guildId, Message message) {
+        send("MessageEdited", message.channelId(), body(guildId, message));
     }
 
     @Override
-    public void deleted(ChannelId channelId, MessageId messageId) {
+    public void deleted(GuildId guildId, ChannelId channelId, MessageId messageId) {
         Map<String, Object> body = new LinkedHashMap<>();
+        body.put("guildId", Long.toString(guildId.value()));
         body.put("channelId", Long.toString(channelId.value()));
         body.put("messageId", Long.toString(messageId.value()));
         send("MessageDeleted", channelId, body);
@@ -69,15 +82,16 @@ public class KafkaMessageEvents implements MessageEvents {
         });
     }
 
-    /** Ids are strings: they do not fit in a JavaScript number. */
-    private static Map<String, Object> body(Message message) {
+    private Map<String, Object> body(GuildId guildId, Message message) {
         Map<String, Object> body = new LinkedHashMap<>();
+        body.put("id", Long.toString(message.id().value()));
+        body.put("guildId", Long.toString(guildId.value()));
         body.put("channelId", Long.toString(message.channelId().value()));
-        body.put("messageId", Long.toString(message.id().value()));
         body.put("authorId", Long.toString(message.authorId().value()));
         body.put("content", message.content().value());
         body.put("replyTo", message.replyTo() == null ? null : Long.toString(message.replyTo().value()));
         body.put("attachments", attachments(message.attachments()));
+        body.put("createdAt", ids.timeOf(message.id()).toString());
         body.put("editedAt", message.editedAt() == null ? null : message.editedAt().toString());
         return body;
     }
@@ -96,5 +110,4 @@ public class KafkaMessageEvents implements MessageEvents {
                 })
                 .toList();
     }
-
 }

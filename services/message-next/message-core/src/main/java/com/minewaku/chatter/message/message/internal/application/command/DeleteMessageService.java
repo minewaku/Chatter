@@ -83,7 +83,7 @@ public class DeleteMessageService implements DeleteMessageUseCase {
         messages.delete(channelId, messageId);
 
         try {
-            events.deleted(channelId, messageId);
+            events.deleted(access.guildId(), channelId, messageId);
         } catch (RuntimeException e) {
             log.warn("message deleted but not announced messageId={}", messageId.value(), e);
         }

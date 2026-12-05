@@ -295,6 +295,9 @@ for 60 s, `4004` malformed frame, `4005` the client reads too slowly (send buffe
   `message.guild.v1`, key = guild id, header `eventType` = `GuildCreated`, `GuildUpdated`, `GuildDeleted`,
   `ChannelCreated`, `ChannelUpdated`, `ChannelDeleted`, `MemberAdded`, `MemberRemoved` (with reason) or
   `OwnershipTransferred`.
+- The payload of `message.message.v1` is the `d` sent to clients as is: a created or edited message has the shape
+  history returns plus `guildId` (and `nonce` on `MessageCreated`); a deleted one is `{guildId, channelId, messageId}`.
+  The fan-out serializes each frame once per event, not once per session.
 - Every instance must see every event, so the consumer does not join a consumer group: it `assign`s all partitions of
   both topics and starts at the end. Missed events are not replayed; clients recover messages with `after` (R15).
 - **Guild events go through a transactional outbox** (an `outbox` table in the `message` schema, written in the same

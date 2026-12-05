@@ -10,6 +10,7 @@ import com.minewaku.chatter.message.message.internal.model.AttachmentUpload;
 import com.minewaku.chatter.message.message.internal.model.Message;
 import com.minewaku.chatter.message.message.internal.model.MessageContent;
 import com.minewaku.chatter.message.message.internal.model.MessageId;
+import com.minewaku.chatter.message.message.internal.port.ChannelAccess;
 import com.minewaku.chatter.message.message.internal.port.ChannelMembership;
 import com.minewaku.chatter.message.message.internal.port.MessageEvents;
 import com.minewaku.chatter.message.message.internal.port.MessageLog;
@@ -66,7 +67,8 @@ public class EditMessageService implements EditMessageUseCase {
         ChannelId channelId = ChannelId.of(command.channelId());
         MessageId messageId = MessageId.of(command.messageId());
         MessageContent newContent = command.content() == null ? null : MessageContent.of(command.content());
-        if (!membership.canPost(requesterId, channelId)) {
+        ChannelAccess access = membership.accessOf(requesterId, channelId);
+        if (!access.canPost()) {
             throw new MessageAccessDeniedException(Reason.NOT_A_MEMBER);
         }
         Message message = messages.find(channelId, messageId).orElseThrow(MessageNotFoundException::new);
@@ -94,7 +96,7 @@ public class EditMessageService implements EditMessageUseCase {
         messages.append(edited);
 
         try {
-            events.edited(edited);
+            events.edited(access.guildId(), edited);
         } catch (RuntimeException e) {
             log.warn("message edited but not announced messageId={}", messageId.value(), e);
         }

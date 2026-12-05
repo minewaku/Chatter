@@ -11,6 +11,7 @@ import com.minewaku.chatter.message.message.internal.model.Message;
 import com.minewaku.chatter.message.message.internal.model.MessageContent;
 import com.minewaku.chatter.message.message.internal.model.MessageId;
 import com.minewaku.chatter.message.message.internal.model.SendNonce;
+import com.minewaku.chatter.message.message.internal.port.ChannelAccess;
 import com.minewaku.chatter.message.message.internal.port.ChannelMembership;
 import com.minewaku.chatter.message.message.internal.port.MessageEvents;
 import com.minewaku.chatter.message.message.internal.port.MessageIdGenerator;
@@ -102,7 +103,8 @@ public class SendMessageService implements SendMessageUseCase {
             throw new InvalidValueException(
                     MessageContent.FIELD, "message_empty", "A message needs text or at least one attachment.");
         }
-        if (!membership.canPost(authorId, channelId)) {
+        ChannelAccess access = membership.accessOf(authorId, channelId);
+        if (!access.canPost()) {
             throw new MessageAccessDeniedException(MessageAccessDeniedException.Reason.NOT_A_MEMBER);
         }
 
@@ -137,7 +139,7 @@ public class SendMessageService implements SendMessageUseCase {
             }
         }
         try {
-            events.created(message);
+            events.created(access.guildId(), message, nonce);
         } catch (RuntimeException e) {
             log.warn("message created but not announced messageId={}", id.value(), e);
         }
