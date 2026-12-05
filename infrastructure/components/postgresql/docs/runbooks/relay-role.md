@@ -1,6 +1,14 @@
 # Relay role and publication
 
-`scripts/create-relay-role.sh` prepares the database side of the identity-access CDC relay. See
+`scripts/create-relay-role.sh [identity-access|message]` (default `identity-access`) prepares the database side of a
+service's CDC relay.
+
+| Argument | Schema | Publication and slot | Credentials |
+|---|---|---|---|
+| `identity-access` | `identity_access` | `identity_access_outbox` | `IDENTITYACCESS_DEBEZIUM_*` |
+| `message` | `message` | `message_outbox` | `MESSAGE_DEBEZIUM_*` |
+
+Below, `identity_access` stands for the schema of the chosen service. See
 [../../../kafka/docs/runbooks/relay.md](../../../kafka/docs/runbooks/relay.md) for the whole path.
 
 ## What it does
@@ -25,7 +33,8 @@ your shell. Vault is not involved: it serves only the Java services.
 ## Run
 
 ```bash
-bash infrastructure/components/postgresql/scripts/create-relay-role.sh
+bash infrastructure/components/postgresql/scripts/create-relay-role.sh identity-access
+bash infrastructure/components/postgresql/scripts/create-relay-role.sh message
 ```
 
 ## Undo

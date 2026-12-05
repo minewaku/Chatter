@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Source this file (do not execute it): it exports the credentials of the identity-access CDC relay.
+# Source this file (do not execute it): it exports the credentials of the CDC relays (identity-access and message).
 #
 #   source infrastructure/shared/scripts/relay-env.sh
 #
-# The two values live only in infrastructure/components/postgresql/.env (gitignored; names in .env.example).
+# The values live only in infrastructure/components/postgresql/.env (gitignored; names in .env.example).
 # Vault is not involved. A non-empty value already in the environment wins. The file is parsed line by line and
 # never sourced, and no value is ever printed. No `set -e` here: this file runs inside the caller's shell.
 
@@ -20,7 +20,8 @@ _relay_read_key() {
 }
 
 _relay_ok=1
-for _relay_key in IDENTITYACCESS_DEBEZIUM_USERNAME IDENTITYACCESS_DEBEZIUM_PASSWORD; do
+for _relay_key in IDENTITYACCESS_DEBEZIUM_USERNAME IDENTITYACCESS_DEBEZIUM_PASSWORD \
+                  MESSAGE_DEBEZIUM_USERNAME MESSAGE_DEBEZIUM_PASSWORD; do
   _relay_value="${!_relay_key:-}"
   [[ -n $_relay_value ]] || _relay_value="$(_relay_read_key "$_relay_key")"
   if [[ -z $_relay_value ]]; then

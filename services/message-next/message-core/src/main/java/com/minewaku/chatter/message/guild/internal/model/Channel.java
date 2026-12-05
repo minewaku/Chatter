@@ -19,4 +19,8 @@ public record Channel(ChannelId id, GuildId guildId, ChannelName name, ChannelTo
     public boolean belongsTo(GuildId guild) {
         return guildId.equals(guild);
     }
+
+    public Channel withDetails(ChannelName newName, ChannelTopic newTopic) {
+        return new Channel(id, guildId, newName, newTopic, createdAt);
+    }
 }

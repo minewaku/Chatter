@@ -328,7 +328,14 @@ Agreed 2026-12-05, not built yet. Permissions are R14; the routes are in contrac
 **Data** (Postgres, schema `message`):
 
 ```sql
--- V3__create_ban.sql
+-- V3__create_outbox.sql, the same shape as identity-access V2 and V3 (step a)
+CREATE TABLE outbox (
+    id uuid PRIMARY KEY, aggregate_type text NOT NULL, aggregate_id text NOT NULL,
+    event_type text NOT NULL, payload jsonb NOT NULL, occurred_at timestamptz NOT NULL);
+CREATE TABLE relay_heartbeat (id integer PRIMARY KEY, beat_at timestamptz NOT NULL);
+INSERT INTO relay_heartbeat (id, beat_at) VALUES (1, now());
+
+-- V4__create_ban.sql (step c)
 CREATE TABLE ban (
     guild_id   bigint      NOT NULL REFERENCES guild (id) ON DELETE CASCADE,
     user_id    bigint      NOT NULL,
@@ -337,29 +344,28 @@ CREATE TABLE ban (
     banned_at  timestamptz NOT NULL,
     PRIMARY KEY (guild_id, user_id)
 );
-
--- V4__create_outbox.sql, the same shape as identity-access V2 and V3
-CREATE TABLE outbox (
-    id uuid PRIMARY KEY, aggregate_type text NOT NULL, aggregate_id text NOT NULL,
-    event_type text NOT NULL, payload jsonb NOT NULL, occurred_at timestamptz NOT NULL);
-CREATE TABLE relay_heartbeat (id integer PRIMARY KEY, beat_at timestamptz NOT NULL);
-INSERT INTO relay_heartbeat (id, beat_at) VALUES (1, now());
 ```
+
+The outbox comes first because step (a) needs it and Flyway refuses a lower version added after a higher one ran.
 
 - **Events** (R16) are written to `outbox` and deleted again in the same transaction as the change, as
   `JdbcUserAccountEventPublisher` in identity-access does; Debezium relays them from the change log. `aggregate_type`
   = `guild`, `aggregate_id` = guild id, so the topic is `message.guild.v1` and one guild's events keep their order.
   Event types: `GuildCreated`, `GuildUpdated`, `GuildDeleted`, `ChannelCreated`, `ChannelUpdated`, `ChannelDeleted`,
   `MemberAdded`, `MemberRemoved` (`reason` = `LEFT`, `KICKED` or `BANNED`), `OwnershipTransferred`. Banning a user
-  who is not a member writes no event.
+  who is not a member writes no event. Every payload holds `eventId`, `guildId` and `occurredAt`, then: `guild` (and
+  `channels` for `GuildCreated`), `channel`, `channelId`, `userId` (+ `joinedAt` or `reason`), or `previousOwnerId` and
+  `newOwnerId`. Ids are strings. Nothing is written or announced when an update changes nothing.
 - **Infrastructure** (edit the files in the worktree, run them from the main checkout):
   `infrastructure/components/kafka/connectors/message-outbox.json` (copy of `identity-access-outbox.json` with
   `topic.prefix` `message`, slot and publication `message_outbox`, `table.include.list` `message.outbox`, heartbeat on
   `message.relay_heartbeat`, topic replacement `message.${routedByValue}.v1`, credentials `MESSAGE_DEBEZIUM_*`), and
-  `infrastructure/components/postgresql/scripts/create-relay-role.sh` generalised so it can create the role and the
-  publication for the `message` schema too.
-- **Ids**: guild and channel ids come from the Snowflake generator used for messages, behind a port the guild context
-  can use. Invite codes are 8 random characters of `InviteCode.ALPHABET`; a primary-key clash draws again.
+  `infrastructure/components/postgresql/scripts/create-relay-role.sh message` creates the role and the publication for
+  the `message` schema (`identity-access` stays the default). `MESSAGE_DEBEZIUM_*` live in
+  `infrastructure/components/postgresql/.env` next to the identity-access pair.
+- **Ids**: guild and channel ids come from the Snowflake generator used for messages (the same instance, port
+  `shared.port.LongIdGenerator`), so no two ids of one worker collide. Invite codes are 8 random characters of
+  `InviteCode.ALPHABET`; a primary-key clash draws again.
 - **Creating a guild** creates the owner's `member` row and a first channel named `general`, in one transaction.
 - **Invite limits**: `maxUses` 1–1000 or null (no limit); `expiresInSeconds` 60 s – 30 days or null (never expires).
   No public preview endpoint: the client learns the guild from the join response.

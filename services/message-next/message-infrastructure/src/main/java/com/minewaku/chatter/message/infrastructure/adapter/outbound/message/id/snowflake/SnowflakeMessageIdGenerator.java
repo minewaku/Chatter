@@ -2,6 +2,7 @@ package com.minewaku.chatter.message.infrastructure.adapter.outbound.message.id.
 
 import com.minewaku.chatter.message.message.internal.model.MessageId;
 import com.minewaku.chatter.message.message.internal.port.MessageIdGenerator;
+import com.minewaku.chatter.message.shared.port.LongIdGenerator;
 import java.time.Clock;
 import java.time.Instant;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,10 +12,11 @@ import org.springframework.stereotype.Component;
  * Time-ordered message ids (see {@link SnowflakeIds}). Two instances must never share a worker id
  * ({@code message.ids.worker-id}, 0 to 1023), otherwise they can hand out the same id in the same millisecond. Up to
  * 4096 ids per millisecond; past that the next call waits for the next millisecond. A clock that steps back waits until
- * it has caught up again, so ids never go backwards.
+ * it has caught up again, so ids never go backwards. Guild and channel ids come from this same instance
+ * ({@link LongIdGenerator}): a second generator with the same worker id could hand out an id already used.
  */
 @Component
-public class SnowflakeMessageIdGenerator implements MessageIdGenerator {
+public class SnowflakeMessageIdGenerator implements MessageIdGenerator, LongIdGenerator {
 
     private final Clock clock;
     private final long worker;
@@ -50,6 +52,11 @@ public class SnowflakeMessageIdGenerator implements MessageIdGenerator {
         }
         lastMillis = now;
         return MessageId.of(SnowflakeIds.compose(now, worker, sequence));
+    }
+
+    @Override
+    public long nextLong() {
+        return next().value();
     }
 
     @Override

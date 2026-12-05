@@ -25,4 +25,17 @@ public record Guild(
     public boolean isOwnedBy(UserId userId) {
         return ownerId.equals(userId);
     }
+
+    public Guild withDetails(GuildName newName, GuildDescription newDescription) {
+        return new Guild(id, ownerId, newName, newDescription, icon, createdAt);
+    }
+
+    /** {@code newIcon} null removes the icon. */
+    public Guild withIcon(ImageId newIcon) {
+        return new Guild(id, ownerId, name, description, newIcon, createdAt);
+    }
+
+    public Guild withOwner(UserId newOwnerId) {
+        return new Guild(id, newOwnerId, name, description, icon, createdAt);
+    }
 }

@@ -1,7 +1,8 @@
 # Kafka Infrastructure
 
 Local Kafka + Zookeeper stack for Chatter, plus a Kafka Connect worker with the Debezium PostgreSQL connector that relays
-the identity-access account-deleted announcement (needs `IDENTITYACCESS_DEBEZIUM_*` in the shell; see the relay runbook).
+the identity-access account-deleted announcement and the message service's guild events to `message.guild.v1` (needs
+`IDENTITYACCESS_DEBEZIUM_*` and `MESSAGE_DEBEZIUM_*` in the shell; see the relay runbook).
 
 ## Quick Start
 
@@ -32,6 +33,7 @@ scripts/create-topics.sh
 scripts/register-connectors.sh     # registers connectors/*.json with Kafka Connect
 scripts/soak-relay.sh              # outage soak for the relay
 connectors/identity-access-outbox.json
+connectors/message-outbox.json
 docs/runbooks/
 docs/references/
 ```
