@@ -3,6 +3,9 @@ package com.minewaku.chatter.message.presentation.shared.error;
 import com.minewaku.chatter.message.guild.api.exception.GuildAccessDeniedException;
 import com.minewaku.chatter.message.guild.api.exception.InviteNotFoundException;
 import com.minewaku.chatter.message.guild.api.exception.InviteUnusableException;
+import com.minewaku.chatter.message.guild.api.exception.NotAMemberException;
+import com.minewaku.chatter.message.guild.api.exception.OwnerCannotLeaveException;
+import com.minewaku.chatter.message.guild.api.exception.OwnerProtectedException;
 import com.minewaku.chatter.message.message.api.exception.AttachmentStorageUnavailableException;
 import com.minewaku.chatter.message.message.api.exception.AttachmentUploadRejectedException;
 import com.minewaku.chatter.message.message.api.exception.MessageAccessDeniedException;
@@ -91,6 +94,21 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InviteUnusableException.class)
     ResponseEntity<ApiError> inviteUnusable() {
         return body(ErrorCode.INVITE_UNUSABLE);
+    }
+
+    @ExceptionHandler(OwnerCannotLeaveException.class)
+    ResponseEntity<ApiError> ownerCannotLeave() {
+        return body(ErrorCode.OWNER_CANNOT_LEAVE);
+    }
+
+    @ExceptionHandler(OwnerProtectedException.class)
+    ResponseEntity<ApiError> ownerProtected() {
+        return body(ErrorCode.OWNER_PROTECTED);
+    }
+
+    @ExceptionHandler(NotAMemberException.class)
+    ResponseEntity<ApiError> notAMember() {
+        return body(ErrorCode.NOT_A_MEMBER);
     }
 
     @ExceptionHandler(MessageNotFoundException.class)

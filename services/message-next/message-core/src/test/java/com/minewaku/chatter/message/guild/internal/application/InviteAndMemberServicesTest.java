@@ -44,7 +44,7 @@ class InviteAndMemberServicesTest {
     private final GuildAccess access = new GuildAccess(store, store);
     private final Deque<InviteCode> codes = new ArrayDeque<>(List.of(CODE));
     private final CreateInviteService create = new CreateInviteService(access, store, codes::pop, CLOCK);
-    private final JoinByInviteService join = new JoinByInviteService(store, store, store, store, store, CLOCK);
+    private final JoinByInviteService join = new JoinByInviteService(store, store, store, store, store, store, CLOCK);
     private final RevokeInviteService revoke = new RevokeInviteService(access, store);
 
     @Test

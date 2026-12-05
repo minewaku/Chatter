@@ -8,7 +8,7 @@ public class MessageAccessDeniedException extends RuntimeException {
     public enum Reason {
         /** The caller is not a member of the guild the channel belongs to, or the channel does not exist. */
         NOT_A_MEMBER,
-        /** Only the author may do this to the message. */
+        /** Only the author (or, to delete, the guild's owner) may do this to the message. */
         NOT_THE_AUTHOR
     }
 

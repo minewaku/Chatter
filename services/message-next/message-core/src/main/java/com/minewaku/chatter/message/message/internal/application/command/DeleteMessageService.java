@@ -6,6 +6,7 @@ import com.minewaku.chatter.message.message.api.exception.MessageAccessDeniedExc
 import com.minewaku.chatter.message.message.internal.model.AttachmentUpload;
 import com.minewaku.chatter.message.message.internal.model.Message;
 import com.minewaku.chatter.message.message.internal.model.MessageId;
+import com.minewaku.chatter.message.message.internal.port.ChannelAccess;
 import com.minewaku.chatter.message.message.internal.port.ChannelMembership;
 import com.minewaku.chatter.message.message.internal.port.MessageEvents;
 import com.minewaku.chatter.message.message.internal.port.MessageLog;
@@ -23,7 +24,8 @@ import org.springframework.stereotype.Service;
 /**
  * Deletes a message and releases its files. The files are recorded as releasing <em>before</em> the message is
  * deleted: if the delete then fails, the message still holds them and the sweeper, which looks at the message first,
- * keeps them; the reverse order could leave files nothing knows about. Only the author may delete for now.
+ * keeps them; the reverse order could leave files nothing knows about. The author or the guild's owner may delete
+ * (research R14); the delete is the same whoever does it.
  */
 @Service
 public class DeleteMessageService implements DeleteMessageUseCase {
@@ -57,7 +59,8 @@ public class DeleteMessageService implements DeleteMessageUseCase {
         UserId requesterId = UserId.of(command.userId());
         ChannelId channelId = ChannelId.of(command.channelId());
         MessageId messageId = MessageId.of(command.messageId());
-        if (!membership.canPost(requesterId, channelId)) { // checked first, so a stranger learns nothing about ids
+        ChannelAccess access = membership.accessOf(requesterId, channelId);
+        if (!access.canPost()) { // checked first, so a stranger learns nothing about ids
             throw new MessageAccessDeniedException(Reason.NOT_A_MEMBER);
         }
         Optional<Message> found = messages.find(channelId, messageId);
@@ -65,7 +68,7 @@ public class DeleteMessageService implements DeleteMessageUseCase {
             return new Result(false);
         }
         Message message = found.get();
-        if (!message.isAuthoredBy(requesterId)) {
+        if (!message.isAuthoredBy(requesterId) && !access.isOwner()) {
             throw new MessageAccessDeniedException(Reason.NOT_THE_AUTHOR);
         }
 

@@ -9,7 +9,9 @@ public class GuildAccessDeniedException extends RuntimeException {
         /** The caller is not a member of the guild, or the guild or channel does not exist. */
         NOT_A_MEMBER,
         /** Only the owner may do this. */
-        NOT_THE_OWNER
+        NOT_THE_OWNER,
+        /** The user is banned from the guild. */
+        BANNED
     }
 
     private final Reason reason;

@@ -54,7 +54,10 @@ Transitions (every one is a single conditional statement):
 ### Guild context tables
 
 `guild`, `channel`, `member` and `invite` as in the core model (`V1__create_guild.sql`). `member (guild_id, user_id)` is
-the primary key and `channel (guild_id)` is indexed, so the membership check is one indexed join.
+the primary key and `channel (guild_id)` is indexed, so the membership check is one indexed join. `outbox` and
+`relay_heartbeat` (`V3__create_outbox.sql`) carry guild events to `message.guild.v1`; `ban (guild_id, user_id)`
+(`V4__create_ban.sql`) keeps banned users out. All of them go when their guild is deleted (`ON DELETE CASCADE`), the
+outbox excepted, which is empty at rest. See research R17.
 
 ## ScyllaDB
 
@@ -89,8 +92,9 @@ The send time is not stored: it is in `id`.
 |---|---|---|---|
 | `UserId`, `GuildId`, `ChannelId` | `shared.model` | value objects | Positive `long`. |
 | `ImageId` | `shared.model` | value object | UUID (guild icon). |
-| `Guild`, `Channel`, `Member`, `Invite` | `guild.internal.model` | records | See R2. |
-| `GuildName`, `GuildDescription`, `ChannelName`, `ChannelTopic`, `InviteCode` | `guild.internal.model` | value objects | |
+| `Guild`, `Channel`, `Member`, `Invite`, `Ban` | `guild.internal.model` | records | See R2. |
+| `GuildRole`, `GuildEvent` | `guild.internal.model` | enum, sealed interface | R14, R17. |
+| `GuildName`, `GuildDescription`, `ChannelName`, `ChannelTopic`, `InviteCode`, `BanReason` | `guild.internal.model` | value objects | |
 | `MessageId` | `message.internal.model` | value object | Positive `long`, comparable. |
 | `MessageContent` | `message.internal.model` | value object | ≤ 4000 perceived characters, line breaks and tabs allowed. |
 | `Message` | `message.internal.model` | record | Text or at least one attachment; ≤ 10 attachments, no duplicates. |
@@ -108,7 +112,7 @@ The send time is not stored: it is in `id`.
 | `AttachmentStorage` | Sign an upload, read a file's first bytes and size, delete a file. |
 | `AttachmentUploadRepository` | The ledger: insert, mark uploaded, claim, release, lock the next due row, postpone, delete. |
 | `MessageLog` | Append, find and delete messages (Scylla). |
-| `ChannelMembership` | Whether a user may post in a channel; resolves the guild from the channel itself. |
+| `ChannelMembership` | `accessOf`: the channel's guild and the caller's role in it (`NONE`, `MEMBER`, `OWNER`); resolves the guild from the channel itself. |
 | `SendDeduplication` | Reserve `(channel, author, nonce)` for a message id (R7). |
 | `MessageIdGenerator` | Next `MessageId`. |
 | `MessageEvents` | Publish created, edited and deleted messages for fan-out. |

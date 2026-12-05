@@ -1,6 +1,8 @@
 package com.minewaku.chatter.message.infrastructure.adapter.outbound.guild;
 
+import com.minewaku.chatter.message.infrastructure.adapter.outbound.channel.membership.jdbc.JdbcChannelMembership;
 import com.minewaku.chatter.message.infrastructure.adapter.outbound.guild.event.jdbc.JdbcGuildEvents;
+import com.minewaku.chatter.message.infrastructure.adapter.outbound.guild.write.jdbc.JdbcBanRepository;
 import com.minewaku.chatter.message.infrastructure.adapter.outbound.guild.write.jdbc.JdbcChannelRepository;
 import com.minewaku.chatter.message.infrastructure.adapter.outbound.guild.write.jdbc.JdbcGuildRepository;
 import com.minewaku.chatter.message.infrastructure.adapter.outbound.guild.write.jdbc.JdbcInviteRepository;
@@ -58,6 +60,8 @@ public abstract class GuildJdbcTestSupport {
         JdbcChannelRepository.class,
         JdbcMemberRepository.class,
         JdbcInviteRepository.class,
+        JdbcBanRepository.class,
+        JdbcChannelMembership.class,
         JdbcGuildEvents.class,
         UuidV7IdGenerator.class
     })

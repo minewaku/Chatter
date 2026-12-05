@@ -1,11 +1,13 @@
 package com.minewaku.chatter.message.guild.internal.application;
 
+import com.minewaku.chatter.message.guild.internal.model.Ban;
 import com.minewaku.chatter.message.guild.internal.model.Channel;
 import com.minewaku.chatter.message.guild.internal.model.Guild;
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent;
 import com.minewaku.chatter.message.guild.internal.model.Invite;
 import com.minewaku.chatter.message.guild.internal.model.InviteCode;
 import com.minewaku.chatter.message.guild.internal.model.Member;
+import com.minewaku.chatter.message.guild.internal.port.BanRepository;
 import com.minewaku.chatter.message.guild.internal.port.ChannelRepository;
 import com.minewaku.chatter.message.guild.internal.port.GuildEvents;
 import com.minewaku.chatter.message.guild.internal.port.GuildRepository;
@@ -26,12 +28,18 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /** The guild tables and the outbox in memory, with the cascades of the real schema. */
 public class FakeGuildStore
-        implements GuildRepository, ChannelRepository, MemberRepository, InviteRepository, GuildEvents {
+        implements GuildRepository,
+                ChannelRepository,
+                MemberRepository,
+                InviteRepository,
+                BanRepository,
+                GuildEvents {
 
     public final Map<GuildId, Guild> guilds = new LinkedHashMap<>();
     public final Map<ChannelId, Channel> channels = new LinkedHashMap<>();
     public final List<Member> members = new ArrayList<>();
     public final Map<InviteCode, Invite> invites = new LinkedHashMap<>();
+    public final List<Ban> bans = new ArrayList<>();
     public final List<GuildEvent> events = new ArrayList<>();
     public final List<GuildId> locked = new ArrayList<>();
     private final AtomicLong ids = new AtomicLong(1000);
@@ -69,6 +77,7 @@ public class FakeGuildStore
         channels.values().removeIf(channel -> channel.guildId().equals(id));
         members.removeIf(member -> member.guildId().equals(id));
         invites.values().removeIf(invite -> invite.guildId().equals(id));
+        bans.removeIf(ban -> ban.guildId().equals(id));
     }
 
     @Override
@@ -184,6 +193,29 @@ public class FakeGuildStore
                 invite.expiresAt(),
                 invite.createdAt()));
         return true;
+    }
+
+    // bans
+
+    @Override
+    public void save(Ban ban) {
+        deleteBan(ban.guildId(), ban.userId());
+        bans.add(ban);
+    }
+
+    @Override
+    public boolean isBanned(GuildId guildId, UserId userId) {
+        return bans.stream().anyMatch(ban -> ban.guildId().equals(guildId) && ban.userId().equals(userId));
+    }
+
+    @Override
+    public boolean deleteBan(GuildId guildId, UserId userId) {
+        return bans.removeIf(ban -> ban.guildId().equals(guildId) && ban.userId().equals(userId));
+    }
+
+    @Override
+    public List<Ban> listBans(GuildId guildId) {
+        return bans.stream().filter(ban -> ban.guildId().equals(guildId)).toList().reversed();
     }
 
     // events

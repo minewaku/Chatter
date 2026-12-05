@@ -2,11 +2,13 @@ package com.minewaku.chatter.message.presentation.guild.web;
 
 import com.minewaku.chatter.message.guild.api.command.CreateGuildUseCase;
 import com.minewaku.chatter.message.guild.api.command.DeleteGuildUseCase;
+import com.minewaku.chatter.message.guild.api.command.TransferOwnershipUseCase;
 import com.minewaku.chatter.message.guild.api.command.UpdateGuildUseCase;
 import com.minewaku.chatter.message.guild.api.query.GetGuildUseCase;
 import com.minewaku.chatter.message.guild.api.query.ListMyGuildsUseCase;
 import com.minewaku.chatter.message.presentation.guild.dto.GuildRequest;
 import com.minewaku.chatter.message.presentation.guild.dto.GuildResponse;
+import com.minewaku.chatter.message.presentation.guild.dto.TransferOwnershipRequest;
 import com.minewaku.chatter.message.presentation.shared.error.PathIds;
 import com.minewaku.chatter.message.presentation.shared.security.AccessPrincipal;
 import java.util.List;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -36,6 +39,7 @@ public class GuildController {
     private final DeleteGuildUseCase delete;
     private final GetGuildUseCase get;
     private final ListMyGuildsUseCase listMine;
+    private final TransferOwnershipUseCase transfer;
 
     @PostMapping(GUILDS)
     @ResponseStatus(HttpStatus.CREATED)
@@ -74,5 +78,18 @@ public class GuildController {
     public void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable String guildId) {
         delete.handle(new DeleteGuildUseCase.Command(
                 AccessPrincipal.from(jwt).userId(), PathIds.positive(guildId, "guildId")));
+    }
+
+    /** The new owner must be a member; the old owner stays a member and may then leave. */
+    @PutMapping(GUILD + "/owner")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void transfer(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable String guildId,
+            @RequestBody TransferOwnershipRequest request) {
+        transfer.handle(new TransferOwnershipUseCase.Command(
+                AccessPrincipal.from(jwt).userId(),
+                PathIds.positive(guildId, "guildId"),
+                PathIds.positive(request.userId(), "userId")));
     }
 }

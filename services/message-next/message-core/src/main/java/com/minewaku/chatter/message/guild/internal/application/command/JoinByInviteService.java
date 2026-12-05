@@ -1,6 +1,7 @@
 package com.minewaku.chatter.message.guild.internal.application.command;
 
 import com.minewaku.chatter.message.guild.api.command.JoinByInviteUseCase;
+import com.minewaku.chatter.message.guild.api.exception.GuildAccessDeniedException;
 import com.minewaku.chatter.message.guild.api.exception.InviteNotFoundException;
 import com.minewaku.chatter.message.guild.api.exception.InviteUnusableException;
 import com.minewaku.chatter.message.guild.api.exception.InviteUnusableException.Reason;
@@ -10,6 +11,7 @@ import com.minewaku.chatter.message.guild.internal.model.GuildEvent.MemberAdded;
 import com.minewaku.chatter.message.guild.internal.model.Invite;
 import com.minewaku.chatter.message.guild.internal.model.InviteCode;
 import com.minewaku.chatter.message.guild.internal.model.Member;
+import com.minewaku.chatter.message.guild.internal.port.BanRepository;
 import com.minewaku.chatter.message.guild.internal.port.ChannelRepository;
 import com.minewaku.chatter.message.guild.internal.port.GuildEvents;
 import com.minewaku.chatter.message.guild.internal.port.GuildRepository;
@@ -32,6 +34,7 @@ public class JoinByInviteService implements JoinByInviteUseCase {
     private final GuildRepository guilds;
     private final MemberRepository members;
     private final ChannelRepository channels;
+    private final BanRepository bans;
     private final GuildEvents events;
     private final Clock clock;
 
@@ -40,12 +43,14 @@ public class JoinByInviteService implements JoinByInviteUseCase {
             GuildRepository guilds,
             MemberRepository members,
             ChannelRepository channels,
+            BanRepository bans,
             GuildEvents events,
             Clock clock) {
         this.invites = invites;
         this.guilds = guilds;
         this.members = members;
         this.channels = channels;
+        this.bans = bans;
         this.events = events;
         this.clock = clock;
     }
@@ -60,6 +65,9 @@ public class JoinByInviteService implements JoinByInviteUseCase {
 
         if (members.exists(guild.id(), userId)) {
             return new Result(GuildViews.of(guild, channels.listByGuild(guild.id())), false);
+        }
+        if (bans.isBanned(guild.id(), userId)) {
+            throw new GuildAccessDeniedException(GuildAccessDeniedException.Reason.BANNED);
         }
         Instant now = clock.instant();
         if (!invites.use(code, now)) {

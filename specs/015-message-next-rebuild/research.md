@@ -323,7 +323,8 @@ messages because `after` makes recovery cheap; membership events are not, becaus
 
 ## R17. Guild context: design to implement
 
-Agreed 2026-12-05, not built yet. Permissions are R14; the routes are in contracts-http.md, section "Guild context".
+Agreed and built 2026-12-05 (steps a, b, c). Permissions are R14; the routes are in contracts-http.md, section
+"Guild context". The guild icon is R18.
 
 **Data** (Postgres, schema `message`):
 
@@ -340,7 +341,7 @@ CREATE TABLE ban (
     guild_id   bigint      NOT NULL REFERENCES guild (id) ON DELETE CASCADE,
     user_id    bigint      NOT NULL,
     banned_by  bigint      NOT NULL,
-    reason     text        NULL CHECK (char_length(reason) <= 512),
+    reason     text        NULL CHECK (char_length(reason) <= 2048),  -- 512 perceived characters, checked in core
     banned_at  timestamptz NOT NULL,
     PRIMARY KEY (guild_id, user_id)
 );
@@ -383,8 +384,9 @@ The outbox comes first because step (a) needs it and Flyway refuses a lower vers
   transaction (R11); deleting a guild does that for every channel, then deletes the guild (cascades) and writes
   `GuildDeleted`.
 
-**Change in the message context**: `ChannelMembership.canPost` becomes `accessOf(UserId, ChannelId)` returning the
-channel's `GuildId` and the caller's role (`NONE`, `MEMBER`, `OWNER`) in one query (join `guild.owner_id`).
+**Change in the message context**: `ChannelMembership.accessOf(UserId, ChannelId)` returns a `ChannelAccess`: the
+channel's `GuildId` and the caller's role (`NONE`, `MEMBER`, `OWNER`) in one query (join `guild.owner_id`); `canPost`
+stays as a shortcut on it.
 `DeleteMessageService` then lets the author or the owner delete; editing stays the author's. The `guildId` it returns
 is what realtime needs on message events (R16).
 
@@ -398,8 +400,15 @@ guild/api/query/     ListMyGuilds, GetGuild, ListMembers, ListBans, ListInvites
 guild/api/exception/ GuildNotFound, GuildAccessDenied(reason), InviteUnusable(reason), OwnerCannotLeave, ...
 guild/internal/application/  services and one GuildPermissions policy (R14)
 guild/internal/port/         GuildRepository, ChannelRepository, MemberRepository, BanRepository,
-                             InviteRepository, GuildEvents (outbox)
+                             InviteRepository, InviteCodeGenerator, GuildEvents (outbox)
 ```
+
+As built: the exceptions are `GuildAccessDeniedException` (`NOT_A_MEMBER`, `NOT_THE_OWNER`, `BANNED`; 403),
+`InviteNotFoundException` (404), `InviteUnusableException` (`EXPIRED`, `USED_UP`; 410 `invite_unusable`),
+`OwnerCannotLeaveException` (409 `owner_cannot_leave`), `OwnerProtectedException` (409 `owner_protected`) and
+`NotAMemberException` (422 `not_a_member`, transfer only). `GuildAccess` loads the guild, locked or not, and applies
+`GuildPermissions`. Kicking a non-member and unbanning a user who is not banned succeed and announce nothing; leaving
+is refused (403) for a non-member. Members are listed by user id, `limit` 1–1000, default 100.
 
 **Build order**, each step built and tested before the next: (a) guilds and channels with the outbox; (b) invites,
 join and members; (c) leave, kick, ban and unban, ownership transfer, and `accessOf` in the message context. Then

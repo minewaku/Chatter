@@ -1,9 +1,11 @@
 package com.minewaku.chatter.message.guild.internal.application;
 
+import com.minewaku.chatter.message.guild.api.view.BanView;
 import com.minewaku.chatter.message.guild.api.view.ChannelView;
 import com.minewaku.chatter.message.guild.api.view.GuildView;
 import com.minewaku.chatter.message.guild.api.view.InviteView;
 import com.minewaku.chatter.message.guild.api.view.MemberView;
+import com.minewaku.chatter.message.guild.internal.model.Ban;
 import com.minewaku.chatter.message.guild.internal.model.Channel;
 import com.minewaku.chatter.message.guild.internal.model.Guild;
 import com.minewaku.chatter.message.guild.internal.model.Invite;
@@ -48,5 +50,13 @@ public final class GuildViews {
 
     public static MemberView of(Member member, Guild guild) {
         return new MemberView(member.userId().value(), member.joinedAt(), guild.isOwnedBy(member.userId()));
+    }
+
+    public static BanView of(Ban ban) {
+        return new BanView(
+                ban.userId().value(),
+                ban.reason() == null ? null : ban.reason().value(),
+                ban.bannedBy().value(),
+                ban.bannedAt());
     }
 }
