@@ -28,8 +28,6 @@ public class AuthenticationRoute {
                 // MESSSAGE
                 // one socket per client; it identifies with its access token over the socket (spec 015 research R16)
                 .route("message websocket", r -> r.path("/api/v*/ws").uri("lb:ws://MESSAGE"))
-                .route("attachment webhook", r -> r.path("/api/v*/webhooks/cloudinary/attachments/**").uri("lb://MESSAGE"))
-                .route("guild icon webhook", r -> r.path("/api/v*/webhooks/cloudinary/guild-icons/**").uri("lb://MESSAGE"))
                 .route("guild", r -> r.path("/api/v*/guilds/**").filters(f -> f.filter(requestThrottlingFilter.apply(new RequestThrottlingFilter.Config()))).uri("lb://MESSAGE"))
                 .route("invite", r -> r.path("/api/v*/invites/**").filters(f -> f.filter(requestThrottlingFilter.apply(new RequestThrottlingFilter.Config()))).uri("lb://MESSAGE"))
                 .route("channel", r -> r.path("/api/v*/channels/**").filters(f -> f.filter(requestThrottlingFilter.apply(new RequestThrottlingFilter.Config()))).uri("lb://MESSAGE"))
