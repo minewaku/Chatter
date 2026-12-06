@@ -18,6 +18,7 @@ import com.minewaku.chatter.message.guild.internal.port.GuildRepository;
 import com.minewaku.chatter.message.guild.internal.port.MemberRepository;
 import com.minewaku.chatter.message.message.internal.port.ChannelAccess;
 import com.minewaku.chatter.message.message.internal.port.ChannelAccess.Role;
+import com.minewaku.chatter.message.message.internal.port.ChannelAccessCache;
 import com.minewaku.chatter.message.message.internal.port.ChannelMembership;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.GuildId;
@@ -26,6 +27,7 @@ import java.time.Instant;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,7 +36,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Bans, the access check of the message context, and the guild lock every membership change takes. */
+/** Bans, the access check of the message context and its cache, and the guild lock every membership change takes. */
 @SpringJUnitConfig(GuildJdbcTestSupport.Config.class)
 class MembershipJdbcTest extends GuildJdbcTestSupport {
 
@@ -61,6 +63,9 @@ class MembershipJdbcTest extends GuildJdbcTestSupport {
     private ChannelMembership membership;
 
     @Autowired
+    private ChannelAccessCache cache;
+
+    @Autowired
     private JdbcClient jdbc;
 
     @Autowired
@@ -73,6 +78,11 @@ class MembershipJdbcTest extends GuildJdbcTestSupport {
         channels.insert(new Channel(CHANNEL, GUILD, ChannelName.of("general"), ChannelTopic.of(""), T0));
         members.insert(new Member(GUILD, OWNER, T0));
         members.insert(new Member(GUILD, MEMBER, T0));
+    }
+
+    @AfterEach
+    void suspendCache() {
+        cache.suspend();
     }
 
     @Test
@@ -91,6 +101,67 @@ class MembershipJdbcTest extends GuildJdbcTestSupport {
 
         assertThat(membership.accessOf(MEMBER, CHANNEL).role()).isEqualTo(Role.OWNER);
         assertThat(membership.accessOf(OWNER, CHANNEL)).isEqualTo(ChannelAccess.NONE);
+    }
+
+    @Test
+    void aSuspendedCacheRemembersNothing() {
+        assertThat(membership.canPost(MEMBER, CHANNEL)).isTrue();
+        members.delete(GUILD, MEMBER);
+
+        assertThat(membership.canPost(MEMBER, CHANNEL)).isFalse();
+    }
+
+    @Test
+    void aResumedCacheRemembersAccessUntilTheChangeIsAnnounced() {
+        cache.resume();
+        assertThat(membership.canPost(MEMBER, CHANNEL)).isTrue();
+        members.delete(GUILD, MEMBER);
+
+        assertThat(membership.canPost(MEMBER, CHANNEL)).isTrue(); // the announcement has not arrived yet
+        cache.forgetMember(GuildId.of(2), MEMBER);
+        assertThat(membership.canPost(MEMBER, CHANNEL)).isTrue(); // another guild
+        cache.forgetMember(GUILD, MEMBER);
+        assertThat(membership.canPost(MEMBER, CHANNEL)).isFalse();
+    }
+
+    @Test
+    void noAccessIsNeverRemembered() {
+        cache.resume();
+        assertThat(membership.canPost(STRANGER, CHANNEL)).isFalse();
+        members.insert(new Member(GUILD, STRANGER, T0));
+
+        assertThat(membership.canPost(STRANGER, CHANNEL)).isTrue();
+    }
+
+    @Test
+    void aDeletedChannelOrGuildIsForgotten() {
+        cache.resume();
+        assertThat(membership.canPost(MEMBER, CHANNEL)).isTrue();
+        assertThat(membership.canPost(OWNER, CHANNEL)).isTrue();
+        members.delete(GUILD, MEMBER);
+        members.delete(GUILD, OWNER);
+
+        cache.forgetChannel(ChannelId.of(11));
+        assertThat(membership.canPost(MEMBER, CHANNEL)).isTrue();
+        cache.forgetChannel(CHANNEL);
+        assertThat(membership.canPost(MEMBER, CHANNEL)).isFalse();
+
+        assertThat(membership.canPost(OWNER, CHANNEL)).isFalse(); // forgotten with the channel too
+        members.insert(new Member(GUILD, OWNER, T0));
+        assertThat(membership.canPost(OWNER, CHANNEL)).isTrue();
+        members.delete(GUILD, OWNER);
+        cache.forgetGuild(GUILD);
+        assertThat(membership.canPost(OWNER, CHANNEL)).isFalse();
+    }
+
+    @Test
+    void anOwnershipChangeIsForgottenPerMember() {
+        cache.resume();
+        assertThat(membership.accessOf(MEMBER, CHANNEL).role()).isEqualTo(Role.MEMBER);
+        guilds.update(guilds.find(GUILD).orElseThrow().withOwner(MEMBER));
+
+        cache.forgetMember(GUILD, MEMBER);
+        assertThat(membership.accessOf(MEMBER, CHANNEL).role()).isEqualTo(Role.OWNER);
     }
 
     @Test

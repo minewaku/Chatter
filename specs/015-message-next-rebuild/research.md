@@ -179,9 +179,8 @@ edit; the author or the guild owner may delete (R14).
 | R2 | the shared bucket from Vault `secret/common/storage`, keys `messages/{channelId}/{attachmentId}` |
 | Gateway | `/api/v*/channels/**` and `/api/v*/attachments/**` added to the existing `MESSAGE` routes |
 
-Membership is read straight from the guild context's tables (`channel` joined to `member`) by
-`JdbcChannelMembership`, one indexed lookup per call; a cache can be added once the guild context announces membership
-changes.
+Membership is read from the guild context's tables (`channel` joined to `member`) by `JdbcChannelMembership`, one
+indexed lookup per call, with a cache in front (R19).
 
 ## R14. Two roles: owner and member
 
@@ -483,7 +482,36 @@ attachments. Keys never repeat, so the URL can be cached forever.
 `UNREADABLE_IMAGE` (422 `image_rejected`, field `icon`). Storage failures are `StorageUnavailableException` (503),
 moved to `shared.exception` from the message context since both contexts use it.
 
-## R10. Defaults still to confirm
+## R19. Membership cache
+
+Built 2026-12-07. `JdbcChannelMembership` remembers, per instance, the access that lets a user into a channel, keyed by
+`(userId, channelId)`, for at most `message.membership-cache.ttl` (5 minutes) and up to `max-entries` (100,000; a full
+cache is cleared and refilled). "No access" is never remembered, so joining needs no announcement.
+
+**Forgetting**: the realtime feed (R16) passes every event of `message.guild.v1` to `AccessChanges` before dispatching
+it, which calls the message context's `ApplyMembershipChangeUseCase`; the port `ChannelAccessCache` is implemented by
+the same adapter.
+
+| Event | Forgets |
+|---|---|
+| `MemberRemoved` | the user's entries for that guild |
+| `OwnershipTransferred` | the entries of the previous and the new owner for that guild |
+| `ChannelDeleted` | every entry of the channel |
+| `GuildDeleted` | every entry of the guild |
+| an event that cannot be read, or lacks its ids | everything |
+
+**When the cache may be trusted**: it starts suspended and remembers nothing until the feed holds the guild topic with
+its positions fixed (`Consumer.position` after the seek, since a seek is lazy). Whenever the feed's consumer goes away
+(failure or shutdown) the cache is cleared and suspended again. A lookup stores its answer only if no forget, suspend
+or resume ran while it read the database (an epoch counter, checked before and after storing), so a read of the state
+from before a kick is never stored after the kick was announced.
+
+**Accepted staleness**: a change reaches the cache after the outbox relay and Kafka, usually well under a second, on
+every instance alike, the one that made the change included. If the relay stops, the TTL bounds how long a removed user
+can still read or post. Partitions added to the guild topic later are found within `topic-check-interval` (1 minute)
+and read from their beginning.
+
+## R10. Defaults (confirmed 2026-12-07)
 
 | Item | Default |
 |---|---|
@@ -492,5 +520,6 @@ moved to `shared.exception` from the message context since both contexts use it.
 | Grace for slow uploads and for `CLAIMED`/`RELEASING` | 10 minutes |
 | Largest file | 25 MB |
 | Files per message | 10 |
+| Who deletes a message | the author or the guild owner (R14) |
 | Member fields | `joinedAt` only |
 | Invite without expiry | allowed (`expiresAt` null) |

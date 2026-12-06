@@ -12,7 +12,6 @@ import java.util.stream.Collectors;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
-import org.apache.kafka.common.KafkaException;
 import org.apache.kafka.common.PartitionInfo;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.errors.WakeupException;
@@ -33,6 +32,10 @@ import org.springframework.stereotype.Component;
  *
  * <p>Every {@code topicCheckInterval} it looks for partitions that appeared since, a topic created after start-up
  * included, and reads those from their beginning, so their first events are not skipped.
+ *
+ * <p>Guild events also go to {@link AccessChanges}, before they are dispatched. The membership cache is told the feed
+ * started once the guild topic's positions are fixed, and that it stopped whenever the consumer goes away, so it only
+ * remembers access while every change is being read (research R19).
  */
 @Component
 public class EventFeed implements SmartLifecycle {
@@ -43,6 +46,7 @@ public class EventFeed implements SmartLifecycle {
 
     private final ConsumerFactory<?, ?> consumers;
     private final RealtimeDispatcher dispatcher;
+    private final AccessChanges accessChanges;
     private final RealtimeProperties properties;
     private final String messagesTopic;
     private final String guildTopic;
@@ -56,11 +60,13 @@ public class EventFeed implements SmartLifecycle {
     EventFeed(
             ConsumerFactory<?, ?> consumers,
             RealtimeDispatcher dispatcher,
+            AccessChanges accessChanges,
             RealtimeProperties properties,
             @Value("${message.messaging.messages-topic}") String messagesTopic,
             @Value("${message.messaging.guild-topic}") String guildTopic) {
         this.consumers = consumers;
         this.dispatcher = dispatcher;
+        this.accessChanges = accessChanges;
         this.properties = properties;
         this.messagesTopic = messagesTopic;
         this.guildTopic = guildTopic;
@@ -112,11 +118,12 @@ public class EventFeed implements SmartLifecycle {
                 feed(created);
             } catch (WakeupException e) {
                 // stopping
-            } catch (KafkaException | IllegalStateException e) {
+            } catch (RuntimeException e) {
                 log.warn("realtime feed failed, starting over", e);
                 pause();
             } finally {
                 consumer = null;
+                accessChanges.feedStopped();
             }
         }
     }
@@ -153,13 +160,18 @@ public class EventFeed implements SmartLifecycle {
             return;
         }
         boolean first = held.isEmpty();
+        boolean guildHeld = held.stream().anyMatch(p -> p.topic().equals(guildTopic));
         consumer.assign(all); // positions of partitions already held are kept
         if (first) {
             consumer.seekToEnd(added);
         } else {
             consumer.seekToBeginning(added);
         }
+        added.forEach(consumer::position); // a seek is lazy: fix the position now, before the cache trusts the feed
         held.addAll(added);
+        if (!guildHeld && held.stream().anyMatch(p -> p.topic().equals(guildTopic))) {
+            accessChanges.feedStarted();
+        }
         boolean both = held.stream().anyMatch(p -> p.topic().equals(messagesTopic))
                 && held.stream().anyMatch(p -> p.topic().equals(guildTopic));
         if (!both) {
@@ -173,6 +185,9 @@ public class EventFeed implements SmartLifecycle {
     private void handle(ConsumerRecord<String, String> record) {
         Header header = record.headers().lastHeader("eventType");
         String eventType = header == null ? null : new String(header.value(), StandardCharsets.UTF_8);
+        if (record.topic().equals(guildTopic)) {
+            accessChanges.onGuildEvent(eventType, record.value()); // in memory only; a failure ends the feed
+        }
         try {
             if (record.topic().equals(messagesTopic)) {
                 dispatcher.onMessageEvent(eventType, record.value());

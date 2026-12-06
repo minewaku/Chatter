@@ -37,6 +37,7 @@ class EventFeedTest {
     private static KafkaProducer<String, String> producer;
 
     private final RealtimeDispatcher dispatcher = mock(RealtimeDispatcher.class);
+    private final AccessChanges accessChanges = mock(AccessChanges.class);
     private final String messages = "messages-" + UUID.randomUUID();
     private final String guilds = "guilds-" + UUID.randomUUID();
     private EventFeed feed;
@@ -79,6 +80,23 @@ class EventFeedTest {
         verify(dispatcher, timeout(10_000)).onMessageEvent("MessageCreated", "{\"id\":\"1\"}");
         verify(dispatcher, timeout(10_000)).onGuildEvent("MemberRemoved", "{\"guildId\":\"101\"}");
         verify(dispatcher, never()).onMessageEvent("MessageCreated", "{\"old\":true}");
+        verify(accessChanges).onGuildEvent("MemberRemoved", "{\"guildId\":\"101\"}");
+        verify(accessChanges, never()).onGuildEvent("MessageCreated", "{\"id\":\"1\"}");
+    }
+
+    @Test
+    void theCacheTrustsTheFeedOnlyWhileItReadsTheGuildTopic() throws Exception {
+        createTopic(messages, 1);
+
+        start();
+        await().atMost(Duration.ofSeconds(30)).until(() -> feed.partitions() == 1);
+        verify(accessChanges, never()).feedStarted();
+
+        createTopic(guilds, 1);
+        verify(accessChanges, timeout(15_000)).feedStarted();
+
+        feed.stop();
+        verify(accessChanges, timeout(10_000)).feedStopped();
     }
 
     @Test
@@ -116,7 +134,7 @@ class EventFeedTest {
                 Map.of(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers()));
         RealtimeProperties properties =
                 new RealtimeProperties(null, null, null, null, null, null, null, Duration.ofMillis(300));
-        feed = new EventFeed(consumers, dispatcher, properties, messages, guilds);
+        feed = new EventFeed(consumers, dispatcher, accessChanges, properties, messages, guilds);
         feed.start();
     }
 

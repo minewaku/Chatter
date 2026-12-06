@@ -117,6 +117,11 @@ message:
     max-frame-size: 16KB
     reap-interval: PT5S
     topic-check-interval: PT1M
+  membership-cache:
+    # research R19: access to a channel is remembered per (user, channel), forgotten when message.guild.v1 announces a
+    # change; the ttl only bounds how long a missed announcement can matter
+    ttl: PT5M
+    max-entries: 100000
   guild-icons:
     # research R18, the values of profile's avatar; files live in the same bucket at guilds/{guildId}/icon/{imageId}
     max-bytes: 5MB
