@@ -12,7 +12,7 @@ import com.minewaku.chatter.message.guild.internal.model.GuildEvent.GuildUpdated
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent.MemberAdded;
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent.MemberRemoved;
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent.OwnershipTransferred;
-import com.minewaku.chatter.message.guild.internal.port.GuildEvents;
+import com.minewaku.chatter.message.guild.internal.port.GuildEventPublisher;
 import com.minewaku.chatter.message.shared.port.UniqueStringIdGenerator;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
@@ -32,7 +32,7 @@ import tools.jackson.databind.ObjectMapper;
  * strings, since they do not fit in a JavaScript number.
  */
 @Component
-public class JdbcGuildEvents implements GuildEvents {
+public class JdbcGuildEventPublisher implements GuildEventPublisher {
 
     private static final String AGGREGATE_TYPE = "guild";
 
@@ -40,7 +40,7 @@ public class JdbcGuildEvents implements GuildEvents {
     private final UniqueStringIdGenerator ids;
     private final ObjectMapper json;
 
-    JdbcGuildEvents(JdbcClient jdbc, UniqueStringIdGenerator ids, ObjectMapper json) {
+    JdbcGuildEventPublisher(JdbcClient jdbc, UniqueStringIdGenerator ids, ObjectMapper json) {
         this.jdbc = jdbc;
         this.ids = ids;
         this.json = json;
@@ -76,7 +76,7 @@ public class JdbcGuildEvents implements GuildEvents {
         switch (event) {
             case GuildCreated created -> {
                 body.put("guild", guild(created.guild()));
-                body.put("channels", created.channels().stream().map(JdbcGuildEvents::channel).toList());
+                body.put("channels", created.channels().stream().map(JdbcGuildEventPublisher::channel).toList());
             }
             case GuildUpdated updated -> body.put("guild", guild(updated.guild()));
             case GuildDeleted ignored -> {}

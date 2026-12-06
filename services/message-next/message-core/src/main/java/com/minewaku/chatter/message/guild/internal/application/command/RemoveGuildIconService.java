@@ -5,7 +5,7 @@ import com.minewaku.chatter.message.guild.internal.application.GuildAccess;
 import com.minewaku.chatter.message.guild.internal.application.GuildPermissions.Action;
 import com.minewaku.chatter.message.guild.internal.model.Guild;
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent.GuildUpdated;
-import com.minewaku.chatter.message.guild.internal.port.GuildEvents;
+import com.minewaku.chatter.message.guild.internal.port.GuildEventPublisher;
 import com.minewaku.chatter.message.guild.internal.port.GuildIconUploadRepository;
 import com.minewaku.chatter.message.guild.internal.port.GuildRepository;
 import com.minewaku.chatter.message.shared.model.GuildId;
@@ -22,14 +22,14 @@ public class RemoveGuildIconService implements RemoveGuildIconUseCase {
     private final GuildAccess access;
     private final GuildRepository guilds;
     private final GuildIconUploadRepository uploads;
-    private final GuildEvents events;
+    private final GuildEventPublisher events;
     private final Clock clock;
 
     public RemoveGuildIconService(
             GuildAccess access,
             GuildRepository guilds,
             GuildIconUploadRepository uploads,
-            GuildEvents events,
+            GuildEventPublisher events,
             Clock clock) {
         this.access = access;
         this.guilds = guilds;

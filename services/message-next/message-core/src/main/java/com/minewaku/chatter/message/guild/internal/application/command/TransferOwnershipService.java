@@ -6,7 +6,7 @@ import com.minewaku.chatter.message.guild.internal.application.GuildAccess;
 import com.minewaku.chatter.message.guild.internal.application.GuildPermissions.Action;
 import com.minewaku.chatter.message.guild.internal.model.Guild;
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent.OwnershipTransferred;
-import com.minewaku.chatter.message.guild.internal.port.GuildEvents;
+import com.minewaku.chatter.message.guild.internal.port.GuildEventPublisher;
 import com.minewaku.chatter.message.guild.internal.port.GuildRepository;
 import com.minewaku.chatter.message.guild.internal.port.MemberRepository;
 import com.minewaku.chatter.message.shared.model.GuildId;
@@ -25,11 +25,15 @@ public class TransferOwnershipService implements TransferOwnershipUseCase {
     private final GuildAccess access;
     private final GuildRepository guilds;
     private final MemberRepository members;
-    private final GuildEvents events;
+    private final GuildEventPublisher events;
     private final Clock clock;
 
     public TransferOwnershipService(
-            GuildAccess access, GuildRepository guilds, MemberRepository members, GuildEvents events, Clock clock) {
+            GuildAccess access,
+            GuildRepository guilds,
+            MemberRepository members,
+            GuildEventPublisher events,
+            Clock clock) {
         this.access = access;
         this.guilds = guilds;
         this.members = members;

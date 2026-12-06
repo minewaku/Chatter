@@ -13,7 +13,7 @@ import com.minewaku.chatter.message.guild.internal.model.InviteCode;
 import com.minewaku.chatter.message.guild.internal.model.Member;
 import com.minewaku.chatter.message.guild.internal.port.BanRepository;
 import com.minewaku.chatter.message.guild.internal.port.ChannelRepository;
-import com.minewaku.chatter.message.guild.internal.port.GuildEvents;
+import com.minewaku.chatter.message.guild.internal.port.GuildEventPublisher;
 import com.minewaku.chatter.message.guild.internal.port.GuildRepository;
 import com.minewaku.chatter.message.guild.internal.port.InviteRepository;
 import com.minewaku.chatter.message.guild.internal.port.MemberRepository;
@@ -35,7 +35,7 @@ public class JoinByInviteService implements JoinByInviteUseCase {
     private final MemberRepository members;
     private final ChannelRepository channels;
     private final BanRepository bans;
-    private final GuildEvents events;
+    private final GuildEventPublisher events;
     private final Clock clock;
 
     public JoinByInviteService(
@@ -44,7 +44,7 @@ public class JoinByInviteService implements JoinByInviteUseCase {
             MemberRepository members,
             ChannelRepository channels,
             BanRepository bans,
-            GuildEvents events,
+            GuildEventPublisher events,
             Clock clock) {
         this.invites = invites;
         this.guilds = guilds;

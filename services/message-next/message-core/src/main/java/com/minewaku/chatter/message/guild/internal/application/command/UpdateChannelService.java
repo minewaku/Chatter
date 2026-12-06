@@ -7,7 +7,7 @@ import com.minewaku.chatter.message.guild.internal.model.ChannelName;
 import com.minewaku.chatter.message.guild.internal.model.ChannelTopic;
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent.ChannelUpdated;
 import com.minewaku.chatter.message.guild.internal.port.ChannelRepository;
-import com.minewaku.chatter.message.guild.internal.port.GuildEvents;
+import com.minewaku.chatter.message.guild.internal.port.GuildEventPublisher;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.UserId;
 import java.time.Clock;
@@ -20,10 +20,11 @@ public class UpdateChannelService implements UpdateChannelUseCase {
 
     private final ChannelOwnerAccess access;
     private final ChannelRepository channels;
-    private final GuildEvents events;
+    private final GuildEventPublisher events;
     private final Clock clock;
 
-    UpdateChannelService(ChannelOwnerAccess access, ChannelRepository channels, GuildEvents events, Clock clock) {
+    UpdateChannelService(
+            ChannelOwnerAccess access, ChannelRepository channels, GuildEventPublisher events, Clock clock) {
         this.access = access;
         this.channels = channels;
         this.events = events;

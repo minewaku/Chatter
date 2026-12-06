@@ -9,7 +9,7 @@ import com.minewaku.chatter.message.guild.internal.model.InviteCode;
 import com.minewaku.chatter.message.guild.internal.model.Member;
 import com.minewaku.chatter.message.guild.internal.port.BanRepository;
 import com.minewaku.chatter.message.guild.internal.port.ChannelRepository;
-import com.minewaku.chatter.message.guild.internal.port.GuildEvents;
+import com.minewaku.chatter.message.guild.internal.port.GuildEventPublisher;
 import com.minewaku.chatter.message.guild.internal.port.GuildRepository;
 import com.minewaku.chatter.message.guild.internal.port.InviteRepository;
 import com.minewaku.chatter.message.guild.internal.port.MemberRepository;
@@ -33,7 +33,7 @@ public class FakeGuildStore
                 MemberRepository,
                 InviteRepository,
                 BanRepository,
-                GuildEvents {
+                GuildEventPublisher {
 
     public final Map<GuildId, Guild> guilds = new LinkedHashMap<>();
     public final Map<ChannelId, Channel> channels = new LinkedHashMap<>();

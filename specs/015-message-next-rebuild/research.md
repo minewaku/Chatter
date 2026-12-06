@@ -418,7 +418,7 @@ guild/api/query/     ListMyGuilds, GetGuild, ListMembers, ListBans, ListInvites
 guild/api/exception/ GuildNotFound, GuildAccessDenied(reason), InviteUnusable(reason), OwnerCannotLeave, ...
 guild/internal/application/  services and one GuildPermissions policy (R14)
 guild/internal/port/         GuildRepository, ChannelRepository, MemberRepository, BanRepository,
-                             InviteRepository, InviteCodeGenerator, GuildEvents (outbox)
+                             InviteRepository, InviteCodeGenerator, GuildEventPublisher (outbox)
 ```
 
 As built: the exceptions are `GuildAccessDeniedException` (`NOT_A_MEMBER`, `NOT_THE_OWNER`, `BANNED`; 403),

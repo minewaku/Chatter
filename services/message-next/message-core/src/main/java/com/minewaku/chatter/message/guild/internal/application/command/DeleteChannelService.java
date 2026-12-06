@@ -4,7 +4,7 @@ import com.minewaku.chatter.message.guild.api.command.DeleteChannelUseCase;
 import com.minewaku.chatter.message.guild.internal.model.Channel;
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent.ChannelDeleted;
 import com.minewaku.chatter.message.guild.internal.port.ChannelRepository;
-import com.minewaku.chatter.message.guild.internal.port.GuildEvents;
+import com.minewaku.chatter.message.guild.internal.port.GuildEventPublisher;
 import com.minewaku.chatter.message.message.api.command.RequestChannelPurgeUseCase;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.UserId;
@@ -19,14 +19,14 @@ public class DeleteChannelService implements DeleteChannelUseCase {
     private final ChannelOwnerAccess access;
     private final ChannelRepository channels;
     private final RequestChannelPurgeUseCase purge;
-    private final GuildEvents events;
+    private final GuildEventPublisher events;
     private final Clock clock;
 
     DeleteChannelService(
             ChannelOwnerAccess access,
             ChannelRepository channels,
             RequestChannelPurgeUseCase purge,
-            GuildEvents events,
+            GuildEventPublisher events,
             Clock clock) {
         this.access = access;
         this.channels = channels;

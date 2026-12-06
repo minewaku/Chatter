@@ -11,7 +11,7 @@ import com.minewaku.chatter.message.guild.internal.model.Guild;
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent.GuildUpdated;
 import com.minewaku.chatter.message.guild.internal.model.GuildIconUpload;
 import com.minewaku.chatter.message.guild.internal.port.ChannelRepository;
-import com.minewaku.chatter.message.guild.internal.port.GuildEvents;
+import com.minewaku.chatter.message.guild.internal.port.GuildEventPublisher;
 import com.minewaku.chatter.message.guild.internal.port.GuildIconStorage;
 import com.minewaku.chatter.message.guild.internal.port.GuildIconUploadRepository;
 import com.minewaku.chatter.message.guild.internal.port.GuildRepository;
@@ -39,7 +39,7 @@ public class CommitGuildIconService implements CommitGuildIconUseCase {
     private final ChannelRepository channels;
     private final GuildIconUploadRepository uploads;
     private final GuildIconStorage storage;
-    private final GuildEvents events;
+    private final GuildEventPublisher events;
     private final GuildIconPolicy policy;
     private final Clock clock;
     private final TransactionTemplate transaction;
@@ -50,7 +50,7 @@ public class CommitGuildIconService implements CommitGuildIconUseCase {
             ChannelRepository channels,
             GuildIconUploadRepository uploads,
             GuildIconStorage storage,
-            GuildEvents events,
+            GuildEventPublisher events,
             GuildIconPolicy policy,
             Clock clock,
             TransactionTemplate transaction) {

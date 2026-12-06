@@ -13,7 +13,7 @@ import com.minewaku.chatter.message.message.internal.model.MessageId;
 import com.minewaku.chatter.message.message.internal.model.SendNonce;
 import com.minewaku.chatter.message.message.internal.port.ChannelAccess;
 import com.minewaku.chatter.message.message.internal.port.ChannelMembership;
-import com.minewaku.chatter.message.message.internal.port.MessageEvents;
+import com.minewaku.chatter.message.message.internal.port.MessageEventPublisher;
 import com.minewaku.chatter.message.message.internal.port.MessageIdGenerator;
 import com.minewaku.chatter.message.message.internal.port.MessageLog;
 import com.minewaku.chatter.message.message.internal.port.SendDeduplication;
@@ -60,7 +60,7 @@ public class SendMessageService implements SendMessageUseCase {
     private final ChannelMembership membership;
     private final SendDeduplication deduplication;
     private final MessageIdGenerator messageIds;
-    private final MessageEvents events;
+    private final MessageEventPublisher events;
     private final AttachmentPolicy policy;
     private final Clock clock;
     private final TransactionTemplate transaction;
@@ -71,7 +71,7 @@ public class SendMessageService implements SendMessageUseCase {
             ChannelMembership membership,
             SendDeduplication deduplication,
             MessageIdGenerator messageIds,
-            MessageEvents events,
+            MessageEventPublisher events,
             AttachmentPolicy policy,
             Clock clock,
             TransactionTemplate transaction) {

@@ -13,7 +13,7 @@ import com.minewaku.chatter.message.guild.internal.model.GuildEvent.MemberRemove
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent.OwnershipTransferred;
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent.RemovalReason;
 import com.minewaku.chatter.message.guild.internal.model.GuildName;
-import com.minewaku.chatter.message.guild.internal.port.GuildEvents;
+import com.minewaku.chatter.message.guild.internal.port.GuildEventPublisher;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.GuildId;
 import com.minewaku.chatter.message.shared.model.UserId;
@@ -34,7 +34,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /** What the relay depends on is what lands in the change log, so the change log is what is read here. */
 @SpringJUnitConfig(GuildJdbcTestSupport.Config.class)
-class JdbcGuildEventsTest extends GuildJdbcTestSupport {
+class JdbcGuildEventPublisherTest extends GuildJdbcTestSupport {
 
     private static final Pattern PAYLOAD = Pattern.compile("payload\\[jsonb]:'(.*?)' occurred_at");
     private static final Instant T0 = Instant.parse("2026-12-05T10:00:00Z");
@@ -44,7 +44,7 @@ class JdbcGuildEventsTest extends GuildJdbcTestSupport {
             ChannelId.of(123456789012346L), GUILD.id(), ChannelName.of("general"), ChannelTopic.of(""), T0);
 
     @Autowired
-    private GuildEvents events;
+    private GuildEventPublisher events;
 
     @Autowired
     private JdbcClient jdbc;

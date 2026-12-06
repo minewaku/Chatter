@@ -130,6 +130,6 @@ The send time is not stored: it is in `id`.
 | `ChannelMembership` | `accessOf`: the channel's guild and the caller's role in it (`NONE`, `MEMBER`, `OWNER`); resolves the guild from the channel itself. |
 | `SendDeduplication` | Reserve `(channel, author, nonce)` for a message id (R7). |
 | `MessageIdGenerator` | Next `MessageId`. |
-| `MessageEvents` | Publish created, edited and deleted messages for fan-out. |
+| `MessageEventPublisher` | Publish created, edited and deleted messages for fan-out. |
 | `ChannelPurgeRepository` | The queue of deleted channels to purge. |
 | `shared.port.UniqueStringIdGenerator` | UUIDv7 text, for attachment ids. |

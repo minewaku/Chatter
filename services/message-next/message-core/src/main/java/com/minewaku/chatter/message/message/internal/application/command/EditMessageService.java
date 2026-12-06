@@ -12,7 +12,7 @@ import com.minewaku.chatter.message.message.internal.model.MessageContent;
 import com.minewaku.chatter.message.message.internal.model.MessageId;
 import com.minewaku.chatter.message.message.internal.port.ChannelAccess;
 import com.minewaku.chatter.message.message.internal.port.ChannelMembership;
-import com.minewaku.chatter.message.message.internal.port.MessageEvents;
+import com.minewaku.chatter.message.message.internal.port.MessageEventPublisher;
 import com.minewaku.chatter.message.message.internal.port.MessageLog;
 import com.minewaku.chatter.message.message.internal.port.repository.AttachmentUploadRepository;
 import com.minewaku.chatter.message.shared.exception.InvalidValueException;
@@ -42,7 +42,7 @@ public class EditMessageService implements EditMessageUseCase {
     private final MessageLog messages;
     private final AttachmentUploadRepository uploads;
     private final ChannelMembership membership;
-    private final MessageEvents events;
+    private final MessageEventPublisher events;
     private final AttachmentPolicy policy;
     private final Clock clock;
 
@@ -50,7 +50,7 @@ public class EditMessageService implements EditMessageUseCase {
             MessageLog messages,
             AttachmentUploadRepository uploads,
             ChannelMembership membership,
-            MessageEvents events,
+            MessageEventPublisher events,
             AttachmentPolicy policy,
             Clock clock) {
         this.messages = messages;

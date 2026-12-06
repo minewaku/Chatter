@@ -11,7 +11,7 @@ import com.minewaku.chatter.message.shared.model.GuildId;
  * {@code guildId}. Best effort: the message store is the commit point, and a client that missed an announcement catches
  * up by reading history after its last seen id.
  */
-public interface MessageEvents {
+public interface MessageEventPublisher {
 
     /** {@code nonce} is the sender's, so its client can match the pending message; null when it sent none. */
     void created(GuildId guildId, Message message, SendNonce nonce);

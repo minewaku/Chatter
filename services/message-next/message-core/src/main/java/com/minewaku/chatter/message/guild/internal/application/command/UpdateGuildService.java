@@ -9,7 +9,7 @@ import com.minewaku.chatter.message.guild.internal.model.GuildDescription;
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent.GuildUpdated;
 import com.minewaku.chatter.message.guild.internal.model.GuildName;
 import com.minewaku.chatter.message.guild.internal.port.ChannelRepository;
-import com.minewaku.chatter.message.guild.internal.port.GuildEvents;
+import com.minewaku.chatter.message.guild.internal.port.GuildEventPublisher;
 import com.minewaku.chatter.message.guild.internal.port.GuildRepository;
 import com.minewaku.chatter.message.shared.model.GuildId;
 import com.minewaku.chatter.message.shared.model.UserId;
@@ -24,11 +24,15 @@ public class UpdateGuildService implements UpdateGuildUseCase {
     private final GuildAccess access;
     private final GuildRepository guilds;
     private final ChannelRepository channels;
-    private final GuildEvents events;
+    private final GuildEventPublisher events;
     private final Clock clock;
 
     public UpdateGuildService(
-            GuildAccess access, GuildRepository guilds, ChannelRepository channels, GuildEvents events, Clock clock) {
+            GuildAccess access,
+            GuildRepository guilds,
+            ChannelRepository channels,
+            GuildEventPublisher events,
+            Clock clock) {
         this.access = access;
         this.guilds = guilds;
         this.channels = channels;

@@ -4,7 +4,7 @@ import com.minewaku.chatter.message.message.internal.model.Attachment;
 import com.minewaku.chatter.message.message.internal.model.Message;
 import com.minewaku.chatter.message.message.internal.model.MessageId;
 import com.minewaku.chatter.message.message.internal.model.SendNonce;
-import com.minewaku.chatter.message.message.internal.port.MessageEvents;
+import com.minewaku.chatter.message.message.internal.port.MessageEventPublisher;
 import com.minewaku.chatter.message.message.internal.port.MessageIdGenerator;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.GuildId;
@@ -30,16 +30,16 @@ import tools.jackson.databind.ObjectMapper;
  * {@code channelId} and {@code messageId}. Ids are strings: they do not fit in a JavaScript number.
  */
 @Component
-public class KafkaMessageEvents implements MessageEvents {
+public class KafkaMessageEventPublisher implements MessageEventPublisher {
 
-    private static final Logger log = LoggerFactory.getLogger(KafkaMessageEvents.class);
+    private static final Logger log = LoggerFactory.getLogger(KafkaMessageEventPublisher.class);
 
     private final KafkaTemplate<String, String> kafka;
     private final ObjectMapper json;
     private final MessageIdGenerator ids;
     private final String topic;
 
-    KafkaMessageEvents(
+    KafkaMessageEventPublisher(
             KafkaTemplate<String, String> kafka,
             ObjectMapper json,
             MessageIdGenerator ids,

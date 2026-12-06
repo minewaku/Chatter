@@ -10,7 +10,7 @@ import com.minewaku.chatter.message.guild.internal.model.Guild;
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent.MemberRemoved;
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent.RemovalReason;
 import com.minewaku.chatter.message.guild.internal.port.BanRepository;
-import com.minewaku.chatter.message.guild.internal.port.GuildEvents;
+import com.minewaku.chatter.message.guild.internal.port.GuildEventPublisher;
 import com.minewaku.chatter.message.guild.internal.port.MemberRepository;
 import com.minewaku.chatter.message.shared.model.GuildId;
 import com.minewaku.chatter.message.shared.model.UserId;
@@ -29,11 +29,11 @@ public class BanMemberService implements BanMemberUseCase {
     private final GuildAccess access;
     private final MemberRepository members;
     private final BanRepository bans;
-    private final GuildEvents events;
+    private final GuildEventPublisher events;
     private final Clock clock;
 
     public BanMemberService(
-            GuildAccess access, MemberRepository members, BanRepository bans, GuildEvents events, Clock clock) {
+            GuildAccess access, MemberRepository members, BanRepository bans, GuildEventPublisher events, Clock clock) {
         this.access = access;
         this.members = members;
         this.bans = bans;

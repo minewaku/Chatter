@@ -7,7 +7,7 @@ import com.minewaku.chatter.message.guild.internal.model.Channel;
 import com.minewaku.chatter.message.guild.internal.model.Guild;
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent.GuildDeleted;
 import com.minewaku.chatter.message.guild.internal.port.ChannelRepository;
-import com.minewaku.chatter.message.guild.internal.port.GuildEvents;
+import com.minewaku.chatter.message.guild.internal.port.GuildEventPublisher;
 import com.minewaku.chatter.message.guild.internal.port.GuildIconUploadRepository;
 import com.minewaku.chatter.message.guild.internal.port.GuildRepository;
 import com.minewaku.chatter.message.message.api.command.RequestChannelPurgeUseCase;
@@ -31,7 +31,7 @@ public class DeleteGuildService implements DeleteGuildUseCase {
     private final ChannelRepository channels;
     private final RequestChannelPurgeUseCase purge;
     private final GuildIconUploadRepository icons;
-    private final GuildEvents events;
+    private final GuildEventPublisher events;
     private final Clock clock;
 
     public DeleteGuildService(
@@ -40,7 +40,7 @@ public class DeleteGuildService implements DeleteGuildUseCase {
             ChannelRepository channels,
             RequestChannelPurgeUseCase purge,
             GuildIconUploadRepository icons,
-            GuildEvents events,
+            GuildEventPublisher events,
             Clock clock) {
         this.access = access;
         this.guilds = guilds;

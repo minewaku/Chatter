@@ -10,7 +10,7 @@ import com.minewaku.chatter.message.guild.internal.model.ChannelTopic;
 import com.minewaku.chatter.message.guild.internal.model.Guild;
 import com.minewaku.chatter.message.guild.internal.model.GuildEvent.ChannelCreated;
 import com.minewaku.chatter.message.guild.internal.port.ChannelRepository;
-import com.minewaku.chatter.message.guild.internal.port.GuildEvents;
+import com.minewaku.chatter.message.guild.internal.port.GuildEventPublisher;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.GuildId;
 import com.minewaku.chatter.message.shared.model.UserId;
@@ -25,12 +25,16 @@ public class CreateChannelService implements CreateChannelUseCase {
 
     private final GuildAccess access;
     private final ChannelRepository channels;
-    private final GuildEvents events;
+    private final GuildEventPublisher events;
     private final LongIdGenerator ids;
     private final Clock clock;
 
     public CreateChannelService(
-            GuildAccess access, ChannelRepository channels, GuildEvents events, LongIdGenerator ids, Clock clock) {
+            GuildAccess access,
+            ChannelRepository channels,
+            GuildEventPublisher events,
+            LongIdGenerator ids,
+            Clock clock) {
         this.access = access;
         this.channels = channels;
         this.events = events;
