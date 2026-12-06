@@ -1,75 +1,43 @@
 message-next: những việc còn lại
-Cập nhật: 2026-12-06
+Cập nhật: 2026-12-07
 
-Hiện trạng: phần GHI và phần ĐỌC lịch sử của context `message`, toàn bộ guild context (R17, các bước
-a, b, c), icon guild (R18) và realtime (R16, bản đầu) đã có. Tiếp theo: cache membership (mục 8).
+Hiện trạng: phần GHI và ĐỌC message, guild context (R14, R17), icon guild (R18), realtime (R16), cache membership
+(R19), test còn thiếu và test kiến trúc (ArchUnit) đã có. Spec 015 đã đủ bộ (spec.md, plan.md, tasks.md).
+Còn lại: chạy end-to-end với hạ tầng thật.
 
 
 ============================================================
-A. THIẾU HẲN, CHẶN DÙNG THẬT
+A. ĐÃ XONG
 ============================================================
 
 1. Đọc lịch sử message: XONG (2026-12-05, R15)
-
-2. Guild context: XONG (2026-12-05, R14, R17)
-   - Guild, channel, invite, join, member, leave, kick, ban/unban, chuyển owner; outbox + Debezium
-     ra message.guild.v1; xoá channel/guild gọi RequestChannelPurgeUseCase trong cùng transaction;
-     owner xoá được message người khác (ChannelMembership.accessOf).
-   - Icon guild: XONG (2026-12-06, R18), presigned PUT + ledger guild_icon_upload + sweeper.
-
-3. Realtime / WebSocket (research.md R16). ĐANG LÀM.
-   - 1a XONG: event message có guildId, createdAt, nonce; payload = `d` gửi client; topic message.guild.v1.
-   - 1b XONG: socket /api/v1/ws (HELLO/IDENTIFY/READY/HEARTBEAT, close 4001-4005), SessionRegistry, reaper.
-   - 1c XONG: EventFeed (assign mọi partition, không consumer group) + RealtimeDispatcher; OwnershipTransferred
-     mang cả guild; GUILD_CREATE khi join đọc guild qua GetGuildUseCase.
-   - 1d XONG: gateway chỉ còn một route ws /api/v*/ws (thay /ws/guilds/** và /ws/channels/**).
-   - Chưa thử end-to-end với hạ tầng thật (Vault, Kafka, Debezium chạy từ main checkout).
-   - WebSocket thuần + JSON, một socket mỗi client tại /api/v1/ws, IDENTIFY bằng JWT.
-   - Fan-out từ Kafka: mỗi instance assign mọi partition, không dùng consumer group.
-   - Cần: thêm guildId (và nonce cho MessageCreated) vào event message; đổi 2 route ws cũ
-     trên gateway (/api/v*/ws/guilds/**, /api/v*/ws/channels/**) thành /api/v*/ws.
-     message.guild.v1 đã có (guild context đã phát).
-   - Bản đầu: chỉ sự kiện message và membership; online/đang gõ để sau.
+2. Guild context: XONG (2026-12-05, R14, R17); icon guild XONG (2026-12-06, R18)
+3. Realtime / WebSocket: XONG (2026-12-06, R16, bước 1a–1d). Bản đầu chỉ có sự kiện message và membership.
+4. Gateway: XONG (2026-12-07). Đã bỏ 2 route webhook Cloudinary của service legacy; chỉ còn route ws /api/v*/ws và
+   các route guilds, invites, channels, attachments.
+5. Spec 015 đủ bộ: XONG (2026-12-07), viết gọn theo những gì đã xây.
+6. Giá trị mặc định R10: ĐÃ CHỐT (2026-12-07), giữ nguyên; người xoá message = tác giả hoặc owner (R14).
+7. Cache membership: XONG (2026-12-07, R19). Cache trong JdbcChannelMembership theo (user, channel), TTL 5 phút,
+   chỉ cache khi có quyền; EventFeed chuyển sự kiện guild cho AccessChanges -> ApplyMembershipChangeUseCase để xoá;
+   cache tắt khi feed chưa giữ topic guild hoặc khi feed lỗi.
+8. Test: XONG (2026-12-07). SendMessageService, EditMessageService, CompleteAttachmentUploadService,
+   RequestAttachmentUploadsService, SweepAttachmentUploadsService, ImageSniffer, MessageWebTest (message và
+   attachment), R2 (contract với emulator RustFS + key layout), Redis nonce, Kafka publisher; ArchUnit
+   (infrastructure/structure và presentation/structure).
 
 
 ============================================================
-B. CHƯA XONG HOẶC LỆCH NHAU
+B. CÒN LẠI
 ============================================================
 
-4. Gateway còn route cũ của service legacy
-   - Route ws đã đổi (bước 1d). Còn: webhook Cloudinary /webhooks/cloudinary/attachments/** và
-     /webhooks/cloudinary/guild-icons/** trỏ tới endpoint không còn tồn tại.
-   - Dọn khi thay `services/message` bằng message-next.
+9. Chạy end-to-end với hạ tầng thật (tasks.md T025)
+   - Cần Postgres, Kafka, Debezium (connector message-outbox), Scylla, Redis, Vault chạy từ main checkout.
+   - Kịch bản: tạo guild, user thứ hai join, gửi message có file qua gateway, socket thứ hai nhận MESSAGE_CREATE;
+     kick rồi thấy GUILD_DELETE và lần gửi sau bị 403.
 
-5. Ảnh/icon guild: XONG (2026-12-06, research.md R18).
-
-6. Spec 015 chưa đủ bộ
-   - Chỉ có research.md, data-model.md, contracts-http.md.
-   - Thiếu spec.md, plan.md, tasks.md (spec 014 có đủ). Có thể bắt đầu bằng
-     /speckit-specify rồi /speckit-plan, /speckit-tasks.
-
-7. Các giá trị mặc định chưa chốt (research.md R10 "Defaults still to confirm")
-   - Ticket 15 phút, UPLOADED 6 giờ, grace 10 phút, file tối đa 25 MB, 10 file/message,
-     chỉ tác giả được xoá, member chỉ có joinedAt, invite được phép không hết hạn.
-
-8. Cache membership
-   - JdbcChannelMembership query DB mỗi request. Guild context đã phát sự kiện membership
-     lên message.guild.v1; làm cache sau realtime, dùng chung consumer đó để xoá cache.
-
-
-============================================================
-C. CHẤT LƯỢNG
-============================================================
-
-9. Test còn thiếu ở phía message
-   - Đã có: guild (service, JDBC, web slice, icon), ReadHistoryService, DeleteMessageService,
-     PurgeDeletedChannelsService, ledger attachment (ticket close), Scylla history.
-   - Có dependency archunit-junit5 nhưng chưa có test kiến trúc nào.
-   - Chưa test: SendMessageService, EditMessageService, CompleteAttachmentUploadService,
-     RequestAttachmentUploadsService, SweepAttachmentUploadsService, ImageSniffer, controller
-     message/attachment, adapter R2/Redis/Kafka.
-
-10. Câu lỗi thời ở research.md R5: ĐÃ SỬA (2026-12-06).
+10. Để sau
+   - Presence và typing (Redis), R16.
+   - Swap: đổi tên services/message-next thành services/message, bỏ service legacy.
 
 
 Ghi chú khi làm
