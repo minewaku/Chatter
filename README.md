@@ -89,7 +89,7 @@ flowchart LR
 |---|---|---|---|
 | [`service-registry`](services/service-registry/README.md) | 5000 | Eureka server; every other service registers here | — |
 | [`api-gateway`](services/api-gateway/README.MD) | 5001 | Single entry point: routing, CORS, rate limiting | Redis (own instance, 6380) |
-| `identity-access` | 5002 | Accounts, email verification, authentication, sessions, account changes | PostgreSQL, Redis |
+| [`identity-access`](services/identity-access/README.md) | 5002 | Accounts, email verification, authentication, sessions, account changes | PostgreSQL, Redis |
 | [`profile`](services/profile/README.md) | 5003 | User profiles, avatars and banners; removes the profile of a closed account | PostgreSQL, R2 |
 | [`message`](services/message/README.md) | 5004 | Guilds, channels, members, invites, messages, attachments, realtime socket, typing, presence | PostgreSQL, ScyllaDB, Redis, R2 |
 
@@ -240,6 +240,7 @@ real infrastructure: accounts, guilds, attachments on R2, socket events, typing,
 
 ## Documentation
 
+- [identity-access](services/identity-access/README.md): accounts, tokens and sessions, verification, throttling
 - [Profile service](services/profile/README.md): run guide, image upload flow, account deletion
 - [Message service](services/message/README.md): run guide, realtime protocol, events and client duties
 - [Message HTTP contract](specs/015-message-next-rebuild/contracts-http.md)
@@ -247,4 +248,4 @@ real infrastructure: accounts, guilds, attachments on R2, socket events, typing,
 - [Service registry](services/service-registry/README.md)
 - [Kafka runbooks](infrastructure/components/kafka/docs/runbooks/): bootstrap, topics, CDC relay, reset
 - [`specs/`](specs/): the specification, plan and tasks of each feature
-- identity-access API: Swagger UI at `/swagger-ui.html` on the service while it runs
+- identity-access API: Swagger UI at <http://localhost:5002/swagger-ui.html> while the service runs
