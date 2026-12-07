@@ -149,6 +149,7 @@ still fails to a dead-letter topic.
 | Resilience | Resilience4j, Bucket4j |
 | Discovery | Spring Cloud Netflix Eureka |
 | API documentation | springdoc-openapi (identity-access) |
+| Logging | Log4j2 with daily file rotation (gateway), Logback (services) |
 | Mail | Spring Mail with Thymeleaf templates |
 | Testing | JUnit 5, Spring Boot Test, Testcontainers, ArchUnit |
 | Operations | Docker Compose, Kafka UI, Cloudflare Tunnel |
@@ -244,7 +245,7 @@ real infrastructure: accounts, guilds, attachments on R2, socket events, typing,
 - [Profile service](services/profile/README.md): run guide, image upload flow, account deletion
 - [Message service](services/message/README.md): run guide, realtime protocol, events and client duties
 - [Message HTTP contract](specs/015-message-next-rebuild/contracts-http.md)
-- [API gateway](services/api-gateway/README.MD): authentication model, client address behind a proxy
+- [API gateway](services/api-gateway/README.MD): routes, CORS, rate limiting, client address behind a proxy
 - [Service registry](services/service-registry/README.md)
 - [Kafka runbooks](infrastructure/components/kafka/docs/runbooks/): bootstrap, topics, CDC relay, reset
 - [`specs/`](specs/): the specification, plan and tasks of each feature
