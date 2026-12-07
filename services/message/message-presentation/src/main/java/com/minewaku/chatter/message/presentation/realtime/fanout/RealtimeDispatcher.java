@@ -8,9 +8,11 @@ import com.minewaku.chatter.message.presentation.realtime.session.RealtimeSessio
 import com.minewaku.chatter.message.presentation.realtime.session.SessionRegistry;
 import com.minewaku.chatter.message.presentation.realtime.socket.Frames;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -42,12 +44,20 @@ public class RealtimeDispatcher {
         this.getGuild = getGuild;
     }
 
-    /** The payload is the {@code d} of the frame as is: the producer writes it in the client's shape. */
+    /**
+     * The payload is the {@code d} of the frame as is: the producer writes it in the client's shape. The same topic
+     * carries typing, sent like a message event, and presence, see {@link #onPresence}.
+     */
     public void onMessageEvent(String eventType, String payload) {
+        if ("PresenceUpdated".equals(eventType)) {
+            onPresence(payload);
+            return;
+        }
         String type = switch (eventType == null ? "" : eventType) {
             case "MessageCreated" -> "MESSAGE_CREATE";
             case "MessageEdited" -> "MESSAGE_UPDATE";
             case "MessageDeleted" -> "MESSAGE_DELETE";
+            case "TypingStarted" -> "TYPING_START";
             default -> null;
         };
         if (type == null) {
@@ -64,6 +74,38 @@ public class RealtimeDispatcher {
             return;
         }
         broadcast(guildId, frames.dispatch(type, payload));
+    }
+
+    /**
+     * {@code PRESENCE_UPDATE} {@code {userId, status}} to every session sharing a guild with the user, once per session
+     * however many guilds they share. The event's {@code guildIds} are not passed on: they would tell the user's other
+     * guilds to people who share only one.
+     */
+    private void onPresence(String payload) {
+        JsonNode event = read(payload);
+        if (event == null) {
+            return;
+        }
+        long userId = id(event, "userId");
+        String status = event.path("status").asString("");
+        if (userId == 0 || !(status.equals("online") || status.equals("offline"))) {
+            log.warn("realtime skipped a presence event without a user or status");
+            return;
+        }
+        Set<RealtimeSession> sessions = new LinkedHashSet<>();
+        for (JsonNode guild : event.path("guildIds")) {
+            long guildId = guild.isString() ? id(guild.stringValue()) : 0;
+            if (guildId != 0) {
+                sessions.addAll(registry.ofGuild(guildId));
+            }
+        }
+        if (sessions.isEmpty()) {
+            return;
+        }
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("userId", Long.toString(userId));
+        d.put("status", status);
+        send(sessions, frames.dispatch("PRESENCE_UPDATE", d));
     }
 
     public void onGuildEvent(String eventType, String payload) {
@@ -181,8 +223,12 @@ public class RealtimeDispatcher {
 
     /** Ids travel as strings; 0 when absent or not a number. */
     private static long id(JsonNode node, String field) {
+        return id(node.path(field).asString(""));
+    }
+
+    private static long id(String value) {
         try {
-            return Long.parseLong(node.path(field).asString(""));
+            return Long.parseLong(value);
         } catch (NumberFormatException e) {
             return 0;
         }

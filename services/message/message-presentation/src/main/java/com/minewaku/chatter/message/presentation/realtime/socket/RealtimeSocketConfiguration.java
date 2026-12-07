@@ -2,6 +2,7 @@ package com.minewaku.chatter.message.presentation.realtime.socket;
 
 import com.minewaku.chatter.message.guild.api.query.ListMyGuildsUseCase;
 import com.minewaku.chatter.message.presentation.realtime.RealtimeProperties;
+import com.minewaku.chatter.message.presentation.realtime.presence.PresenceTracker;
 import com.minewaku.chatter.message.presentation.realtime.session.SessionRegistry;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
@@ -14,8 +15,9 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * The realtime socket at {@code /api/v1/ws}. The path is public in {@code message.security.public-endpoints}: the
- * handshake carries no token, the client sends it in {@code IDENTIFY}. Origins are not checked again here; the
- * handshake is an HTTP request and passes the CORS check of {@code message.security.cors.allowed-origins} first.
+ * handshake carries no token, the client sends it in {@code IDENTIFY}. Origins are not checked again here: the gateway
+ * checks them and forwards the handshake without its {@code Origin}; a direct call still passes the CORS check of
+ * {@code message.security.cors.allowed-origins} first.
  */
 @Configuration
 @EnableWebSocket
@@ -48,9 +50,10 @@ public class RealtimeSocketConfiguration implements WebSocketConfigurer {
                 Frames frames,
                 JwtDecoder tokens,
                 ListMyGuildsUseCase myGuilds,
+                PresenceTracker presence,
                 RealtimeProperties properties,
                 Clock clock) {
-            return new RealtimeSocketHandler(registry, frames, tokens, myGuilds, properties, clock);
+            return new RealtimeSocketHandler(registry, frames, tokens, myGuilds, presence, properties, clock);
         }
     }
 }

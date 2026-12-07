@@ -1,12 +1,14 @@
-# message-next
+# message
 
-The rebuild of the message service (spec [015](../../specs/015-message-next-rebuild/)). It will replace
-`services/message` by a directory rename: artifacts, packages and the application name are already the final ones.
+Guilds, channels, members and invites; messages with attachments; guild icons; realtime delivery over one WebSocket
+per client, with typing and presence. It replaced the earlier Cloudinary-based message service. The design notes it was
+built from are in spec [015](../../specs/015-message-next-rebuild/) (research.md); they predate typing and presence.
 
 ## Run
 
-Infrastructure runs from the main checkout (`infrastructure/components/*`): PostgreSQL, Redis, Vault, Kafka and the
-message ScyllaDB (`infrastructure/components/scylladb`, then its `scripts/init.sh`).
+Infrastructure runs from the main checkout (`infrastructure/components/*`): PostgreSQL, Redis, Vault, Kafka with the
+Debezium connector `message-outbox`, and the message ScyllaDB (`infrastructure/components/scylladb`, then its
+`scripts/init.sh`).
 
 Create `.env` here (gitignored):
 
@@ -23,14 +25,71 @@ Then:
 java -jar message-start/target/message-start-0.0.1-SNAPSHOT.jar
 ```
 
-The service listens on 5004. Flyway creates the Postgres schema `message`; the service creates its Scylla tables at
-start-up. Every running instance needs its own `MESSAGE_WORKER_ID` (0–1023).
+The service listens on 5004 and registers as `MESSAGE`; clients reach it through the gateway. Flyway creates the
+Postgres schema `message`; the service creates its Scylla tables at start-up. Every running instance needs its own
+`MESSAGE_WORKER_ID` (0–1023).
 
 ## Layout
 
-- `message-core`: models, use cases and ports; two contexts, `guild` and `message` (research R1)
+- `message-core`: models, use cases and ports; two contexts, `guild` and `message`, which talk only through their `api`
+  packages
 - `message-infrastructure`: adapters (`adapter/outbound/<capability>/<role>/<technology>`), security, policies
-- `message-presentation`: REST controllers, error mapping, schedulers
+- `message-presentation`: REST controllers, error mapping, schedulers, the realtime socket
 - `message-start`: application, configuration, Vault key loading
 
-HTTP routes: [contracts-http.md](../../specs/015-message-next-rebuild/contracts-http.md).
+The ArchUnit tests in `message-infrastructure` and `message-presentation` hold these rules, and every port to its one
+adapter.
+
+## HTTP
+
+The guild, channel, invite, member, message and attachment routes are listed in
+[contracts-http.md](../../specs/015-message-next-rebuild/contracts-http.md). Added since:
+
+| Method and path | Who | Success | Notable errors |
+|---|---|---|---|
+| `POST /api/v1/channels/{channelId}/typing` | member | 204; the guild receives `TYPING_START` at most once per 5 s per user and channel | 403 |
+| `GET /api/v1/guilds/{guildId}/presences` | member | 200 `[{userId, status:"online"}]`, by user id; a member not listed is offline | 403 |
+
+## Realtime
+
+One socket per client at `/api/v1/ws`. Every frame is `{"op", "t", "d"}`; `t` is set on `DISPATCH` only; ids are
+strings.
+
+1. The server sends `HELLO {heartbeatInterval}`.
+2. The client sends `IDENTIFY {token}` (its access token) within 10 s; the server answers `READY {userId, guildIds}`.
+3. The client sends `HEARTBEAT {}` every `heartbeatInterval`; the server answers `HEARTBEAT_ACK`.
+
+Close codes: `4001` not identified in time, `4002` invalid token, `4003` no heartbeat for 60 s, `4004` malformed frame,
+`4005` reading too slowly.
+
+The server sends the events of every guild the user belongs to:
+
+| `t` | `d` |
+|---|---|
+| `MESSAGE_CREATE`, `MESSAGE_UPDATE` | the message as history returns it, plus `guildId`; `MESSAGE_CREATE` also the sender's `nonce` |
+| `MESSAGE_DELETE` | `{guildId, channelId, messageId}` |
+| `GUILD_CREATE` | the guild with its channels: the user created or joined it |
+| `GUILD_UPDATE` | the guild without channels |
+| `GUILD_DELETE` | `{guildId, reason}`: `DELETED`, `LEFT`, `KICKED` or `BANNED`; nothing more of that guild follows |
+| `CHANNEL_CREATE`, `CHANNEL_UPDATE` | the channel |
+| `CHANNEL_DELETE` | `{guildId, channelId}` |
+| `GUILD_MEMBER_ADD`, `GUILD_MEMBER_REMOVE` | `{guildId, userId, joinedAt, owner}`, `{guildId, userId}` |
+| `TYPING_START` | `{guildId, channelId, userId, timestamp}` |
+| `PRESENCE_UPDATE` | `{userId, status}`, `online` or `offline`; once per session however many guilds it shares with the user |
+
+Client duties:
+
+- Reconnect with backoff (1 s, 2 s, 4 s … capped at 30 s, with jitter); after `READY`, read each open channel with
+  `GET .../messages?after=<newest id seen>` until a page comes back short. Message events are best effort; guild events
+  are not lost.
+- Typing: call `POST .../typing` when the user starts typing and every 8 s while they go on. Show someone as typing for
+  10 s after their latest `TYPING_START`, and stop at their `MESSAGE_CREATE` in that channel.
+- Presence: read `GET /guilds/{guildId}/presences` when opening a guild, then follow `PRESENCE_UPDATE`. A user is online
+  while any of their sockets is identified and heartbeating; a socket that vanishes without closing counts for up to
+  90 s (`message.presence.session-lifetime`) plus one sweep.
+
+How it runs between instances: every instance reads `message.message.v1` and `message.guild.v1` in full, without a
+consumer group, and sends each event to its own sockets. Typing (`TypingStarted`) and presence (`PresenceUpdated`) ride
+on `message.message.v1`. Live sessions are kept in Redis under `message:presence:*`, renewed on every heartbeat; one
+Lua script per change decides atomically whether a user came online or went offline, so each change is announced once,
+and a sweep on every instance (every 15 s) announces the users of crashed instances offline.

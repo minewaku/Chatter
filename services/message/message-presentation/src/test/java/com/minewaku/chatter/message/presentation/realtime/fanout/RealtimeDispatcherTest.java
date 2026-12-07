@@ -198,4 +198,40 @@ class RealtimeDispatcherTest {
         return new GuildView(
                 GUILD, ALICE, "Guild", "", null, T0, List.of(new ChannelView(7, GUILD, "general", "", T0)));
     }
+    @Test
+    void typingGoesAsIsToTheMembersOfItsGuild() throws IOException {
+        List<String> alice = connect(ALICE, GUILD);
+        List<String> stranger = connect(CAROL, 999L);
+        String payload =
+                "{\"guildId\":\"101\",\"channelId\":\"7\",\"userId\":\"2\",\"timestamp\":\"2026-12-07T10:00:00Z\"}";
+
+        dispatcher.onMessageEvent("TypingStarted", payload);
+
+        assertThat(alice).containsExactly("{\"op\":\"DISPATCH\",\"t\":\"TYPING_START\",\"d\":" + payload + "}");
+        assertThat(stranger).isEmpty();
+    }
+
+    @Test
+    void presenceGoesOnceToEverySessionSharingAGuildWithoutTheGuildList() throws IOException {
+        List<String> alice = connect(ALICE, GUILD, 102L);
+        List<String> bob = connect(BOB, 102L);
+        List<String> stranger = connect(CAROL, 999L);
+
+        dispatcher.onMessageEvent(
+                "PresenceUpdated", "{\"userId\":\"5\",\"status\":\"online\",\"guildIds\":[\"101\",\"102\"]}");
+
+        String frame = "{\"op\":\"DISPATCH\",\"t\":\"PRESENCE_UPDATE\",\"d\":{\"userId\":\"5\",\"status\":\"online\"}}";
+        assertThat(alice).containsExactly(frame);
+        assertThat(bob).containsExactly(frame);
+        assertThat(stranger).isEmpty();
+    }
+
+    @Test
+    void aPresenceEventWithAnUnknownStatusIsSkipped() throws IOException {
+        List<String> alice = connect(ALICE, GUILD);
+
+        dispatcher.onMessageEvent("PresenceUpdated", "{\"userId\":\"5\",\"status\":\"away\",\"guildIds\":[\"101\"]}");
+
+        assertThat(alice).isEmpty();
+    }
 }

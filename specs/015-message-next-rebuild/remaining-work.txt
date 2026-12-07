@@ -1,5 +1,5 @@
 message-next: những việc còn lại
-Cập nhật: 2026-12-07
+Cập nhật: 2026-12-07 (cuối ngày)
 
 Hiện trạng: phần GHI và ĐỌC message, guild context (R14, R17), icon guild (R18), realtime (R16), cache membership
 (R19), test còn thiếu và test kiến trúc (ArchUnit) đã có. Spec 015 đã đủ bộ (spec.md, plan.md, tasks.md).
@@ -35,13 +35,18 @@ B. CÒN LẠI
    - Kịch bản: tạo guild, user thứ hai join, gửi message có file qua gateway, socket thứ hai nhận MESSAGE_CREATE;
      kick rồi thấy GUILD_DELETE và lần gửi sau bị 403.
 
-10. Để sau
-   - Presence và typing (Redis), R16.
-   - Swap: đổi tên services/message-next thành services/message, bỏ service legacy.
+10. Presence và typing: XONG (2026-12-07). Redis giữ session còn sống (message:presence:*, Lua), typing throttle
+    SET NX 5 s; cả hai đi trên message.message.v1; POST /api/v1/channels/{id}/typing, GET /api/v1/guilds/{id}/presences;
+    sự kiện TYPING_START, PRESENCE_UPDATE. Chi tiết trong services/message/README.md.
+11. Swap: XONG (2026-12-07). Bỏ service legacy, đổi tên services/message-next thành services/message.
+12. CORS: XONG (2026-12-07). Gateway bỏ header Origin trước khi chuyển tiếp (DropOriginFilter); các service không cho
+    origin nào nên trước đó trả 403 cho request từ trình duyệt.
+
+Chưa làm: chạy lại end-to-end với presence/typing và một request có Origin thật qua gateway.
+Spec 015 (spec.md, plan.md, tasks.md) không còn dùng nữa.
 
 
 Ghi chú khi làm
-- Build/test bằng ./mvnw trong services/message-next, không dùng mvn trần.
+- Build/test bằng ./mvnw trong services/message, không dùng mvn trần.
 - Hạ tầng (Postgres, Redis, Vault, Kafka, Scylla) chạy từ main checkout, không compose
   up từ worktree. Testcontainers thì dùng được.
-- Không sửa services/message (legacy).

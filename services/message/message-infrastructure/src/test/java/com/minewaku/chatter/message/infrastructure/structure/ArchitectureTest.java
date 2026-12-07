@@ -6,7 +6,7 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
-/** Core and infrastructure of message-next, checked against {@link StructureRules}. */
+/** Core and infrastructure of the message service, checked against {@link StructureRules}. */
 @AnalyzeClasses(packages = "com.minewaku.chatter.message", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 

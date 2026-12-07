@@ -3,6 +3,7 @@ package com.minewaku.chatter.message.presentation.realtime.socket;
 import com.minewaku.chatter.message.guild.api.query.ListMyGuildsUseCase;
 import com.minewaku.chatter.message.guild.api.view.GuildView;
 import com.minewaku.chatter.message.presentation.realtime.RealtimeProperties;
+import com.minewaku.chatter.message.presentation.realtime.presence.PresenceTracker;
 import com.minewaku.chatter.message.presentation.realtime.session.RealtimeSession;
 import com.minewaku.chatter.message.presentation.realtime.session.SessionRegistry;
 import com.minewaku.chatter.message.presentation.realtime.socket.Frames.ClientFrame;
@@ -27,6 +28,9 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
  * by {@code READY}; then {@code HEARTBEAT}, answered by {@code HEARTBEAT_ACK}. The token is only checked here: the
  * socket stays open after it expires, and from then on membership events decide what the session receives.
  *
+ * <p>A ready session keeps its user's presence alive through {@link PresenceTracker}: from {@code READY}, at each
+ * heartbeat, until it closes.
+ *
  * <p>The container calls the handler one frame at a time per socket, so a session's frames never race each other.
  */
 public class RealtimeSocketHandler extends TextWebSocketHandler {
@@ -37,6 +41,7 @@ public class RealtimeSocketHandler extends TextWebSocketHandler {
     private final Frames frames;
     private final JwtDecoder tokens;
     private final ListMyGuildsUseCase myGuilds;
+    private final PresenceTracker presence;
     private final RealtimeProperties properties;
     private final Clock clock;
     private final ConcurrentHashMap<String, RealtimeSession> sessions = new ConcurrentHashMap<>();
@@ -46,12 +51,14 @@ public class RealtimeSocketHandler extends TextWebSocketHandler {
             Frames frames,
             JwtDecoder tokens,
             ListMyGuildsUseCase myGuilds,
+            PresenceTracker presence,
             RealtimeProperties properties,
             Clock clock) {
         this.registry = registry;
         this.frames = frames;
         this.tokens = tokens;
         this.myGuilds = myGuilds;
+        this.presence = presence;
         this.properties = properties;
         this.clock = clock;
     }
@@ -89,6 +96,7 @@ public class RealtimeSocketHandler extends TextWebSocketHandler {
                 }
                 session.heartbeat(clock.instant());
                 session.send(frames.heartbeatAck());
+                presence.alive(session);
             }
         }
     }
@@ -118,6 +126,7 @@ public class RealtimeSocketHandler extends TextWebSocketHandler {
         }
         session.heartbeat(clock.instant()); // the heartbeat clock starts at READY
         session.send(frames.ready(userId, guildIds.stream().sorted().toList()));
+        presence.alive(session);
     }
 
     private List<Long> guildsOf(long userId) {
@@ -135,7 +144,12 @@ public class RealtimeSocketHandler extends TextWebSocketHandler {
     public void afterConnectionClosed(WebSocketSession socket, CloseStatus status) {
         RealtimeSession session = sessions.remove(socket.getId());
         if (session != null) {
+            boolean wasReady = session.isReady();
+            long userId = session.userId();
             registry.closed(session);
+            if (wasReady) {
+                presence.gone(userId, session);
+            }
         }
     }
 }

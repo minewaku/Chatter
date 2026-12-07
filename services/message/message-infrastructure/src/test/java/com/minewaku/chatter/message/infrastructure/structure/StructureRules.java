@@ -8,8 +8,9 @@ import com.tngtech.archunit.lang.ArchRule;
 import java.util.List;
 
 /**
- * The structure rules of profile, applied to message-next (research R1), plus the seam between its two contexts. They
- * are plain functions so the negative test can run the very same rules against deliberately wrong fixtures.
+ * The structure rules of profile, applied to the message service (research R1), plus the seam between its two
+ * contexts. They are plain functions so the negative test can run the very same rules against deliberately wrong
+ * fixtures.
  */
 public final class StructureRules {
 
@@ -45,6 +46,10 @@ public final class StructureRules {
             row(MESSAGE + ".internal.port.MessageEventPublisher",
                     "KafkaMessageEventPublisher", OUT + ".message.event.kafka"),
             row(MESSAGE + ".internal.port.SendDeduplication", "RedisSendDeduplication", OUT + ".message.dedup.redis"),
+            row(MESSAGE + ".internal.port.PresenceStore", "RedisPresenceStore", OUT + ".message.presence.redis"),
+            row(MESSAGE + ".internal.port.TypingThrottle", "RedisTypingThrottle", OUT + ".message.typing.redis"),
+            row(MESSAGE + ".internal.port.RealtimeSignalPublisher",
+                    "KafkaRealtimeSignalPublisher", OUT + ".message.signal.kafka"),
             row(MESSAGE + ".internal.port.ChannelMembership",
                     "JdbcChannelMembership", OUT + ".channel.membership.jdbc"),
             row(MESSAGE + ".internal.port.ChannelAccessCache",

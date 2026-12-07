@@ -3,11 +3,16 @@ package com.minewaku.chatter.message.presentation.realtime.socket;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.minewaku.chatter.message.guild.api.query.ListMyGuildsUseCase;
 import com.minewaku.chatter.message.guild.api.view.GuildView;
 import com.minewaku.chatter.message.presentation.realtime.RealtimeProperties;
+import com.minewaku.chatter.message.presentation.realtime.presence.PresenceTracker;
 import com.minewaku.chatter.message.presentation.realtime.session.SessionReaper;
 import com.minewaku.chatter.message.presentation.realtime.session.SessionRegistry;
 import java.net.URI;
@@ -86,6 +91,9 @@ class RealtimeSocketTest {
     @MockitoBean
     ListMyGuildsUseCase myGuilds;
 
+    @MockitoBean
+    PresenceTracker presence;
+
     private Client client;
 
     @BeforeEach
@@ -116,6 +124,28 @@ class RealtimeSocketTest {
 
         client.send("{\"op\":\"HEARTBEAT\",\"d\":{}}");
         assertThat(client.next()).isEqualTo("{\"op\":\"HEARTBEAT_ACK\",\"d\":{}}");
+        verify(presence, timeout(5000).times(2)).alive(any()); // at READY and at the heartbeat
+    }
+
+    @Test
+    void aReadySessionThatClosesReleasesItsPresence() throws Exception {
+        client = connect();
+        client.next();
+        client.send("{\"op\":\"IDENTIFY\",\"d\":{\"token\":\"good\"}}");
+        client.next();
+        client.session.close();
+        client = null;
+        verify(presence, timeout(5000)).gone(eq(7L), any());
+    }
+
+    @Test
+    void aSessionThatNeverIdentifiedHasNoPresence() throws Exception {
+        client = connect();
+        client.next();
+        client.send("{\"op\":\"IDENTIFY\",\"d\":{\"token\":\"bad\"}}");
+        assertThat(client.closeCode()).isEqualTo(4002);
+        Thread.sleep(200);
+        verifyNoInteractions(presence);
     }
 
     @Test
