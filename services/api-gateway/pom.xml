@@ -250,7 +250,22 @@
 
 	<build>
 		<plugins>
-			
+
+			<!-- repackages the jar so that it runs with java -jar -->
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+				<configuration>
+					<!-- compile time only; repackage would otherwise ship provided dependencies -->
+					<excludes>
+						<exclude>
+							<groupId>org.projectlombok</groupId>
+							<artifactId>lombok</artifactId>
+						</exclude>
+					</excludes>
+				</configuration>
+			</plugin>
+
 			<!-- Define all the stuff for the compilation process -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
