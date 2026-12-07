@@ -3,7 +3,7 @@ Cập nhật: 2026-12-07
 
 Hiện trạng: phần GHI và ĐỌC message, guild context (R14, R17), icon guild (R18), realtime (R16), cache membership
 (R19), test còn thiếu và test kiến trúc (ArchUnit) đã có. Spec 015 đã đủ bộ (spec.md, plan.md, tasks.md).
-Còn lại: chạy end-to-end với hạ tầng thật.
+Chạy end-to-end với hạ tầng thật: XONG (2026-12-07, 36/36 bước). Còn lại chỉ là các mục để sau.
 
 
 ============================================================
@@ -30,7 +30,7 @@ A. ĐÃ XONG
 B. CÒN LẠI
 ============================================================
 
-9. Chạy end-to-end với hạ tầng thật (tasks.md T025)
+9. Chạy end-to-end với hạ tầng thật (tasks.md T025): XONG 2026-12-07, 36/36 bước qua gateway, file lên R2 thật
    - Cần Postgres, Kafka, Debezium (connector message-outbox), Scylla, Redis, Vault chạy từ main checkout.
    - Kịch bản: tạo guild, user thứ hai join, gửi message có file qua gateway, socket thứ hai nhận MESSAGE_CREATE;
      kick rồi thấy GUILD_DELETE và lần gửi sau bị 403.

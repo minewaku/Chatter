@@ -64,8 +64,10 @@ Written after the fact: done work is ticked, with the research entry it follows.
 
 ## Phase 9: Open
 
-- [ ] T025 End-to-end run with Postgres, Kafka, Debezium, Scylla, Redis and Vault started from the main checkout:
+- [X] T025 End-to-end run with Postgres, Kafka, Debezium, Scylla, Redis and Vault started from the main checkout:
   create a guild, join from a second user, send with an attachment through the gateway, see `MESSAGE_CREATE` on the
-  second socket, kick and see `GUILD_DELETE` and a 403 on the next send (spec SC-003, SC-004)
+  second socket, kick and see `GUILD_DELETE` and a 403 on the next send (spec SC-003, SC-004). Passed 2026-12-07
+  (36 checks): accounts from identity-access, file to the real R2 bucket, all calls and both sockets through the
+  gateway; the kicked socket received nothing more and the guild delete reached the owner as `GUILD_DELETE DELETED`
 - [ ] T026 Presence and typing on Redis (R16, later)
 - [ ] T027 Swap: rename `services/message-next` to `services/message` and retire the legacy service
