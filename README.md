@@ -90,7 +90,7 @@ flowchart LR
 | [`service-registry`](services/service-registry/README.md) | 5000 | Eureka server; every other service registers here | — |
 | [`api-gateway`](services/api-gateway/README.MD) | 5001 | Single entry point: routing, CORS, rate limiting | Redis (own instance, 6380) |
 | `identity-access` | 5002 | Accounts, email verification, authentication, sessions, account changes | PostgreSQL, Redis |
-| `profile` | 5003 | User profiles, avatars and banners; removes the profile of a closed account | PostgreSQL, R2 |
+| [`profile`](services/profile/README.md) | 5003 | User profiles, avatars and banners; removes the profile of a closed account | PostgreSQL, R2 |
 | [`message`](services/message/README.md) | 5004 | Guilds, channels, members, invites, messages, attachments, realtime socket, typing, presence | PostgreSQL, ScyllaDB, Redis, R2 |
 
 Routes through the gateway:
@@ -240,6 +240,7 @@ real infrastructure: accounts, guilds, attachments on R2, socket events, typing,
 
 ## Documentation
 
+- [Profile service](services/profile/README.md): run guide, image upload flow, account deletion
 - [Message service](services/message/README.md): run guide, realtime protocol, events and client duties
 - [Message HTTP contract](specs/015-message-next-rebuild/contracts-http.md)
 - [API gateway](services/api-gateway/README.MD): authentication model, client address behind a proxy
