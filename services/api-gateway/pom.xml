@@ -224,6 +224,16 @@
 			<scope>provided</scope>
 		</dependency>
 
+		<!--
+			compile time only: IpAddressMatcher.matches(String) has an overload taking an HttpServletRequest, and javac
+			needs the type to choose between them. The gateway is reactive and never calls the servlet one.
+		-->
+		<dependency>
+			<groupId>jakarta.servlet</groupId>
+			<artifactId>jakarta.servlet-api</artifactId>
+			<scope>provided</scope>
+		</dependency>
+
 
 
         <!--
@@ -261,6 +271,10 @@
 						<exclude>
 							<groupId>org.projectlombok</groupId>
 							<artifactId>lombok</artifactId>
+						</exclude>
+						<exclude>
+							<groupId>jakarta.servlet</groupId>
+							<artifactId>jakarta.servlet-api</artifactId>
 						</exclude>
 					</excludes>
 				</configuration>
