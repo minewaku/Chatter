@@ -5,11 +5,11 @@ A scalable, real-time messaging platform inspired by Discord, designed for insta
 
 ## Key Features & Architecture
 
-* **Domain-Driven Design (DDD) & Clean Architecture:** The backend is logically separated into distinct microservices (`identity-access`, `profile`, `messaging`) within a multi-module workspace. This enforces strict architectural boundaries and centralizes configurations.
+* **Domain-Driven Design (DDD) & Clean Architecture:** The backend is logically separated into distinct microservices (`identity-access`, `profile`, `message`) within a multi-module workspace. This enforces strict architectural boundaries and centralizes configurations.
 * **Real-Time Communication:** Instant messaging and live status updates are powered by **WebSockets**, ensuring low-latency interactions across the platform.
 * **Optimized Chat History:** Chat logs are managed using **ScyllaDB** with a custom time-based bucketing strategy and active bucket tracking. Combined with **Snowflake IDs**, this ensures highly efficient query performance for real-time messaging streams.
 * **Event-Driven & Eventual Consistency:** Reliable microservice communication is achieved by implementing the **Transactional Outbox pattern**. We utilize **Debezium CDC** (Change Data Capture) and **Apache Kafka** to guarantee message delivery without distributed locking.
-* **Smart Media Management:** Implemented a two-phase, direct client-to-cloud media upload workflow. By utilizing presigned URLs and an explicit "commit" logic with **Cloudinary**, the system optimizes server bandwidth and actively prevents the accumulation of orphaned files.
+* **Smart Media Management:** Implemented a two-phase, direct client-to-cloud media upload workflow. By utilizing presigned URLs and an explicit "commit" logic with **Cloudflare R2**, the system optimizes server bandwidth and actively prevents the accumulation of orphaned files.
 * **Centralized Security:** Automated database credential rotation and sensitive configuration management are handled securely via **HashiCorp Vault**.
 * **Advanced Authentication:** User access is secured with **JWT**, featuring robust refresh token rotation and versioning to prevent replay attacks and token theft.
 * **Fault-Tolerant Infrastructure:** The system gracefully handles failures and traffic spikes using **Resilience4j** and **Bucket4j**, providing robust circuit breaking, rate limiting, and automatic retries.
@@ -34,7 +34,7 @@ A scalable, real-time messaging platform inspired by Discord, designed for insta
 ### Infrastructure, Security & Observability
 * **Docker** (Containerization)
 * **HashiCorp Vault** (Secrets Management)
-* **Cloudinary** (Media Storage Provider)
+* **Cloudflare R2** (Media Storage, S3-compatible)
 * **Resilience4j & Bucket4j** (Reliability & Rate Limiting)
 * **Log4j** (Comprehensive Application Logging with automated daily rotation)
 * **Swagger/OpenAPI** (API Documentation)
@@ -45,7 +45,7 @@ A scalable, real-time messaging platform inspired by Discord, designed for insta
 ### Prerequisites
 * Java 17+
 * Docker & Docker Compose
-* Cloudinary Account
+* Cloudflare R2 bucket
 * Maven/Gradle
 
 ### Docker and setup
