@@ -3,7 +3,8 @@ Cập nhật: 2026-12-07 (cuối ngày)
 
 Hiện trạng: phần GHI và ĐỌC message, guild context (R14, R17), icon guild (R18), realtime (R16), cache membership
 (R19), test còn thiếu và test kiến trúc (ArchUnit) đã có. Spec 015 đã đủ bộ (spec.md, plan.md, tasks.md).
-Chạy end-to-end với hạ tầng thật: XONG (2026-12-07, 36/36 bước). Còn lại chỉ là các mục để sau.
+Chạy end-to-end với hạ tầng thật: XONG (2026-12-07, 36/36 bước); chạy lại có presence, typing và Origin: XONG
+(2026-12-07, 49/49 bước). Không còn việc nào.
 
 
 ============================================================
@@ -42,7 +43,14 @@ B. CÒN LẠI
 12. CORS: XONG (2026-12-07). Gateway bỏ header Origin trước khi chuyển tiếp (DropOriginFilter); các service không cho
     origin nào nên trước đó trả 403 cho request từ trình duyệt.
 
-Chưa làm: chạy lại end-to-end với presence/typing và một request có Origin thật qua gateway.
+13. Chạy lại end-to-end: XONG (2026-12-07, 49/49 bước qua gateway, file lên R2 thật).
+    - Origin: preflight từ http://localhost:5173 được chấp nhận, Origin lạ bị gateway trả 403; mọi request và cả hai
+      socket đều gửi Origin.
+    - Presence: GET presences thấy cả hai online; đóng socket -> PRESENCE_UPDATE offline, mở lại -> online; socket thứ
+      hai của cùng user (mở hoặc đóng) không phát gì.
+    - Typing: 204 và TYPING_START tới owner; lần hai trong 5 s vẫn 204 nhưng không phát.
+    - Sau khi kick: gửi message, typing, presences đều 403; socket bị kick không nhận gì thêm của guild.
+    - Tài khoản @example.test được kích hoạt bằng status='ACTIVE' trong Postgres (token xác thực chỉ lưu SHA-256).
 Spec 015 (spec.md, plan.md, tasks.md) không còn dùng nữa.
 
 
