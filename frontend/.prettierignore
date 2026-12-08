@@ -1,0 +1,6 @@
+dist
+api
+src/shared/api/schema
+docs/api-index.md
+playwright-report
+test-results
