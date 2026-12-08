@@ -9,6 +9,8 @@ import com.minewaku.chatter.message.presentation.guild.dto.InviteRequest;
 import com.minewaku.chatter.message.presentation.guild.dto.InviteResponse;
 import com.minewaku.chatter.message.presentation.shared.error.PathIds;
 import com.minewaku.chatter.message.presentation.shared.security.AccessPrincipal;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Invites are the owner's; anyone signed in may join with a code. */
+@Tag(name = "Invites")
 @RestController
 @RequiredArgsConstructor
 public class InviteController {
@@ -34,6 +37,7 @@ public class InviteController {
     private final RevokeInviteUseCase revoke;
     private final JoinByInviteUseCase join;
 
+    @Operation(summary = "Create an invite", description = "Owner only.")
     @PostMapping(GUILD_INVITES)
     @ResponseStatus(HttpStatus.CREATED)
     public InviteResponse create(
@@ -49,6 +53,7 @@ public class InviteController {
         return InviteResponse.from(result.invite());
     }
 
+    @Operation(summary = "List a guild's invites", description = "Owner only.")
     @GetMapping(GUILD_INVITES)
     public List<InviteResponse> list(@AuthenticationPrincipal Jwt jwt, @PathVariable String guildId) {
         var result = list.handle(new ListInvitesUseCase.Query(
@@ -56,6 +61,7 @@ public class InviteController {
         return result.invites().stream().map(InviteResponse::from).toList();
     }
 
+    @Operation(summary = "Revoke an invite", description = "Owner only.")
     @DeleteMapping("/api/v1/invites/{code}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void revoke(@AuthenticationPrincipal Jwt jwt, @PathVariable String code) {
@@ -63,6 +69,7 @@ public class InviteController {
     }
 
     /** 200 with the guild, whether the caller just joined or already was a member. */
+    @Operation(summary = "Join a guild with an invite code", description = "200 with the guild, whether the caller just joined or already was a member.")
     @PostMapping("/api/v1/invites/{code}/join")
     public GuildResponse join(@AuthenticationPrincipal Jwt jwt, @PathVariable String code) {
         var result = join.handle(new JoinByInviteUseCase.Command(AccessPrincipal.from(jwt).userId(), code));

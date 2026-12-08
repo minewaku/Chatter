@@ -10,6 +10,8 @@ import com.minewaku.chatter.message.presentation.guild.dto.IconUploadResponse;
 import com.minewaku.chatter.message.presentation.shared.error.PathIds;
 import com.minewaku.chatter.message.presentation.shared.security.AccessPrincipal;
 import com.minewaku.chatter.message.shared.exception.InvalidValueException;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
  * The guild icon (research R18), the owner's: ask for a ticket, upload straight to storage, commit. The icon is served
  * at {@code {public storage URL}/guilds/{guildId}/icon/{iconId}}, which the client builds.
  */
+@Tag(name = "Guild icon")
 @RestController
 @RequiredArgsConstructor
 public class GuildIconController {
@@ -35,6 +38,7 @@ public class GuildIconController {
     private final CommitGuildIconUseCase commit;
     private final RemoveGuildIconUseCase remove;
 
+    @Operation(summary = "Get an upload ticket for the guild icon", description = "Owner only. The icon is served at {public storage URL}/guilds/{guildId}/icon/{iconId}, which the client builds.")
     @PostMapping(ICON + "/upload")
     public IconUploadResponse upload(
             @AuthenticationPrincipal Jwt jwt, @PathVariable String guildId, @RequestBody IconUploadRequest body) {
@@ -52,6 +56,7 @@ public class GuildIconController {
     }
 
     /** 200 with the guild, also when this upload already is the icon. */
+    @Operation(summary = "Make an uploaded image the guild icon", description = "200 with the guild, also when this upload already is the icon.")
     @PostMapping(ICON + "/commit")
     public GuildResponse commit(
             @AuthenticationPrincipal Jwt jwt, @PathVariable String guildId, @RequestBody IconCommitRequest body) {
@@ -61,6 +66,7 @@ public class GuildIconController {
     }
 
     /** 204 also when there was no icon. */
+    @Operation(summary = "Remove the guild icon", description = "204 also when there was no icon.")
     @DeleteMapping(ICON)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void remove(@AuthenticationPrincipal Jwt jwt, @PathVariable String guildId) {

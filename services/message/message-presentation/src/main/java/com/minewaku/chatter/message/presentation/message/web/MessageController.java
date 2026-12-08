@@ -12,6 +12,8 @@ import com.minewaku.chatter.message.presentation.message.dto.SendMessageResponse
 import com.minewaku.chatter.message.presentation.shared.error.PathIds;
 import com.minewaku.chatter.message.presentation.shared.security.AccessPrincipal;
 import com.minewaku.chatter.message.shared.exception.InvalidValueException;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Reading history and sending, editing and deleting messages, always as the caller (the token's subject). */
+@Tag(name = "Messages")
 @RestController
 @RequiredArgsConstructor
 public class MessageController {
@@ -41,6 +44,7 @@ public class MessageController {
     private final ReadHistoryUseCase history;
 
     /** A page of history, newest first, anchored on at most one of {@code before}, {@code after} or {@code around}. */
+    @Operation(summary = "Read a page of channel history", description = "Newest first, anchored on at most one of `before`, `after` or `around`.")
     @GetMapping(MESSAGES)
     public List<MessageResponse> history(
             @AuthenticationPrincipal Jwt jwt,
@@ -60,6 +64,7 @@ public class MessageController {
     }
 
     /** 201 for a new message, 200 when the nonce shows it was already sent. */
+    @Operation(summary = "Send a message", description = "201 for a new message, 200 when the nonce shows it was already sent.")
     @PostMapping(MESSAGES)
     public ResponseEntity<SendMessageResponse> send(
             @AuthenticationPrincipal Jwt jwt, @PathVariable String channelId, @RequestBody SendMessageRequest request) {
@@ -74,6 +79,7 @@ public class MessageController {
                 .body(new SendMessageResponse(Long.toString(result.messageId()), result.repeated()));
     }
 
+    @Operation(summary = "Edit a message")
     @PatchMapping(MESSAGES + "/{messageId}")
     public EditMessageResponse edit(
             @AuthenticationPrincipal Jwt jwt,
@@ -90,6 +96,7 @@ public class MessageController {
     }
 
     /** 204 whether or not the message still existed. */
+    @Operation(summary = "Delete a message", description = "204 whether or not the message still existed.")
     @DeleteMapping(MESSAGES + "/{messageId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(

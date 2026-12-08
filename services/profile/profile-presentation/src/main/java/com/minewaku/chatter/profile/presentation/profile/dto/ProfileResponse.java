@@ -8,7 +8,7 @@ import java.time.Instant;
 /** Nulls are written, not omitted: a profile that was never saved reads as defaults (contracts/profile-api.md). */
 @JsonInclude(JsonInclude.Include.ALWAYS)
 public record ProfileResponse(
-        long userId,
+        String userId,
         String displayName,
         String bio,
         String avatarUrl,
@@ -19,7 +19,7 @@ public record ProfileResponse(
     /** {@code urls} turns each image's relative path into its public address; an empty slot stays null. */
     public static ProfileResponse from(GetProfileUseCase.Result result, ImageUrlResolver urls) {
         return new ProfileResponse(
-                result.userId(),
+                Long.toString(result.userId()),
                 result.displayName(),
                 result.bio(),
                 urlOf(result.avatar(), urls),

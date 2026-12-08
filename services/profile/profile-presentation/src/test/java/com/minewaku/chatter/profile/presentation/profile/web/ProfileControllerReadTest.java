@@ -64,7 +64,7 @@ class ProfileControllerReadTest {
 
         mvc.perform(get("/api/v1/profiles/@me").with(jwt().jwt(token -> token.subject("123"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.userId").value(123))
+                .andExpect(jsonPath("$.userId").value("123"))
                 .andExpect(jsonPath("$.displayName").value("Mine"))
                 .andExpect(jsonPath("$.bio").value("Hello"))
                 .andExpect(jsonPath("$.avatarUrl").value("https://img.test/profiles/123/avatar/abc"))
@@ -96,7 +96,7 @@ class ProfileControllerReadTest {
 
         mvc.perform(get("/api/v1/profiles/456").with(jwt().jwt(token -> token.subject("123"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.userId").value(456));
+                .andExpect(jsonPath("$.userId").value("456"));
 
         ArgumentCaptor<GetProfileUseCase.Query> query = ArgumentCaptor.forClass(GetProfileUseCase.Query.class);
         Mockito.verify(getProfile).handle(query.capture());

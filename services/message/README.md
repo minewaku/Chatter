@@ -43,7 +43,8 @@ adapter.
 ## HTTP
 
 The guild, channel, invite, member, message and attachment routes are listed in
-[contracts-http.md](../../specs/015-message-next-rebuild/contracts-http.md). Added since:
+[contracts-http.md](../../specs/015-message-next-rebuild/contracts-http.md). The running service describes every
+route at `/v3/api-docs` (OpenAPI) and `/swagger-ui.html`, both public. Added since:
 
 | Method and path | Who | Success | Notable errors |
 |---|---|---|---|

@@ -94,7 +94,8 @@ ArchUnit tests hold these boundaries and map every port to its one adapter.
 ## HTTP
 
 Base path `/api/v1/profiles`. Every route needs `Authorization: Bearer <access token>` from identity-access. A write
-always applies to the token's subject: no path or body field can name another user.
+always applies to the token's subject: no path or body field can name another user. Ids are strings. OpenAPI at
+`/v3/api-docs` and Swagger UI at `/swagger-ui.html` (both public).
 
 | Method and path | Body | Success | Notable errors |
 |---|---|---|---|
@@ -111,7 +112,7 @@ always applies to the token's subject: no path or body field can name another us
 
 ```json
 {
-  "userId": 123456789,
+  "userId": "123456789",
   "displayName": "Mine",
   "bio": "Hello",
   "avatarUrl": "https://<public-base-url>/profiles/123456789/avatar/0197aaab-0000-7000-8000-000000000001",

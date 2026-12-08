@@ -94,7 +94,8 @@ message:
       # the public key is read once at start-up from Vault (secret/common/jwt/rs256: public-key)
       issuer: identity-access
     # the realtime socket: its handshake carries no token, the client identifies over the socket (research R16)
-    public-endpoints: ["/api/v1/ws"]
+    # and the API documentation, read by the frontend type generator
+    public-endpoints: ["/api/v1/ws", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"]
     cors:
       allowed-origins: []
   ids:

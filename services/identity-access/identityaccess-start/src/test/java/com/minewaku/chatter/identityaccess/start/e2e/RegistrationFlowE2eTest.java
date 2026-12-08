@@ -18,7 +18,7 @@ class RegistrationFlowE2eTest extends E2eSupport {
 
         ApiResponse registered = api().post("/auth/register", registration(email, username));
         assertThat(registered.status()).isEqualTo(201);
-        assertThat(registered.json().get("userId").asLong()).isPositive();
+        assertThat(Long.parseLong(registered.json().get("userId").asString())).isPositive();
         assertThat(registered.body()).doesNotContain(PASSWORD);
 
         ApiResponse pending = api().post("/auth/register", registration(email, username));

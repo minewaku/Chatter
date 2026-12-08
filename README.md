@@ -249,4 +249,5 @@ real infrastructure: accounts, guilds, attachments on R2, socket events, typing,
 - [Service registry](services/service-registry/README.md)
 - [Kafka runbooks](infrastructure/components/kafka/docs/runbooks/): bootstrap, topics, CDC relay, reset
 - [`specs/`](specs/): the specification, plan and tasks of each feature
-- identity-access API: Swagger UI at <http://localhost:5002/swagger-ui.html> while the service runs
+- API documentation while the services run: Swagger UI at `/swagger-ui.html` and OpenAPI at `/v3/api-docs` on
+  identity-access (5002), profile (5003) and message (5004)

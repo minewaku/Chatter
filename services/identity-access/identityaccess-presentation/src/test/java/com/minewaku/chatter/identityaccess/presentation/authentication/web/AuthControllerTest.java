@@ -55,7 +55,7 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(REGISTER_BODY))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.userId").value(7))
+                .andExpect(jsonPath("$.userId").value("7"))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("S3cure"))));
     }
 
@@ -73,7 +73,7 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(REGISTER_BODY))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.userId").value(8))
+                .andExpect(jsonPath("$.userId").value("8"))
                 .andExpect(jsonPath("$.verificationMailSent").value(false));
     }
 

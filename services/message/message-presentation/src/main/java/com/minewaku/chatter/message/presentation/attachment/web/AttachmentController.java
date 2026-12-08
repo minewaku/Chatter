@@ -7,6 +7,8 @@ import com.minewaku.chatter.message.presentation.attachment.dto.UploadRequest;
 import com.minewaku.chatter.message.presentation.attachment.dto.UploadResponse;
 import com.minewaku.chatter.message.presentation.shared.error.PathIds;
 import com.minewaku.chatter.message.presentation.shared.security.AccessPrincipal;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Steps 1 and 3 of an attachment upload (spec 015 research R4). The file itself never passes through here: the client
  * uploads it straight to the storage between the two calls, and later names the attachment id in a message.
  */
+@Tag(name = "Attachments")
 @RestController
 @RequiredArgsConstructor
 public class AttachmentController {
@@ -27,6 +30,7 @@ public class AttachmentController {
     private final RequestAttachmentUploadsUseCase requestUploads;
     private final CompleteAttachmentUploadUseCase completeUpload;
 
+    @Operation(summary = "Get an upload ticket for a message attachment", description = "Step 1 of 3: then PUT the file straight to the ticket's URL, then call complete; name the attachment id in a message.")
     @PostMapping("/api/v1/channels/{channelId}/attachments")
     public UploadResponse upload(
             @AuthenticationPrincipal Jwt jwt,
@@ -40,6 +44,7 @@ public class AttachmentController {
                 AccessPrincipal.from(jwt).userId(), PathIds.positive(channelId, "channelId"), files)));
     }
 
+    @Operation(summary = "Mark an attachment upload as complete")
     @PostMapping("/api/v1/attachments/{attachmentId}/complete")
     public CompleteResponse complete(@AuthenticationPrincipal Jwt jwt, @PathVariable String attachmentId) {
         return CompleteResponse.from(completeUpload.handle(

@@ -12,6 +12,8 @@ import com.minewaku.chatter.message.presentation.guild.dto.MemberResponse;
 import com.minewaku.chatter.message.presentation.shared.error.PathIds;
 import com.minewaku.chatter.message.presentation.shared.security.AccessPrincipal;
 import com.minewaku.chatter.message.shared.exception.InvalidValueException;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -27,6 +29,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Members and bans of a guild. Leaving is anyone's but the owner's; kicking and banning are the owner's. */
+@Tag(name = "Members")
 @RestController
 @RequiredArgsConstructor
 public class MemberController {
@@ -42,6 +45,7 @@ public class MemberController {
     private final ListBansUseCase listBans;
 
     /** Ordered by user id; page on with {@code after} = the last user id of the previous page. */
+    @Operation(summary = "List a guild's members", description = "Ordered by user id; page on with `after` = the last user id of the previous page.")
     @GetMapping(MEMBERS)
     public List<MemberResponse> list(
             @AuthenticationPrincipal Jwt jwt,
@@ -56,6 +60,7 @@ public class MemberController {
         return result.members().stream().map(MemberResponse::from).toList();
     }
 
+    @Operation(summary = "Leave a guild", description = "Anyone but the owner.")
     @DeleteMapping(MEMBERS + "/@me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void leave(@AuthenticationPrincipal Jwt jwt, @PathVariable String guildId) {
@@ -64,6 +69,7 @@ public class MemberController {
     }
 
     /** 204 also when the user was not a member. */
+    @Operation(summary = "Kick a member", description = "Owner only; 204 also when the user was not a member.")
     @DeleteMapping(MEMBERS + "/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void kick(@AuthenticationPrincipal Jwt jwt, @PathVariable String guildId, @PathVariable String userId) {
@@ -73,6 +79,7 @@ public class MemberController {
                 PathIds.positive(userId, "userId")));
     }
 
+    @Operation(summary = "List a guild's bans", description = "Owner only.")
     @GetMapping(BANS)
     public List<BanResponse> bans(@AuthenticationPrincipal Jwt jwt, @PathVariable String guildId) {
         var result = listBans.handle(new ListBansUseCase.Query(
@@ -81,6 +88,7 @@ public class MemberController {
     }
 
     /** Bans a member or anyone else; the membership, if any, goes in the same step. */
+    @Operation(summary = "Ban a user", description = "Owner only; bans a member or anyone else, the membership goes in the same step.")
     @PutMapping(BANS + "/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void ban(
@@ -96,6 +104,7 @@ public class MemberController {
     }
 
     /** 204 also when the user was not banned. */
+    @Operation(summary = "Lift a ban", description = "Owner only; 204 also when the user was not banned.")
     @DeleteMapping(BANS + "/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void unban(@AuthenticationPrincipal Jwt jwt, @PathVariable String guildId, @PathVariable String userId) {

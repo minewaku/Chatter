@@ -70,7 +70,8 @@ profile:
       # the public key is read once at start-up from Vault (secret/common/jwt/rs256: public-key); there is no local
       # setting for it. keys.backend and keys.path can move the lookup, they default to those values
       issuer: identity-access
-    public-endpoints: []
+    # API documentation, read by the frontend type generator
+    public-endpoints: ["/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"]
     cors:
       allowed-origins: []
   messaging:

@@ -59,7 +59,7 @@ public class AuthController {
                 request.email(), request.username(), request.birthday(), request.password()));
         return switch (result) {
             case RegisterUserUseCase.Registered registered -> ResponseEntity.status(HttpStatus.CREATED)
-                    .body(new RegisterResponse(registered.userId(), registered.verificationMailSent()));
+                    .body(new RegisterResponse(Long.toString(registered.userId()), registered.verificationMailSent()));
             case RegisterUserUseCase.AccountAlreadyExists exists -> ApiErrors.response(
                     ErrorCode.ACCOUNT_ALREADY_EXISTS);
             case RegisterUserUseCase.VerificationPending pending -> ApiErrors.response(ErrorCode.VERIFICATION_PENDING);

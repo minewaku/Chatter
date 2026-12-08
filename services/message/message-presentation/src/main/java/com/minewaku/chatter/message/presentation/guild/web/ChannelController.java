@@ -7,6 +7,8 @@ import com.minewaku.chatter.message.presentation.guild.dto.ChannelRequest;
 import com.minewaku.chatter.message.presentation.guild.dto.ChannelResponse;
 import com.minewaku.chatter.message.presentation.shared.error.PathIds;
 import com.minewaku.chatter.message.presentation.shared.security.AccessPrincipal;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Channels of a guild; every change is the owner's. Messages of a channel are in {@code MessageController}. */
+@Tag(name = "Channels")
 @RestController
 @RequiredArgsConstructor
 public class ChannelController {
@@ -30,6 +33,7 @@ public class ChannelController {
     private final UpdateChannelUseCase update;
     private final DeleteChannelUseCase delete;
 
+    @Operation(summary = "Create a channel", description = "Owner only.")
     @PostMapping("/api/v1/guilds/{guildId}/channels")
     @ResponseStatus(HttpStatus.CREATED)
     public ChannelResponse create(
@@ -42,6 +46,7 @@ public class ChannelController {
         return ChannelResponse.from(result.channel());
     }
 
+    @Operation(summary = "Update a channel", description = "Owner only.")
     @PatchMapping(CHANNEL)
     public ChannelResponse update(
             @AuthenticationPrincipal Jwt jwt, @PathVariable String channelId, @RequestBody ChannelRequest request) {
@@ -53,6 +58,7 @@ public class ChannelController {
         return ChannelResponse.from(result.channel());
     }
 
+    @Operation(summary = "Delete a channel", description = "Owner only.")
     @DeleteMapping(CHANNEL)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable String channelId) {
