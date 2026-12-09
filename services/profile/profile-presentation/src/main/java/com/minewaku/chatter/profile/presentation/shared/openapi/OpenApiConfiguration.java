@@ -46,7 +46,7 @@ public class OpenApiConfiguration {
     OpenApiCustomizer errorSchema() {
         return openApi -> {
             ModelConverters.getInstance()
-                    .read(ApiError.class)
+                    .readAll(ApiError.class)
                     .forEach((name, schema) -> openApi.getComponents().addSchemas(name, schema));
             if (openApi.getPaths() == null) {
                 return;
