@@ -1,0 +1,61 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { useLocation, useNavigate } from "react-router";
+import { paths } from "@/app/paths";
+import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
+import { Button } from "@/shared/ui/button";
+import { authenticate } from "../api";
+import { signInSchema, type SignInValues } from "../schemas";
+import { FormAlert, FormField } from "@/shared/ui/form-field";
+
+const messages: Record<string, string> = {
+  authentication_failed: "Wrong email or password, or the email is not verified yet.",
+  too_many_attempts: "Too many attempts. Wait a moment and try again.",
+  service_unavailable: "Sign-in is unavailable right now. Try again shortly.",
+};
+
+export function SignInForm() {
+  const navigate = useNavigate();
+  const from = (useLocation().state as { from?: string } | null)?.from;
+  const form = useForm<SignInValues>({
+    resolver: zodResolver(signInSchema),
+    defaultValues: { email: "", password: "" },
+  });
+  const { errors } = form.formState;
+
+  const signIn = useMutation({
+    mutationFn: authenticate,
+    onSuccess: () => navigate(from ?? paths.home, { replace: true }),
+    onError: (error) => {
+      if (error instanceof ApiRequestError) applyFieldErrors(error, ["email", "password"], form.setError);
+    },
+  });
+
+  const formError = signIn.error instanceof ApiRequestError ? messages[signIn.error.code] : undefined;
+
+  return (
+    <form className="grid gap-4" noValidate onSubmit={form.handleSubmit((values) => signIn.mutate(values))}>
+      <FormAlert message={signIn.isError ? (formError ?? "Something went wrong. Try again.") : undefined} />
+      <FormField
+        id="login-email"
+        label="Email"
+        type="email"
+        autoComplete="email"
+        error={errors.email?.message}
+        {...form.register("email")}
+      />
+      <FormField
+        id="login-password"
+        label="Password"
+        type="password"
+        autoComplete="current-password"
+        error={errors.password?.message}
+        {...form.register("password")}
+      />
+      <Button type="submit" className="w-full" disabled={signIn.isPending}>
+        {signIn.isPending ? "Signing in…" : "Sign in"}
+      </Button>
+    </form>
+  );
+}

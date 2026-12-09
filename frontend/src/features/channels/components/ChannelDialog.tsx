@@ -1,0 +1,170 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Trash2 } from "lucide-react";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { useNavigate } from "react-router";
+import { z } from "zod";
+import { paths } from "@/app/paths";
+import { type Channel, guildErrorMessage } from "@/features/guilds";
+import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
+import { Button } from "@/shared/ui/button";
+import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { FormAlert, FormField } from "@/shared/ui/form-field";
+import { Label } from "@/shared/ui/label";
+import { Textarea } from "@/shared/ui/textarea";
+import { useCreateChannel, useDeleteChannel, useUpdateChannel } from "../api";
+
+const schema = z.object({
+  name: z.string().trim().min(1, "Give the channel a name.").max(100, "At most 100 characters."),
+  topic: z.string().trim().max(1024, "At most 1024 characters."),
+});
+type Values = z.infer<typeof schema>;
+
+function ChannelForm({
+  defaults,
+  submitLabel,
+  pending,
+  error,
+  onSubmit,
+  extra,
+}: {
+  defaults: Values;
+  submitLabel: string;
+  pending: boolean;
+  error: unknown;
+  onSubmit: (values: Values, setFieldErrors: (error: ApiRequestError) => void) => void;
+  extra?: React.ReactNode;
+}) {
+  const form = useForm({ resolver: zodResolver(schema), defaultValues: defaults });
+  const { errors } = form.formState;
+  const setFieldErrors = (e: ApiRequestError) => applyFieldErrors(e, ["name", "topic"], form.setError);
+  return (
+    <form className="grid gap-4" noValidate onSubmit={form.handleSubmit((values) => onSubmit(values, setFieldErrors))}>
+      <FormAlert message={error ? guildErrorMessage(error) : undefined} />
+      <FormField
+        id="channel-name"
+        label="Channel name"
+        autoComplete="off"
+        autoFocus
+        error={errors.name?.message}
+        {...form.register("name")}
+      />
+      <div className="grid gap-2">
+        <Label htmlFor="channel-topic">Topic</Label>
+        <Textarea id="channel-topic" rows={2} placeholder="What is this channel about?" {...form.register("topic")} />
+        {errors.topic && <p className="text-destructive text-sm">{errors.topic.message}</p>}
+      </div>
+      <DialogFooter className="sm:justify-between">
+        <div>{extra}</div>
+        <Button type="submit" disabled={pending}>
+          {submitLabel}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+type DialogProps = { open: boolean; onOpenChange: (open: boolean) => void };
+
+export function CreateChannelDialog({ guildId, open, onOpenChange }: DialogProps & { guildId: string }) {
+  const navigate = useNavigate();
+  const create = useCreateChannel(guildId);
+  return (
+    <Dialog open={open} onOpenChange={(next) => (create.reset(), onOpenChange(next))}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Create a channel</DialogTitle>
+          <DialogDescription>Every member of the guild can read and write in it.</DialogDescription>
+        </DialogHeader>
+        {open && (
+          <ChannelForm
+            defaults={{ name: "", topic: "" }}
+            submitLabel={create.isPending ? "Creating…" : "Create channel"}
+            pending={create.isPending}
+            error={
+              create.isError && !(create.error instanceof ApiRequestError && create.error.fieldErrors.length)
+                ? create.error
+                : undefined
+            }
+            onSubmit={(values, setFieldErrors) =>
+              create.mutate(
+                { name: values.name, topic: values.topic || undefined },
+                {
+                  onSuccess: (channel) => {
+                    onOpenChange(false);
+                    if (channel.id) navigate(paths.channel(guildId, channel.id));
+                  },
+                  onError: (e) => e instanceof ApiRequestError && setFieldErrors(e),
+                },
+              )
+            }
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function EditChannelDialog({ channel, open, onOpenChange }: DialogProps & { channel: Channel }) {
+  const guildId = channel.guildId ?? "";
+  const channelId = channel.id ?? "";
+  const navigate = useNavigate();
+  const update = useUpdateChannel(guildId, channelId);
+  const remove = useDeleteChannel(guildId, channelId);
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <>
+      <Dialog open={open} onOpenChange={(next) => (update.reset(), onOpenChange(next))}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit channel</DialogTitle>
+            <DialogDescription>#{channel.name}</DialogDescription>
+          </DialogHeader>
+          {open && (
+            <ChannelForm
+              defaults={{ name: channel.name ?? "", topic: channel.topic ?? "" }}
+              submitLabel={update.isPending ? "Saving…" : "Save changes"}
+              pending={update.isPending}
+              error={
+                update.isError && !(update.error instanceof ApiRequestError && update.error.fieldErrors.length)
+                  ? update.error
+                  : undefined
+              }
+              onSubmit={(values, setFieldErrors) =>
+                // An empty topic clears it.
+                update.mutate(values, {
+                  onSuccess: () => onOpenChange(false),
+                  onError: (e) => e instanceof ApiRequestError && setFieldErrors(e),
+                })
+              }
+              extra={
+                <Button type="button" variant="ghost" className="text-destructive" onClick={() => setConfirming(true)}>
+                  <Trash2 /> Delete channel
+                </Button>
+              }
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={`Delete #${channel.name}?`}
+        description="Every message in it is deleted for everyone. This cannot be undone."
+        confirmLabel="Delete channel"
+        pending={remove.isPending}
+        error={remove.isError ? guildErrorMessage(remove.error) : undefined}
+        onConfirm={() =>
+          remove.mutate(undefined, {
+            onSuccess: () => {
+              setConfirming(false);
+              onOpenChange(false);
+              navigate(paths.guild(guildId), { replace: true });
+            },
+          })
+        }
+      />
+    </>
+  );
+}

@@ -1,21 +1,24 @@
 import { expect, test } from "@playwright/test";
+import { signedInUser } from "./support/auth";
 
-// Smoke test of the static shell. Screenshots land in e2e/screenshots/ (git-ignored) for review at phase ends.
+// Smoke test of the app shell for a signed-in user. Screenshots land in e2e/screenshots/ (git-ignored) for review at
+// phase ends.
 const shot = (name: string) => ({ path: `e2e/screenshots/${name}.png` });
 
 test("root opens the home page inside the app shell", async ({ page }) => {
+  await signedInUser(page);
   await page.goto("/");
   await expect(page).toHaveURL(/\/channels\/@me$/);
-  await expect(page.getByRole("navigation", { name: "Guilds" })).toBeVisible();
   await expect(page.getByText("Pick a guild to start chatting")).toBeVisible();
   await page.screenshot(shot("home"));
 });
 
-test("a channel route shows channels, messages and members columns", async ({ page }) => {
+test("a guild the user is not in shows a way back home", async ({ page }) => {
+  await signedInUser(page);
   await page.goto("/channels/1/2");
-  await expect(page.getByPlaceholder("Message")).toBeVisible();
-  await expect(page.getByText("Members")).toBeVisible();
-  await page.screenshot(shot("channel"));
+  await expect(page.getByText("This guild is not available")).toBeVisible();
+  await page.getByRole("link", { name: "Back home" }).click();
+  await expect(page).toHaveURL(/\/channels\/@me$/);
 });
 
 test("sign-in and register link to each other", async ({ page }) => {

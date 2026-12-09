@@ -45,9 +45,8 @@ map it onto form fields. identity-access lists the possible codes per endpoint i
 7. On a `401` from any 🔒 call: refresh once, retry once; if refresh fails, sign out locally.
 8. `POST /api/v1/auth/logout` → 204 always, clears the cookie. Sessions: `GET /api/v1/sessions`, revoke one or others.
 
-Open point for Phase 2: the verification and email-change links point at the gateway and answer JSON; a frontend
-route (`/verify-email?token=`) that calls the API would be nicer, which needs the link base URL changed in
-identity-access.
+The verification and email-change links point at the gateway and answer JSON (decided 2026-12-09, kept as is). The
+frontend's `/verify-email` route shows "check your inbox" with a resend form, and confirms a `?token=` if one is given.
 
 ## Uploads (profile images, guild icon, message attachments)
 

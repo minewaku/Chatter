@@ -1,6 +1,8 @@
 import { createBrowserRouter, Navigate } from "react-router";
-import { ChannelPage } from "@/pages/ChannelPage";
+import { GuestOnly, RequireAuth } from "@/features/auth";
+import { GuildPage } from "@/pages/GuildPage";
 import { HomePage } from "@/pages/HomePage";
+import { InvitePage } from "@/pages/InvitePage";
 import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { RegisterPage } from "@/pages/RegisterPage";
@@ -14,18 +16,28 @@ export const router = createBrowserRouter([
   {
     element: <AuthLayout />,
     children: [
-      { path: paths.login, element: <LoginPage /> },
-      { path: paths.register, element: <RegisterPage /> },
+      {
+        element: <GuestOnly />,
+        children: [
+          { path: paths.login, element: <LoginPage /> },
+          { path: paths.register, element: <RegisterPage /> },
+        ],
+      },
       { path: paths.verifyEmail, element: <VerifyEmailPage /> },
     ],
   },
   {
-    // Phase 2 puts the signed-in guard here
-    element: <AppShell />,
+    element: <RequireAuth />,
     children: [
-      { path: paths.home, element: <HomePage /> },
-      { path: "/channels/:guildId", element: <ChannelPage /> },
-      { path: "/channels/:guildId/:channelId", element: <ChannelPage /> },
+      { element: <AuthLayout />, children: [{ path: "/invite/:code", element: <InvitePage /> }] },
+      {
+        element: <AppShell />,
+        children: [
+          { path: paths.home, element: <HomePage /> },
+          { path: "/channels/:guildId", element: <GuildPage /> },
+          { path: "/channels/:guildId/:channelId", element: <GuildPage /> },
+        ],
+      },
     ],
   },
   { path: "*", element: <NotFoundPage /> },

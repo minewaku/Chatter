@@ -10,7 +10,7 @@ export function HomePage() {
       </Sidebar>
       <MainColumn header={<span className="font-semibold">Welcome</span>}>
         <EmptyState icon={<MessagesSquare className="size-10" aria-hidden />} title="Pick a guild to start chatting">
-          Create a guild with the + button, or join one with an invite code.
+          Create a guild or join one with an invite: use the + button in the rail.
         </EmptyState>
       </MainColumn>
     </>

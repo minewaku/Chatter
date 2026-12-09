@@ -6,4 +6,5 @@ export const paths = {
   home: "/channels/@me",
   guild: (guildId: string) => `/channels/${guildId}`,
   channel: (guildId: string, channelId: string) => `/channels/${guildId}/${channelId}`,
+  invite: (code: string) => `/invite/${encodeURIComponent(code)}`,
 } as const;

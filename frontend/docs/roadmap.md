@@ -10,27 +10,38 @@ constraints, owner reviews screenshots at the end of each phase. Each phase is a
 - [x] `scripts/api-sync.mjs`: fetch docs → `api/*.json`, `openapi-typescript` → `src/shared/api/schema/*.ts`,
       `docs/api-index.md`
 - [x] `docs/api.md`: auth flow, error model, uploads, WebSocket protocol and events
-- [ ] Run api-sync against the running stack and commit `api/*.json` (needs Phase 1's package.json)
+- [x] Run api-sync against the running stack and commit `api/*.json` (needed `readAll(ApiError)` in all three
+      services' OpenAPI config: `FieldError` was referenced but not defined)
 
 ## Phase 1 — Scaffold
 
 - [x] Vite + React + TS (5.9: openapi-typescript needs ^5), Tailwind 4, shadcn/ui, ESLint, Prettier, Playwright
 - [x] Theme tokens (`src/index.css`), app shell (rail · sidebar · main · members), placeholder routes
 - [x] Vite proxy `/api` (incl. WebSocket) → gateway; `api:sync` script and `openapi-typescript` dev dependency
-- [ ] Playwright smoke test green (needs `sudo npx playwright install-deps chromium` once on WSL)
+- [x] Playwright smoke test green
 - [ ] Owner reviews the screenshots in `e2e/screenshots/`
 
 ## Phase 2 — Auth end to end
 
-- [ ] Register, email verification, sign in, sign out
-- [ ] Decide: email links open a frontend route instead of the gateway JSON (identity-access link base URL)
-- [ ] In-memory access token, single-flight refresh on 401, route guards
-- [ ] Playwright: register → verify → sign in → reload keeps session
+- [x] Register, email verification, sign in, sign out
+- [x] Decided (2026-12-09): email links keep pointing at the gateway (JSON answer); `/verify-email` shows "check your
+      inbox" + resend, and also confirms a `?token=` if the link is ever switched to it
+- [x] In-memory access token, single-flight refresh on 401, route guards
+- [x] Playwright: register → verify → sign in → reload keeps session (`e2e/auth.spec.ts`; needs identity-access
+      mailing to Mailpit, see `e2e/support/auth.ts`)
 
 ## Phase 3 — Guilds and channels
 
-- [ ] Guild list, create, icon, invites (create/accept), members, kick, ban, ownership transfer
-- [ ] Channel list and CRUD
+- [x] Guild list in the rail, create or join (dialog, or `/invite/:code` links), guild menu (invite, settings, leave)
+- [x] Settings: name, description, icon upload/remove, bans (lift), ownership transfer, delete
+- [x] Decided (2026-12-09): `GuildResponse` keeps only `iconId` (like Discord); the client builds
+      `{VITE_STORAGE_PUBLIC_URL}/guilds/{guildId}/icon/{iconId}` and shows initials without it
+- [x] Members column (names from profile), owner can kick, ban (with reason), transfer ownership
+- [x] Channel list, create, edit (name, topic), delete; `/channels/:guildId` opens the first channel
+- [x] Playwright `e2e/guilds.spec.ts` green against the running stack (owner flow; invite → join → ban → rejoin refused)
+- [x] Fixed: rail items lost their styles (`TooltipTrigger asChild` stringified NavLink's function className); rail
+      items are now `shared/ui/rail-item.tsx` with an explicit `active`
+- [ ] Owner reviews `guild*.png` screenshots
 
 ## Phase 4 — Messages and realtime
 
