@@ -173,7 +173,7 @@ Chatter/
 │   ├── identity-access/
 │   ├── profile/
 │   └── message/
-└── specs/                   # feature specifications, plans and task lists, numbered by feature
+└── specs/                   # briefs for work in progress; archive/ holds the frozen specs 001-015
 ```
 
 ## Getting started
@@ -244,10 +244,10 @@ real infrastructure: accounts, guilds, attachments on R2, socket events, typing,
 - [identity-access](services/identity-access/README.md): accounts, tokens and sessions, verification, throttling
 - [Profile service](services/profile/README.md): run guide, image upload flow, account deletion
 - [Message service](services/message/README.md): run guide, realtime protocol, events and client duties
-- [Message HTTP contract](specs/015-message-next-rebuild/contracts-http.md)
+- [Message HTTP contract](specs/archive/015-message-next-rebuild/contracts-http.md) (as designed; the live contract is the OpenAPI below)
 - [API gateway](services/api-gateway/README.MD): routes, CORS, rate limiting, client address behind a proxy
 - [Service registry](services/service-registry/README.md)
 - [Kafka runbooks](infrastructure/components/kafka/docs/runbooks/): bootstrap, topics, CDC relay, reset
-- [`specs/`](specs/): the specification, plan and tasks of each feature
+- [`specs/`](specs/README.md): how changes are planned; [`specs/archive/`](specs/archive/) holds the frozen specs 001-015
 - API documentation while the services run: Swagger UI at `/swagger-ui.html` and OpenAPI at `/v3/api-docs` on
   identity-access (5002), profile (5003) and message (5004)

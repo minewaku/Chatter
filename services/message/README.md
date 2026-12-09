@@ -2,7 +2,7 @@
 
 Guilds, channels, members and invites; messages with attachments; guild icons; realtime delivery over one WebSocket
 per client, with typing and presence. It replaced the earlier Cloudinary-based message service. The design notes it was
-built from are in spec [015](../../specs/015-message-next-rebuild/) (research.md); they predate typing and presence.
+built from are in spec [015](../../specs/archive/015-message-next-rebuild/) (research.md); they predate typing and presence.
 
 ## Run
 
@@ -43,7 +43,7 @@ adapter.
 ## HTTP
 
 The guild, channel, invite, member, message and attachment routes are listed in
-[contracts-http.md](../../specs/015-message-next-rebuild/contracts-http.md). The running service describes every
+[contracts-http.md](../../specs/archive/015-message-next-rebuild/contracts-http.md). The running service describes every
 route at `/v3/api-docs` (OpenAPI) and `/swagger-ui.html`, both public. Added since:
 
 | Method and path | Who | Success | Notable errors |
