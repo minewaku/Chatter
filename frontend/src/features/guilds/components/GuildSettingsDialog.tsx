@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
 import { z } from "zod";
-import { paths } from "@/app/paths";
+import { UserAvatar, UserName, useDisplayName } from "@/features/profile";
+import { paths } from "@/shared/paths";
 import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
 import { useSession } from "@/shared/api/session";
 import { Button } from "@/shared/ui/button";
@@ -27,8 +28,6 @@ import {
 } from "../api";
 import { guildErrorMessage } from "../lib";
 import { GuildIcon } from "./GuildIcon";
-import { useDisplayName } from "../useDisplayName";
-import { MemberAvatar, MemberName } from "./MemberName";
 
 const ICON_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const ICON_MAX_BYTES = 5 * 1024 * 1024;
@@ -160,10 +159,10 @@ function BansTab({ guildId }: { guildId: string }) {
     <ul className="grid max-h-80 gap-1 overflow-y-auto">
       {bans.data.map((ban) => (
         <li key={ban.userId} className="flex items-center gap-3 rounded-md px-2 py-1.5 text-sm">
-          <MemberAvatar userId={ban.userId} />
+          <UserAvatar userId={ban.userId} />
           <div className="min-w-0 flex-1">
             <div className="truncate font-medium">
-              <MemberName userId={ban.userId} />
+              <UserName userId={ban.userId} />
             </div>
             <div className="text-muted-foreground truncate text-xs">{ban.reason || "No reason given"}</div>
           </div>
@@ -234,7 +233,7 @@ function OwnershipTab({ guild, onClose }: { guild: Guild; onClose: () => void })
         title="Transfer ownership?"
         description={
           <>
-            <MemberName userId={target} /> becomes the owner of {guild.name}. You cannot undo this yourself.
+            <UserName userId={target} /> becomes the owner of {guild.name}. You cannot undo this yourself.
           </>
         }
         confirmLabel="Transfer ownership"

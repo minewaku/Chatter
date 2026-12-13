@@ -1,8 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { LogOut, Settings } from "lucide-react";
 import { signOut } from "@/features/auth";
-import { useMyProfile } from "@/features/profile";
-import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
+import { ProfileAvatar, useMyProfile } from "@/features/profile";
 import { Button } from "@/shared/ui/button";
 
 /** The signed-in user at the bottom of the sidebar. */
@@ -19,10 +18,7 @@ export function UserPanel() {
   return (
     <div className="flex items-center gap-2">
       <div className="relative">
-        <Avatar className="size-8">
-          {profile?.avatarUrl && <AvatarImage src={profile.avatarUrl} alt="" />}
-          <AvatarFallback>{name.slice(0, 1).toUpperCase()}</AvatarFallback>
-        </Avatar>
+        <ProfileAvatar name={name} avatarUrl={profile?.avatarUrl} />
         <span className="bg-online ring-surface-sidebar absolute -right-0.5 -bottom-0.5 size-3 rounded-full ring-2" />
       </div>
       <div className="min-w-0 flex-1 text-sm">

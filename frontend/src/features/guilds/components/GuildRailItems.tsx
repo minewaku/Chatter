@@ -1,5 +1,5 @@
 import { useLocation } from "react-router";
-import { paths } from "@/app/paths";
+import { paths } from "@/shared/paths";
 import { RailItem } from "@/shared/ui/rail-item";
 import { useGuilds } from "../api";
 import { GuildIcon } from "./GuildIcon";

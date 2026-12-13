@@ -1,7 +1,7 @@
 import { MessagesSquare, Plus } from "lucide-react";
 import { useState } from "react";
 import { useLocation } from "react-router";
-import { paths } from "@/app/paths";
+import { paths } from "@/shared/paths";
 import { AddGuildDialog, GuildRailItems } from "@/features/guilds";
 import { RailItem } from "@/shared/ui/rail-item";
 import { Separator } from "@/shared/ui/separator";

@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useSearchParams } from "react-router";
-import { paths } from "@/app/paths";
+import { paths } from "@/shared/paths";
 import { ApiRequestError } from "@/shared/api/errors";
 import { Button } from "@/shared/ui/button";
 import { CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/shared/ui/card";

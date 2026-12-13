@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
-import { paths } from "@/app/paths";
+import { paths } from "@/shared/paths";
 import { refreshSession } from "@/shared/api/refresh";
 import { useSession } from "@/shared/api/session";
 

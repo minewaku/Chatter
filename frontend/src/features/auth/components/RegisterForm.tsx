@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
-import { paths } from "@/app/paths";
+import { paths } from "@/shared/paths";
 import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
 import { Button } from "@/shared/ui/button";
 import { register } from "../api";

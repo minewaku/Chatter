@@ -1,6 +1,6 @@
 import { Crown, MoreHorizontal } from "lucide-react";
 import { useState } from "react";
-import { useSession } from "@/shared/api/session";
+import { UserAvatar, useDisplayName } from "@/features/profile";
 import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import {
@@ -14,8 +14,7 @@ import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
 import { type Guild, type Member, useBanMember, useKickMember, useMembers, useTransferOwnership } from "../api";
 import { guildErrorMessage } from "../lib";
-import { useDisplayName } from "../useDisplayName";
-import { MemberAvatar } from "./MemberName";
+import { useIsGuildOwner } from "../useIsGuildOwner";
 
 type Action = { kind: "kick" | "ban" | "transfer"; userId: string; name: string };
 
@@ -33,7 +32,7 @@ function MemberRow({
   const act = (kind: Action["kind"]) => () => onAction({ kind, userId, name });
   return (
     <li className="group hover:bg-accent/60 flex items-center gap-2 rounded-md px-2 py-1.5" data-testid="member-row">
-      <MemberAvatar userId={userId} />
+      <UserAvatar userId={userId} />
       <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
       {member.owner && <Crown className="text-owner size-4" aria-label="Owner" />}
       {canManage && !member.owner && (
@@ -67,8 +66,7 @@ function MemberRow({
 /** The guild's members, owner first; the owner can kick, ban or hand over ownership from each row. */
 export function MemberList({ guild }: { guild: Guild }) {
   const guildId = guild.id ?? "";
-  const me = useSession((s) => s.userId);
-  const isOwner = !!me && guild.ownerId === me;
+  const isOwner = useIsGuildOwner(guild);
   const members = useMembers(guildId);
   const [action, setAction] = useState<Action | null>(null);
   const [reason, setReason] = useState("");

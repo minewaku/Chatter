@@ -1,6 +1,6 @@
 import { Check, Copy, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { paths } from "@/app/paths";
+import { paths } from "@/shared/paths";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { FormAlert } from "@/shared/ui/form-field";

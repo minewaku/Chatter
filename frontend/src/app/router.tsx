@@ -9,7 +9,7 @@ import { RegisterPage } from "@/pages/RegisterPage";
 import { VerifyEmailPage } from "@/pages/VerifyEmailPage";
 import { AppShell } from "./layouts/AppShell";
 import { AuthLayout } from "./layouts/AuthLayout";
-import { paths } from "./paths";
+import { paths } from "@/shared/paths";
 
 export const router = createBrowserRouter([
   { path: "/", element: <Navigate to={paths.home} replace /> },

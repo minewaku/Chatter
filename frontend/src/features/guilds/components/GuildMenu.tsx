@@ -1,8 +1,7 @@
 import { ChevronDown, LogOut, Settings, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { paths } from "@/app/paths";
-import { useSession } from "@/shared/api/session";
+import { paths } from "@/shared/paths";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import {
   DropdownMenu,
@@ -13,13 +12,13 @@ import {
 } from "@/shared/ui/dropdown-menu";
 import { type Guild, useLeaveGuild } from "../api";
 import { guildErrorMessage } from "../lib";
+import { useIsGuildOwner } from "../useIsGuildOwner";
 import { GuildSettingsDialog } from "./GuildSettingsDialog";
 import { InviteDialog } from "./InviteDialog";
 
 /** The sidebar header: the guild's name opening its menu (invite and settings for the owner, leave for members). */
 export function GuildMenu({ guild }: { guild: Guild }) {
-  const me = useSession((s) => s.userId);
-  const isOwner = !!me && guild.ownerId === me;
+  const isOwner = useIsGuildOwner(guild);
   const navigate = useNavigate();
   const [open, setOpen] = useState<"invite" | "settings" | "leave" | null>(null);
   const leave = useLeaveGuild(guild.id ?? "");

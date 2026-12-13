@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
 import { z } from "zod";
-import { paths } from "@/app/paths";
+import { paths } from "@/shared/paths";
 import { type Channel, guildErrorMessage } from "@/features/guilds";
 import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
 import { Button } from "@/shared/ui/button";

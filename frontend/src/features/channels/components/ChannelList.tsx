@@ -1,9 +1,8 @@
 import { Hash, Plus, Settings } from "lucide-react";
 import { useState } from "react";
 import { NavLink } from "react-router";
-import { paths } from "@/app/paths";
-import type { Channel, Guild } from "@/features/guilds";
-import { useSession } from "@/shared/api/session";
+import { paths } from "@/shared/paths";
+import { type Channel, type Guild, useIsGuildOwner } from "@/features/guilds";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
@@ -12,8 +11,7 @@ import { CreateChannelDialog, EditChannelDialog } from "./ChannelDialog";
 /** The guild's channels in the sidebar; the owner can add channels and edit each one. */
 export function ChannelList({ guild }: { guild: Guild }) {
   const guildId = guild.id ?? "";
-  const me = useSession((s) => s.userId);
-  const isOwner = !!me && guild.ownerId === me;
+  const isOwner = useIsGuildOwner(guild);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Channel | null>(null);
   const channels = guild.channels ?? [];

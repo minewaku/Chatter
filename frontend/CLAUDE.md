@@ -35,13 +35,16 @@ The Vite dev server proxies `/api` to the gateway so the refresh cookie stays sa
 
 ```
 src/
-  app/       App (providers), router, paths.ts (every route path), layouts/ (AppShell, ServerRail, Columns)
-  shared/    api/ (clients + generated schema/), ui/ (shadcn, generated: `npx shadcn add <name>`), lib/, hooks/
+  app/       App (providers), router, layouts/ (AppShell, ServerRail, Columns)
+  shared/    paths.ts (every route path), api/ (clients + generated schema/),
+             ui/ (shadcn, generated: `npx shadcn add <name>`), lib/, hooks/
   features/  auth, profile, guilds, channels, messages, realtime, settings
   pages/     thin route components that compose features
 ```
 
 A feature never imports from another feature's internals; share through `shared/` or the feature's `index.ts`.
+`features/` and `shared/` never import from `app/` or `pages/`, and `shared/` never imports a feature; ESLint enforces
+these rules.
 
 ## Verifying UI work
 

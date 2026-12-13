@@ -2,7 +2,7 @@ import { Hash, ShieldAlert } from "lucide-react";
 import { Link, Navigate, useParams } from "react-router";
 import { EmptyState, MainColumn, RightColumn, Sidebar } from "@/app/layouts/Columns";
 import { UserPanel } from "@/app/layouts/UserPanel";
-import { paths } from "@/app/paths";
+import { paths } from "@/shared/paths";
 import { ChannelList } from "@/features/channels";
 import { GuildMenu, MemberList, useGuild } from "@/features/guilds";
 import { Button } from "@/shared/ui/button";

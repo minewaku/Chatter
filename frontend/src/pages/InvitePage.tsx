@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { paths } from "@/app/paths";
+import { paths } from "@/shared/paths";
 import { guildErrorMessage, useJoinGuild } from "@/features/guilds";
 import { ApiRequestError } from "@/shared/api/errors";
 import { Button } from "@/shared/ui/button";
