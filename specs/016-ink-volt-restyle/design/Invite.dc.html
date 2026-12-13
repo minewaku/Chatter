@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chatter — guild invite</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0D12}
+a{color:#2EE6FF;text-decoration:none}a:hover{color:#8AF2FF}
+</style>
+</helmet>
+<div style="min-height: 100vh; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 48px 20px; box-sizing: border-box; background: #0B0D12; background-image: radial-gradient(#1D2130 1.5px, transparent 1.5px); background-size: 28px 28px; color: #ECEEF5; font-family: Inter, system-ui, sans-serif">
+
+  <div aria-hidden="true" style="position: absolute; left: 8%; top: 14%; width: 120px; height: 120px; border-radius: 36px; background: #FF3D8B; transform: rotate(-14deg)"></div>
+  <div aria-hidden="true" style="position: absolute; right: 10%; top: 18%; width: 84px; height: 84px; border-radius: 26px; background: #2EE6FF; transform: rotate(10deg)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 14%; bottom: 12%; width: 72px; height: 72px; border-radius: 22px; background: #FF8A1F; transform: rotate(18deg)"></div>
+  <div aria-hidden="true" style="position: absolute; right: 12%; bottom: 16%; width: 140px; height: 140px; border-radius: 42px; background: {{volt}}; transform: rotate(-8deg)"></div>
+
+  <section style="position: relative; width: 100%; max-width: 460px; border-radius: 28px; background: #12151C; border: 1px solid #262B3A; box-shadow: 0 30px 80px rgba(0,0,0,0.5); overflow: hidden">
+    <div style="height: 96px; background: #7C4DFF; background-image: repeating-linear-gradient(-45deg, transparent 0 14px, rgba(255,255,255,0.08) 14px 28px)"></div>
+    <div style="padding: 0 32px 32px; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center">
+      <div style="margin-top: -44px; width: 88px; height: 88px; border-radius: 28px; border: 6px solid #12151C; background: #7C4DFF; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 30px; transform: rotate(-6deg)">NO</div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <p style="margin: 0; font-size: 14px; color: #9AA1B5"><strong style="color: #FF6FA8">Mira Kové</strong> invited you to join</p>
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 32px; letter-spacing: -0.02em">Night Owls Studio</h1>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center">
+        <span style="display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: #1D2130; font-size: 13px; font-weight: 600"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{volt}}"></span>12 online</span>
+        <span style="display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: #1D2130; font-size: 13px; font-weight: 600"><span style="width: 8px; height: 8px; border-radius: 50%; background: #8A91A8"></span>48 members</span>
+      </div>
+      <a href="Main.dc.html" style="width: 100%; height: 52px; border-radius: 14px; background: {{volt}}; color: #0B0D12; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; box-shadow: 0 6px 0 #6B8A12">Accept invite</a>
+      <a href="Home.dc.html" style="font-size: 14px; font-weight: 600; color: #9AA1B5">Not now</a>
+    </div>
+    <div style="padding: 14px 32px; background: #0E1118; display: flex; justify-content: space-between; font-size: 12px; color: #8A91A8">
+      <span>Invite code <span style="color: #ECEEF5; font-family: ui-monospace, monospace">owls-7Qx2</span></span>
+      <span>Expires in 6 days</span>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"volt":{"editor":"color","default":"#C8FF2E","options":["#C8FF2E","#2EE6FF","#FF3D8B","#FFB21E"],"section":"Theme"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { volt: this.props.volt ?? '#C8FF2E' };
+  }
+}
+</script>
+</body>
+</html>

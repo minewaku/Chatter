@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chatter — guild channel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0D12}
+a{color:#2EE6FF;text-decoration:none}a:hover{color:#8AF2FF}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="height: 100vh; min-height: 720px; display: flex; flex-wrap: wrap; background: #0B0D12; color: #ECEEF5; font-family: Inter, system-ui, sans-serif; font-size: 15px; overflow: hidden">
+
+<nav aria-label="Guilds" style="width: 76px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0; box-sizing: border-box">
+  <a href="HomeEmpty.dc.html" aria-label="Home" style="width: 48px; height: 48px; border-radius: 16px; background: #1D2130; color: {{volt}}; display: flex; align-items: center; justify-content: center">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></svg>
+  </a>
+  <div style="width: 32px; height: 2px; border-radius: 2px; background: #262B3A"></div>
+  <div style="position: relative; display: flex; align-items: center">
+    <span style="position: absolute; left: -14px; width: 5px; height: 36px; border-radius: 0 4px 4px 0; background: {{volt}}"></span>
+    <a href="Guild.dc.html" aria-label="Night Owls Studio" aria-current="page" style="width: 48px; height: 48px; box-sizing: border-box; border: 2px solid {{volt}}; border-radius: 16px; background: #7C4DFF; color: #fff; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px">NO</a>
+  </div>
+  <a href="Guild.dc.html" aria-label="Pixel Kitchen" style="width: 48px; height: 48px; border-radius: 16px; background: #FF8A1F; color: #0B0D12; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px">PK</a>
+  <a href="Guild.dc.html" aria-label="Synth Club" style="width: 48px; height: 48px; border-radius: 16px; background: #2EE6FF; color: #0B0D12; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px">SC</a>
+  <a href="AddGuildDialog.dc.html" aria-label="Add a guild" style="width: 48px; height: 48px; box-sizing: border-box; border: 2px dashed #3A4056; border-radius: 16px; color: {{volt}}; display: flex; align-items: center; justify-content: center">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </a>
+</nav>
+
+<aside style="position: relative; width: 252px; display: flex; flex-direction: column; background: #12151C; border-radius: 20px 0 0 0; margin-top: 8px">
+  <div style="height: 56px; flex-shrink: 0; display: flex; align-items: center; padding: 0 8px; border-bottom: 1px solid #222736">
+    <button onClick="{{toggleMenu}}" aria-expanded="{{menuOpen}}" style="flex: 1; display: flex; align-items: center; gap: 8px; padding: 8px; border: 0; border-radius: 10px; background: {{menuBg}}; color: #ECEEF5; text-align: left">
+      <span style="flex: 1; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px">Night Owls Studio</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9AA1B5" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+  </div>
+
+  <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+    <div role="menu" style="position: absolute; z-index: 5; top: 60px; left: 10px; right: 10px; padding: 6px; border-radius: 14px; background: #0E1118; border: 1px solid #2C3244; box-shadow: 0 18px 40px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 2px">
+      <sc-if value="{{isOwner}}" hint-placeholder-val="{{ true }}">
+        <a role="menuitem" href="InviteDialog.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: {{volt}}; color: #0B0D12; font-weight: 600; font-size: 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></svg>Invite people</a>
+        <a role="menuitem" href="GuildSettingsDialog.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; color: #ECEEF5; font-weight: 600; font-size: 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Guild settings</a>
+      </sc-if>
+      <sc-if value="{{isMember}}" hint-placeholder-val="{{ false }}">
+        <p style="margin: 0; padding: 8px 10px; font-size: 12px; line-height: 1.45; color: #9AA1B5">Late-night builders sharing work in progress.</p>
+        <div style="height: 1px; margin: 2px 4px; background: #262B3A"></div>
+        <a role="menuitem" href="ConfirmDialogs.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; color: #FF6FA8; font-weight: 600; font-size: 14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg>Leave guild</a>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <div style="flex: 1; overflow: auto; padding: 8px 8px 12px; display: flex; flex-direction: column; gap: 2px">
+    <div style="display: flex; align-items: center; padding: 8px 4px 6px 8px">
+      <span style="flex: 1; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #8A91A8">CHANNELS</span>
+      <sc-if value="{{isOwner}}" hint-placeholder-val="{{ true }}">
+        <a href="ChannelDialog.dc.html" aria-label="Create channel" style="width: 26px; height: 26px; border-radius: 8px; background: {{volt}}; color: #0B0D12; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+      </sc-if>
+    </div>
+    <ul aria-label="Channels" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px">
+      <li style="display: flex; align-items: center; border-radius: 10px; background: #222736">
+        <a href="#" aria-current="page" style="flex: 1; display: flex; align-items: center; gap: 8px; padding: 8px 10px; color: #FFFFFF; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{volt}}" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/></svg>general</a>
+        <sc-if value="{{isOwner}}" hint-placeholder-val="{{ true }}">
+          <a href="ChannelDialog.dc.html" aria-label="Edit channel general" style="width: 28px; height: 28px; margin-right: 6px; border-radius: 8px; color: #C4C9D8; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></a>
+        </sc-if>
+      </li>
+      <li><a href="#" style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; color: #9AA1B5"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/></svg>design-crit</a></li>
+      <li><a href="#" style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; color: #9AA1B5"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/></svg>releases</a></li>
+      <li><a href="#" style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; color: #9AA1B5"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/></svg>off-topic</a></li>
+    </ul>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 12px; background: #0E1118">
+    <div style="position: relative">
+      <div style="width: 36px; height: 36px; border-radius: 12px; background: {{volt}}; color: #0B0D12; display: flex; align-items: center; justify-content: center; font-weight: 700">R</div>
+      <span style="position: absolute; right: -3px; bottom: -3px; width: 12px; height: 12px; border-radius: 50%; background: {{volt}}; border: 3px solid #0E1118"></span>
+    </div>
+    <div style="flex: 1; min-width: 0"><div style="font-size: 14px; font-weight: 600">Rhea</div><div style="font-size: 12px; color: #9AA1B5">Online</div></div>
+    <button aria-label="Settings" style="width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: #C4C9D8; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+    <a href="Login.dc.html" aria-label="Sign out" style="width: 32px; height: 32px; border-radius: 8px; color: #C4C9D8; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg></a>
+  </div>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; background: #171B24; margin-top: 8px">
+  <header style="height: 56px; flex-shrink: 0; display: flex; align-items: center; gap: 12px; padding: 0 20px; border-bottom: 1px solid #222736">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{volt}}" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/></svg>
+    <span style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">general</span>
+    <span style="width: 1px; height: 22px; background: #2C3244"></span>
+    <span style="flex: 1; min-width: 0; color: #9AA1B5; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Studio chatter, daily wins, and the occasional cat picture</span>
+  </header>
+
+  <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 32px; text-align: center">
+    <div aria-hidden="true" style="position: relative; width: 140px; height: 120px">
+      <div style="position: absolute; left: 0; top: 18px; width: 92px; height: 92px; border-radius: 28px; background: {{volt}}; transform: rotate(-10deg); display: flex; align-items: center; justify-content: center">
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#0B0D12" stroke-width="2.6" stroke-linecap="round"><path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/></svg>
+      </div>
+      <div style="position: absolute; right: 0; top: 0; width: 44px; height: 44px; border-radius: 14px; background: #FF3D8B; transform: rotate(14deg)"></div>
+      <div style="position: absolute; right: 14px; bottom: 0; width: 26px; height: 26px; border-radius: 9px; background: #2EE6FF"></div>
+    </div>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; letter-spacing: -0.02em">Welcome to #general</h1>
+    <p style="margin: 0; max-width: 380px; color: #9AA1B5; line-height: 1.5">This is the start of the channel.</p>
+  </div>
+
+  <div style="padding: 0 20px 24px">
+    <label style="display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; border-radius: 16px; background: #222736; border: 1.5px solid #2C3244; color: #8A91A8">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <input disabled aria-label="Message #general" placeholder="Message #general" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #ECEEF5; font: inherit; cursor: not-allowed">
+      <span style="padding: 3px 8px; border-radius: 8px; background: #2C3244; color: #C4C9D8; font-size: 11px; font-weight: 700; letter-spacing: 0.06em">SOON</span>
+    </label>
+  </div>
+</main>
+
+<aside aria-label="Members" style="flex: 1 1 248px; max-width: 280px; background: #12151C; margin-top: 8px; padding: 16px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; overflow: visible">
+  <div style="padding: 4px 8px 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #8A91A8">MEMBERS — 5</div>
+  <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px">
+    <li style="display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px">
+      <span style="width: 34px; height: 34px; border-radius: 11px; background: {{volt}}; color: #0B0D12; display: flex; align-items: center; justify-content: center; font-weight: 700">R</span>
+      <span style="flex: 1; font-weight: 600">Rhea</span>
+      <svg role="img" aria-label="Owner" width="18" height="18" viewBox="0 0 24 24" fill="#FFB21E" stroke="#FFB21E" stroke-width="1.5" stroke-linejoin="round"><path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>
+    </li>
+    <li style="position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; background: #1D2130">
+      <span style="width: 34px; height: 34px; border-radius: 11px; background: #2EE6FF; color: #0B0D12; display: flex; align-items: center; justify-content: center; font-weight: 700">T</span>
+      <span style="flex: 1; font-weight: 600">Tobi Rhodes</span>
+      <sc-if value="{{isOwner}}" hint-placeholder-val="{{ true }}">
+        <button onClick="{{toggleManage}}" aria-label="Manage Tobi Rhodes" aria-expanded="{{manageOpen}}" style="width: 28px; height: 28px; border: 0; border-radius: 8px; background: #2C3244; color: #ECEEF5; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      </sc-if>
+      <sc-if value="{{manageOpen}}" hint-placeholder-val="{{ false }}">
+        <div role="menu" style="position: absolute; z-index: 5; top: 44px; right: 4px; width: 200px; padding: 6px; border-radius: 14px; background: #0E1118; border: 1px solid #2C3244; box-shadow: 0 18px 40px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 2px">
+          <a role="menuitem" href="ConfirmDialogs.dc.html" style="padding: 9px 10px; border-radius: 10px; color: #ECEEF5; font-size: 14px; font-weight: 600">Transfer ownership</a>
+          <div style="height: 1px; margin: 2px 4px; background: #262B3A"></div>
+          <a role="menuitem" href="ConfirmDialogs.dc.html" style="padding: 9px 10px; border-radius: 10px; color: #FF6FA8; font-size: 14px; font-weight: 600">Kick</a>
+          <a role="menuitem" href="ConfirmDialogs.dc.html" style="padding: 9px 10px; border-radius: 10px; background: #FF3D8B; color: #0B0D12; font-size: 14px; font-weight: 700">Ban</a>
+        </div>
+      </sc-if>
+    </li>
+    <li style="display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px">
+      <span style="width: 34px; height: 34px; border-radius: 11px; background: #FF8A1F; color: #0B0D12; display: flex; align-items: center; justify-content: center; font-weight: 700">A</span>
+      <span style="flex: 1; font-weight: 600">Ash</span>
+    </li>
+    <li style="display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px">
+      <span style="width: 34px; height: 34px; border-radius: 11px; background: #7C4DFF; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700">J</span>
+      <span style="flex: 1; font-weight: 600">Juno</span>
+    </li>
+    <li style="display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px">
+      <span style="width: 34px; height: 34px; border-radius: 11px; background: #FF3D8B; color: #0B0D12; display: flex; align-items: center; justify-content: center; font-weight: 700">M</span>
+      <span style="flex: 1; font-weight: 600">Mira Kové</span>
+    </li>
+  </ul>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"volt":{"editor":"color","default":"#C8FF2E","options":["#C8FF2E","#2EE6FF","#FF3D8B","#FFB21E"],"section":"Theme"},"viewAs":{"editor":"enum","options":["owner","member"],"default":"owner","section":"State"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const isOwner = (this.props.viewAs ?? 'owner') === 'owner';
+    const menuOpen = s.menuOpen ?? true;
+    return {
+      volt: this.props.volt ?? '#C8FF2E',
+      isOwner,
+      isMember: !isOwner,
+      menuOpen,
+      menuBg: menuOpen ? '#222736' : 'transparent',
+      manageOpen: isOwner && (s.manageOpen ?? false),
+      toggleMenu: () => this.setState({ menuOpen: !menuOpen }),
+      toggleManage: () => this.setState({ manageOpen: !(s.manageOpen ?? false) }),
+    };
+  }
+}
+</script>
+</body>
+</html>

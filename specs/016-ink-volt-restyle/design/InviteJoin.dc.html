@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chatter — joining a guild</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0D12}
+a{color:#2EE6FF;text-decoration:none}a:hover{color:#8AF2FF}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</helmet>
+<div style="min-height: 100vh; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 48px 20px; box-sizing: border-box; background: #0B0D12; background-image: radial-gradient(#1D2130 1.5px, transparent 1.5px); background-size: 28px 28px; color: #ECEEF5; font-family: Inter, system-ui, sans-serif">
+  <a href="Login.dc.html" style="position: absolute; top: 40px; left: 48px; display: flex; align-items: center; gap: 10px; color: #ECEEF5">
+    <span style="width: 40px; height: 40px; border-radius: 13px; background: {{volt}}; display: flex; align-items: center; justify-content: center; transform: rotate(-6deg)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0B0D12" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M17 7.5A6.5 6.5 0 1 0 17 16.5"/><circle cx="18.5" cy="12" r="1.2" fill="#0B0D12"/></svg></span>
+    <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px">Chatter</span>
+  </a>
+
+  <section style="width: 100%; max-width: 440px; border-radius: 28px; background: #12151C; border: 1px solid #262B3A; box-shadow: 0 30px 80px rgba(0,0,0,0.5); padding: 36px 32px 32px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center">
+    <sc-if value="{{joining}}" hint-placeholder-val="{{ true }}">
+      <div aria-hidden="true" style="width: 72px; height: 72px; border-radius: 24px; background: #1D2130; display: flex; align-items: center; justify-content: center">
+        <span style="width: 34px; height: 34px; border-radius: 50%; border: 4px solid #2C3244; border-top-color: {{volt}}; animation: spin 0.9s linear infinite"></span>
+      </div>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; letter-spacing: -0.02em">Joining…</h1>
+      <p style="margin: 0; color: #9AA1B5; font-size: 14px">Invite <span style="color: #ECEEF5; font-family: ui-monospace, monospace">owls-7Qx2</span></p>
+    </sc-if>
+    <sc-if value="{{failed}}" hint-placeholder-val="{{ false }}">
+      <div aria-hidden="true" style="width: 72px; height: 72px; border-radius: 24px; background: #FF3D8B; color: #0B0D12; display: flex; align-items: center; justify-content: center; transform: rotate(-6deg)">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>
+      </div>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; letter-spacing: -0.02em">Could not join</h1>
+      <p role="alert" style="margin: 0; color: #9AA1B5; font-size: 15px">This invite does not exist.</p>
+      <a href="HomeEmpty.dc.html" style="width: 100%; height: 52px; border-radius: 14px; background: {{volt}}; color: #0B0D12; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; box-shadow: 0 6px 0 #6B8A12">Go home</a>
+    </sc-if>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"volt":{"editor":"color","default":"#C8FF2E","options":["#C8FF2E","#2EE6FF","#FF3D8B","#FFB21E"],"section":"Theme"},"state":{"editor":"enum","options":["joining","error"],"default":"error","section":"State"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.props.state ?? 'error';
+    return { volt: this.props.volt ?? '#C8FF2E', joining: st === 'joining', failed: st === 'error' };
+  }
+}
+</script>
+</body>
+</html>

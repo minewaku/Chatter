@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chatter — home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0D12}
+a{color:#2EE6FF;text-decoration:none}a:hover{color:#8AF2FF}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="height: 100vh; min-height: 720px; display: flex; flex-wrap: wrap; background: #0B0D12; color: #ECEEF5; font-family: Inter, system-ui, sans-serif; font-size: 15px; overflow: hidden">
+
+<nav aria-label="Guilds" style="width: 76px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0; box-sizing: border-box">
+  <div style="position: relative; display: flex; align-items: center">
+    <span style="position: absolute; left: -14px; width: 5px; height: 36px; border-radius: 0 4px 4px 0; background: {{volt}}"></span>
+    <a href="Home.dc.html" aria-label="Home" style="width: 48px; height: 48px; border-radius: 16px; background: {{volt}}; display: flex; align-items: center; justify-content: center; transform: rotate(-6deg)">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0B0D12" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M17 7.5A6.5 6.5 0 1 0 17 16.5"/><circle cx="18.5" cy="12" r="1.2" fill="#0B0D12"/></svg>
+    </a>
+  </div>
+  <div style="width: 32px; height: 2px; border-radius: 2px; background: #262B3A"></div>
+  <a href="Main.dc.html" aria-label="Night Owls Studio" style="width: 48px; height: 48px; border-radius: 16px; background: #7C4DFF; color: #fff; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px">NO</a>
+  <a href="Main.dc.html" aria-label="Pixel Kitchen" style="width: 48px; height: 48px; border-radius: 16px; background: #FF8A1F; color: #0B0D12; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px">PK</a>
+  <a href="Main.dc.html" aria-label="Synth Club" style="width: 48px; height: 48px; border-radius: 16px; background: #2EE6FF; color: #0B0D12; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px">SC</a>
+  <a href="Main.dc.html" aria-label="Trail Runners" style="width: 48px; height: 48px; border-radius: 16px; background: #1D2130; color: #ECEEF5; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px">TR</a>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; margin-top: 8px; border-radius: 20px 0 0 0; background: #12151C; overflow: auto; padding: 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 32px">
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 40px; letter-spacing: -0.03em">Hey Rhea.</h1>
+    <p style="margin: 0; color: #9AA1B5">Four guilds, three of them talking right now.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px">
+    <button style="text-align: left; border: 0; border-radius: 22px; padding: 24px; background: {{volt}}; color: #0B0D12; display: flex; flex-direction: column; gap: 14px">
+      <span style="width: 44px; height: 44px; border-radius: 14px; background: #0B0D12; color: {{volt}}; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px">Create a guild</span>
+      <span style="font-size: 14px; line-height: 1.45">Start a space for your team, club or friends. You'll get a #general channel to begin with.</span>
+    </button>
+    <form style="border-radius: 22px; padding: 24px; background: #FF3D8B; color: #0B0D12; display: flex; flex-direction: column; gap: 14px">
+      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px">Got an invite?</span>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">Paste the link or code
+        <span style="display: flex; gap: 8px">
+          <input placeholder="chatter.app/invite/owls-7Qx2" style="flex: 1; min-width: 0; height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #0B0D12; color: #ECEEF5; font: inherit; font-size: 14px; outline: 0">
+          <a href="Invite.dc.html" style="height: 44px; padding: 0 18px; border-radius: 12px; background: #0B0D12; color: #FFFFFF; display: flex; align-items: center; font-weight: 700">Join</a>
+        </span>
+      </label>
+    </form>
+  </div>
+
+  <section style="display: flex; flex-direction: column; gap: 14px">
+    <h2 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #8A91A8">YOUR GUILDS</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px">
+      <a href="Main.dc.html" style="border-radius: 20px; background: #171B24; border: 1px solid #262B3A; padding: 20px; display: flex; flex-direction: column; gap: 16px; color: #ECEEF5">
+        <span style="display: flex; align-items: center; justify-content: space-between">
+          <span style="width: 52px; height: 52px; border-radius: 17px; background: #7C4DFF; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px">NO</span>
+          <span style="padding: 3px 9px; border-radius: 8px; background: #FF3D8B; color: #0B0D12; font-size: 12px; font-weight: 700">2 new</span>
+        </span>
+        <span style="display: flex; flex-direction: column; gap: 4px"><strong style="font-family: 'Space Grotesk', sans-serif; font-size: 18px">Night Owls Studio</strong><span style="font-size: 13px; color: #9AA1B5">Owner · 48 members</span></span>
+      </a>
+      <a href="Main.dc.html" style="border-radius: 20px; background: #171B24; border: 1px solid #262B3A; padding: 20px; display: flex; flex-direction: column; gap: 16px; color: #ECEEF5">
+        <span style="display: flex; align-items: center; justify-content: space-between">
+          <span style="width: 52px; height: 52px; border-radius: 17px; background: #FF8A1F; color: #0B0D12; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px">PK</span>
+          <span style="padding: 3px 9px; border-radius: 8px; background: #FF3D8B; color: #0B0D12; font-size: 12px; font-weight: 700">3 mentions</span>
+        </span>
+        <span style="display: flex; flex-direction: column; gap: 4px"><strong style="font-family: 'Space Grotesk', sans-serif; font-size: 18px">Pixel Kitchen</strong><span style="font-size: 13px; color: #9AA1B5">Member · 210 members</span></span>
+      </a>
+      <a href="Main.dc.html" style="border-radius: 20px; background: #171B24; border: 1px solid #262B3A; padding: 20px; display: flex; flex-direction: column; gap: 16px; color: #ECEEF5">
+        <span style="display: flex; align-items: center; justify-content: space-between">
+          <span style="width: 52px; height: 52px; border-radius: 17px; background: #2EE6FF; color: #0B0D12; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px">SC</span>
+          <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #C4C9D8"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{volt}}"></span>5 in voice</span>
+        </span>
+        <span style="display: flex; flex-direction: column; gap: 4px"><strong style="font-family: 'Space Grotesk', sans-serif; font-size: 18px">Synth Club</strong><span style="font-size: 13px; color: #9AA1B5">Member · 31 members</span></span>
+      </a>
+      <a href="Main.dc.html" style="border-radius: 20px; background: #171B24; border: 1px solid #262B3A; padding: 20px; display: flex; flex-direction: column; gap: 16px; color: #ECEEF5">
+        <span style="width: 52px; height: 52px; border-radius: 17px; background: #262B3A; color: #ECEEF5; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px">TR</span>
+        <span style="display: flex; flex-direction: column; gap: 4px"><strong style="font-family: 'Space Grotesk', sans-serif; font-size: 18px">Trail Runners</strong><span style="font-size: 13px; color: #9AA1B5">Member · quiet today</span></span>
+      </a>
+    </div>
+  </section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"volt":{"editor":"color","default":"#C8FF2E","options":["#C8FF2E","#2EE6FF","#FF3D8B","#FFB21E"],"section":"Theme"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { volt: this.props.volt ?? '#C8FF2E' };
+  }
+}
+</script>
+</body>
+</html>
