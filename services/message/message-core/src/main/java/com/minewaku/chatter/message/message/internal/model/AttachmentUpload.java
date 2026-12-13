@@ -45,17 +45,17 @@ public record AttachmentUpload(
         Objects.requireNonNull(createdAt, "created at must not be null");
         boolean tiedToMessage = state == UploadState.CLAIMED || state == UploadState.RELEASING;
         if (tiedToMessage != (messageId != null)) {
-            throw new IllegalArgumentException("a message id is set exactly for claimed and releasing rows");
+            throw new IllegalArgumentException("a message id must be set exactly for claimed and releasing rows");
         }
         boolean advancing = state == UploadState.PENDING || state == UploadState.UPLOADED;
         if (advancing != (expiresAt != null)) {
-            throw new IllegalArgumentException("an expiry is set exactly for pending and uploaded rows");
+            throw new IllegalArgumentException("an expiry must be set exactly for pending and uploaded rows");
         }
         if (ticketClosedAt == null && state != UploadState.RELEASING) {
             throw new IllegalArgumentException("only a releasing row may lack the close of its ticket");
         }
         if (ticketClosedAt != null && deleteAfter.isBefore(ticketClosedAt)) {
-            throw new IllegalArgumentException("a row is never due before its ticket is closed");
+            throw new IllegalArgumentException("a row must never be due before its ticket is closed");
         }
     }
 

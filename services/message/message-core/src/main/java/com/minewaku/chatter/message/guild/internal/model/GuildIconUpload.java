@@ -27,7 +27,7 @@ public record GuildIconUpload(
         Objects.requireNonNull(guildId, "guild id must not be null");
         Objects.requireNonNull(deleteAfter, "delete after must not be null");
         if (ticketClosedAt != null && deleteAfter.isBefore(ticketClosedAt)) {
-            throw new IllegalArgumentException("a row is never due before its ticket is closed");
+            throw new IllegalArgumentException("a row must never be due before its ticket is closed");
         }
     }
 

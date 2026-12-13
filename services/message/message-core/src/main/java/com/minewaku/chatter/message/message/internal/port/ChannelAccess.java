@@ -20,7 +20,7 @@ public record ChannelAccess(GuildId guildId, Role role) {
     public ChannelAccess {
         Objects.requireNonNull(role, "role must not be null");
         if ((guildId == null) != (role == Role.NONE)) {
-            throw new IllegalArgumentException("a guild id is given exactly for a member or the owner");
+            throw new IllegalArgumentException("a guild id must be given exactly for a member or the owner");
         }
     }
 
