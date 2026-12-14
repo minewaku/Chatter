@@ -1,4 +1,4 @@
-import { Hash, Plus, Settings } from "lucide-react";
+import { Hash, Plus, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { NavLink } from "react-router";
 import { paths } from "@/shared/paths";
@@ -18,13 +18,18 @@ export function ChannelList({ guild }: { guild: Guild }) {
 
   return (
     <>
-      <div className="text-muted-foreground flex items-center px-2 pt-2 pb-1 text-xs font-semibold uppercase">
+      <div className="text-faint-foreground flex min-h-10 items-center pt-2 pr-1 pb-1.5 pl-2 text-[0.6875rem] font-bold tracking-[0.08em] uppercase">
         <span className="flex-1">Channels</span>
         {isOwner && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon-xs" aria-label="Create channel" onClick={() => setCreating(true)}>
-                <Plus />
+              <Button
+                size="icon-xs"
+                className="shadow-none"
+                aria-label="Create channel"
+                onClick={() => setCreating(true)}
+              >
+                <Plus strokeWidth={3} />
               </Button>
             </TooltipTrigger>
             <TooltipContent>Create channel</TooltipContent>
@@ -40,13 +45,13 @@ export function ChannelList({ guild }: { guild: Guild }) {
                 to={paths.channel(guildId, channel.id)}
                 className={({ isActive }) =>
                   cn(
-                    "text-muted-foreground hover:bg-accent/60 hover:text-foreground flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm",
-                    isActive && "bg-accent text-foreground",
-                    isOwner && "pr-8",
+                    "text-muted-foreground hover:bg-muted hover:text-foreground text-ui flex items-center gap-2 rounded-md px-2.5 py-2",
+                    isActive && "bg-secondary hover:bg-secondary [&>svg]:text-primary font-semibold text-white",
+                    isOwner && "pr-10",
                   )
                 }
               >
-                <Hash className="size-4 shrink-0" aria-hidden />
+                <Hash className="size-4.5 shrink-0" aria-hidden />
                 <span className="truncate">{channel.name}</span>
               </NavLink>
               {isOwner && (
@@ -54,10 +59,10 @@ export function ChannelList({ guild }: { guild: Guild }) {
                   variant="ghost"
                   size="icon-xs"
                   aria-label={`Edit channel ${channel.name}`}
-                  className="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                  className="absolute top-1/2 right-1.5 -translate-y-1/2 opacity-0 group-hover:opacity-100 group-has-[[aria-current=page]]:opacity-100 focus-visible:opacity-100"
                   onClick={() => setEditing(channel)}
                 >
-                  <Settings />
+                  <SlidersHorizontal />
                 </Button>
               )}
             </li>

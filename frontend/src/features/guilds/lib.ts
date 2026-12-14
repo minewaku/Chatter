@@ -43,3 +43,11 @@ export function guildErrorMessage(error: unknown): string {
   const code = (error as { code?: unknown } | null)?.code;
   return (typeof code === "string" && guildErrorMessages[code]) || "Something went wrong. Try again.";
 }
+
+/** A readable message for a failed join with an invite code. */
+export function joinErrorMessage(error: unknown): string {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (code === "not_found") return "No invite with that code.";
+  if (code === "forbidden") return "You cannot join this guild.";
+  return guildErrorMessage(error);
+}

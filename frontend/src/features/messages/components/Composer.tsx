@@ -1,0 +1,240 @@
+import { FileText, Loader2, Plus, SendHorizontal, X } from "lucide-react";
+import { type ChangeEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { UserName, useDisplayName } from "@/features/profile";
+import { useTypingAnnouncer, useTypingUsers } from "@/features/realtime";
+import { nameTintFor } from "@/shared/lib/tint";
+import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/button";
+import { newNonce, type SendInput, uploadAttachment } from "../api";
+import type { Attachment, Message } from "../cache";
+import { formatSize } from "../lib";
+
+const MAX_FILES = 10;
+const MAX_BYTES = 25 * 1024 * 1024;
+const MAX_LENGTH = 4000;
+
+type Upload = {
+  key: string;
+  file: File;
+  preview?: string;
+  status: "uploading" | "done" | "failed";
+  attachment?: Attachment;
+};
+
+function TypingIndicator({ channelId }: { channelId: string }) {
+  const users = useTypingUsers(channelId);
+  const first = users[0];
+  return (
+    <div className="text-muted-foreground flex h-5 items-center gap-2 pl-2.5 text-xs" aria-live="polite">
+      {first && (
+        <>
+          <span className="flex gap-[3px]" aria-hidden>
+            <span className="bg-primary size-[5px] animate-pulse rounded-full" />
+            <span className="bg-primary size-[5px] animate-pulse rounded-full opacity-60 [animation-delay:150ms]" />
+            <span className="bg-primary size-[5px] animate-pulse rounded-full opacity-30 [animation-delay:300ms]" />
+          </span>
+          <span>
+            <strong className="text-foreground">
+              <UserName userId={first} />
+            </strong>
+            {users.length === 1 ? " is typing…" : ` and ${users.length - 1} more are typing…`}
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function UploadChip({ upload, onRemove }: { upload: Upload; onRemove: () => void }) {
+  return (
+    <div
+      className={cn(
+        "bg-muted border-input relative flex w-44 items-center gap-2.5 rounded-xl border p-2 pr-8",
+        upload.status === "failed" && "border-destructive",
+      )}
+    >
+      {upload.preview ? (
+        <img src={upload.preview} alt="" className="size-10 shrink-0 rounded-md object-cover" />
+      ) : (
+        <span className="bg-info text-ink flex size-10 shrink-0 items-center justify-center rounded-md">
+          <FileText className="size-5" aria-hidden />
+        </span>
+      )}
+      <span className="min-w-0">
+        <span className="block truncate text-xs font-semibold">{upload.file.name}</span>
+        <span
+          className={cn("text-[0.6875rem]", upload.status === "failed" ? "text-pink-soft" : "text-faint-foreground")}
+        >
+          {upload.status === "uploading"
+            ? "Uploading…"
+            : upload.status === "failed"
+              ? "Upload failed"
+              : formatSize(upload.file.size)}
+        </span>
+      </span>
+      {upload.status === "uploading" && (
+        <Loader2 className="text-primary absolute top-2 right-2 size-4 animate-spin" aria-hidden />
+      )}
+      {upload.status !== "uploading" && (
+        <button
+          type="button"
+          aria-label={`Remove ${upload.file.name}`}
+          onClick={onRemove}
+          className="text-label-foreground hover:text-foreground absolute top-1.5 right-1.5"
+        >
+          <X className="size-4" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Writes and sends a message: Enter sends, Shift+Enter breaks the line. `+` attaches up to 10 files (25 MB each),
+ * uploaded as soon as they are picked. Announces typing and shows who else is typing.
+ */
+export function Composer({
+  channelId,
+  channelName,
+  replyTo,
+  onCancelReply,
+  onSend,
+}: {
+  channelId: string;
+  channelName: string;
+  replyTo: Message | undefined;
+  onCancelReply: () => void;
+  onSend: (input: SendInput) => void;
+}) {
+  const [text, setText] = useState("");
+  const [uploads, setUploads] = useState<Upload[]>([]);
+  const [notice, setNotice] = useState<string | undefined>();
+  const input = useRef<HTMLTextAreaElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const announcer = useTypingAnnouncer(channelId);
+  const replyName = useDisplayName(replyTo?.authorId);
+
+  useEffect(() => {
+    if (replyTo) input.current?.focus();
+  }, [replyTo]);
+
+  // free the image previews when the composer goes away
+  const previews = useRef(new Set<string>());
+  useEffect(() => {
+    const urls = previews.current;
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, []);
+
+  const uploading = uploads.some((u) => u.status === "uploading");
+  const ready = uploads.filter((u) => u.status === "done" && u.attachment).map((u) => u.attachment!);
+  const canSend = !uploading && (text.trim().length > 0 || ready.length > 0);
+
+  const send = () => {
+    if (!canSend) return;
+    onSend({ content: text.trim(), replyTo: replyTo?.id, attachments: ready, nonce: newNonce() });
+    setText("");
+    setUploads([]);
+    setNotice(undefined);
+    onCancelReply();
+    announcer.sent();
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      send();
+    } else if (e.key === "Escape" && replyTo) {
+      onCancelReply();
+    }
+  };
+
+  const onChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
+    setText(e.target.value);
+    if (e.target.value.trim()) announcer.typing();
+  };
+
+  const pick = (e: ChangeEvent<HTMLInputElement>) => {
+    const files = [...(e.target.files ?? [])];
+    e.target.value = "";
+    const room = MAX_FILES - uploads.length;
+    const accepted = files.filter((f) => f.size <= MAX_BYTES).slice(0, Math.max(0, room));
+    setNotice(
+      files.length > accepted.length
+        ? `Up to ${MAX_FILES} files per message, 25 MB each; ${files.length - accepted.length} skipped.`
+        : undefined,
+    );
+    for (const file of accepted) {
+      const key = newNonce();
+      const preview = file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined;
+      if (preview) previews.current.add(preview);
+      setUploads((list) => [...list, { key, file, preview, status: "uploading" }]);
+      const settle = (patch: Partial<Upload>) =>
+        setUploads((list) => list.map((u) => (u.key === key ? { ...u, ...patch } : u)));
+      uploadAttachment(channelId, file).then(
+        (attachment) => settle({ status: "done", attachment }),
+        () => settle({ status: "failed" }),
+      );
+    }
+  };
+
+  return (
+    <div className="flex shrink-0 flex-col gap-1.5 px-5 pb-3">
+      <div className="bg-secondary border-input focus-within:border-outline-strong flex flex-col rounded-2xl border-[1.5px]">
+        {replyTo && (
+          <div className="border-input text-muted-foreground flex items-center gap-2 border-b px-3.5 py-2 text-[0.8125rem]">
+            <span className="min-w-0 flex-1 truncate">
+              Replying to <strong className={nameTintFor(replyTo.authorId)}>@{replyName}</strong>
+            </span>
+            <button type="button" aria-label="Cancel reply" onClick={onCancelReply} className="hover:text-foreground">
+              <X className="size-4" />
+            </button>
+          </div>
+        )}
+        {uploads.length > 0 && (
+          <div className="border-input flex flex-wrap gap-2 border-b p-2.5">
+            {uploads.map((upload) => (
+              <UploadChip
+                key={upload.key}
+                upload={upload}
+                onRemove={() => setUploads((list) => list.filter((u) => u.key !== upload.key))}
+              />
+            ))}
+          </div>
+        )}
+        <div className="flex items-end gap-2 p-1.5 pl-2">
+          <Button
+            variant="secondary"
+            size="icon"
+            className="rounded-md"
+            aria-label="Attach files"
+            disabled={uploads.length >= MAX_FILES}
+            onClick={() => picker.current?.click()}
+          >
+            <Plus className="size-4.5" strokeWidth={2.4} />
+          </Button>
+          <input ref={picker} type="file" multiple hidden onChange={pick} />
+          <textarea
+            ref={input}
+            rows={1}
+            value={text}
+            maxLength={MAX_LENGTH}
+            onChange={onChange}
+            onKeyDown={onKeyDown}
+            placeholder={`Message #${channelName}`}
+            aria-label={`Message #${channelName}`}
+            className="placeholder:text-faint-foreground field-sizing-content max-h-[40vh] min-h-9 min-w-0 flex-1 resize-none bg-transparent py-1.5 leading-normal outline-none"
+          />
+          <Button size="sm" className="h-9 rounded-md px-3.5 shadow-none" disabled={!canSend} onClick={send}>
+            <SendHorizontal className="size-4" strokeWidth={2.4} />
+            Send
+          </Button>
+        </div>
+      </div>
+      {notice ? (
+        <p className="text-pink-soft h-5 pl-2.5 text-xs">{notice}</p>
+      ) : (
+        <TypingIndicator channelId={channelId} />
+      )}
+    </div>
+  );
+}

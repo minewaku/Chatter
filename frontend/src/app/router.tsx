@@ -9,6 +9,7 @@ import { RegisterPage } from "@/pages/RegisterPage";
 import { VerifyEmailPage } from "@/pages/VerifyEmailPage";
 import { AppShell } from "./layouts/AppShell";
 import { AuthLayout } from "./layouts/AuthLayout";
+import { BackdropLayout } from "./layouts/BackdropLayout";
 import { paths } from "@/shared/paths";
 
 export const router = createBrowserRouter([
@@ -29,7 +30,7 @@ export const router = createBrowserRouter([
   {
     element: <RequireAuth />,
     children: [
-      { element: <AuthLayout />, children: [{ path: "/invite/:code", element: <InvitePage /> }] },
+      { element: <BackdropLayout />, children: [{ path: "/invite/:code", element: <InvitePage /> }] },
       {
         element: <AppShell />,
         children: [

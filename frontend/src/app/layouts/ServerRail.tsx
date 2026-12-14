@@ -13,15 +13,15 @@ export function ServerRail() {
   return (
     <nav
       aria-label="Guilds"
-      className="bg-surface-rail w-rail flex shrink-0 flex-col items-center gap-2 overflow-y-auto py-3"
+      className="bg-surface-rail w-rail flex shrink-0 flex-col items-center gap-2.5 overflow-y-auto py-3.5"
     >
-      <RailItem label="Home" to={paths.home} active={pathname === paths.home}>
+      <RailItem label="Home" variant="home" to={paths.home} active={pathname === paths.home}>
         <MessagesSquare className="size-6" aria-hidden />
       </RailItem>
-      <Separator className="mx-auto w-8! shrink-0" />
+      <Separator className="mx-auto h-0.5! w-8! shrink-0 rounded-full" />
       <GuildRailItems />
-      <RailItem label="Add a guild" onClick={() => setAdding(true)}>
-        <Plus className="size-6" aria-hidden />
+      <RailItem label="Add a guild" variant="add" onClick={() => setAdding(true)}>
+        <Plus className="size-5" strokeWidth={2.4} aria-hidden />
       </RailItem>
       <AddGuildDialog open={adding} onOpenChange={setAdding} />
     </nav>

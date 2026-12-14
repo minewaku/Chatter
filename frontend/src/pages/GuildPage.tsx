@@ -1,24 +1,36 @@
-import { Hash, ShieldAlert } from "lucide-react";
+import { Hash, ShieldAlert, Users } from "lucide-react";
+import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { EmptyState, MainColumn, RightColumn, Sidebar } from "@/app/layouts/Columns";
 import { UserPanel } from "@/app/layouts/UserPanel";
 import { paths } from "@/shared/paths";
 import { ChannelList } from "@/features/channels";
-import { GuildMenu, MemberList, useGuild } from "@/features/guilds";
+import { GuildMenu, InviteCard, MemberList, useGuild, useIsGuildOwner } from "@/features/guilds";
+import { ChannelMessages } from "@/features/messages";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
-/** A guild: channels on the left, the open channel in the middle (messages in Phase 4), members on the right. */
+/** A guild: channels on the left, the open channel's messages in the middle, members on the right (can be hidden). */
 export function GuildPage() {
   const { guildId, channelId } = useParams();
   const guild = useGuild(guildId);
+  const isOwner = useIsGuildOwner(guild.data);
+  const [showMembers, setShowMembers] = useState(true);
 
   if (guild.isError) {
     return (
-      <MainColumn header={<span className="font-semibold">Guild</span>}>
-        <EmptyState icon={<ShieldAlert className="size-10" aria-hidden />} title="This guild is not available">
+      <MainColumn header="Guild">
+        <EmptyState
+          art={
+            <span className="bg-destructive text-ink flex size-18 -rotate-6 items-center justify-center rounded-3xl">
+              <ShieldAlert className="size-9" />
+            </span>
+          }
+          title="This guild is not available"
+        >
           It may have been deleted, or you are no longer a member.
-          <Button asChild variant="secondary" className="mt-3">
+          <Button asChild variant="outline" size="lg">
             <Link to={paths.home}>Back home</Link>
           </Button>
         </EmptyState>
@@ -33,42 +45,75 @@ export function GuildPage() {
   if (data && !channelId && channels[0]?.id)
     return <Navigate to={paths.channel(data.id ?? "", channels[0].id)} replace />;
 
+  const membersLabel = showMembers ? "Hide member list" : "Show member list";
+
   return (
     <>
       <Sidebar header={data ? <GuildMenu guild={data} /> : "…"} footer={<UserPanel />}>
-        {data && <ChannelList guild={data} />}
+        {data && (
+          <>
+            <InviteCard guild={data} />
+            <ChannelList guild={data} />
+          </>
+        )}
       </Sidebar>
       <MainColumn
         header={
-          channel && (
-            <>
-              <Hash className="text-muted-foreground size-5 shrink-0" aria-hidden />
-              <span className="font-semibold" data-testid="channel-title">
-                {channel.name}
-              </span>
-              {channel.topic && (
-                <span className="text-muted-foreground ml-2 truncate border-l pl-3 text-sm">{channel.topic}</span>
-              )}
-            </>
-          )
+          <>
+            {channel && (
+              <>
+                <Hash className="text-primary size-5.5 shrink-0" strokeWidth={2.4} aria-hidden />
+                <span className="truncate" data-testid="channel-title">
+                  {channel.name}
+                </span>
+                {channel.topic && (
+                  <>
+                    <span className="bg-input h-5.5 w-px shrink-0" aria-hidden />
+                    <span className="text-muted-foreground min-w-0 truncate font-sans text-sm font-normal">
+                      {channel.topic}
+                    </span>
+                  </>
+                )}
+              </>
+            )}
+            <span className="flex-1" />
+            {data && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={membersLabel}
+                    aria-pressed={showMembers}
+                    onClick={() => setShowMembers((v) => !v)}
+                    className={cn("rounded-md", showMembers && "bg-secondary text-primary hover:text-primary")}
+                  >
+                    <Users className="size-5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{membersLabel}</TooltipContent>
+              </Tooltip>
+            )}
+          </>
         }
       >
         {!data ? (
           <EmptyState title="Loading…" />
-        ) : channel ? (
-          <>
-            <EmptyState title={`Welcome to #${channel.name}`}>This is the start of the channel.</EmptyState>
-            <div className="shrink-0 px-4 pb-6">
-              <Input disabled placeholder={`Message #${channel.name}`} className="bg-secondary h-11 border-0" />
-            </div>
-          </>
+        ) : channel?.id ? (
+          <ChannelMessages
+            key={channel.id}
+            channelId={channel.id}
+            channelName={channel.name ?? ""}
+            ownerId={data.ownerId}
+            viewerIsOwner={isOwner}
+          />
         ) : channelId ? (
           <EmptyState title="Channel not found">It may have been deleted. Pick another channel on the left.</EmptyState>
         ) : (
           <EmptyState title="No channels yet">The owner can create one with the + next to “Channels”.</EmptyState>
         )}
       </MainColumn>
-      <RightColumn>{data && <MemberList guild={data} />}</RightColumn>
+      {showMembers && <RightColumn>{data && <MemberList guild={data} />}</RightColumn>}
     </>
   );
 }

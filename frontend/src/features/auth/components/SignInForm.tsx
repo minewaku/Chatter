@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
+import { ArrowRight } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useLocation, useNavigate } from "react-router";
 import { paths } from "@/shared/paths";
@@ -7,7 +8,8 @@ import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
 import { Button } from "@/shared/ui/button";
 import { authenticate } from "../api";
 import { signInSchema, type SignInValues } from "../schemas";
-import { FormAlert, FormField } from "@/shared/ui/form-field";
+import { FormAlert } from "@/shared/ui/form-field";
+import { AuthField } from "./AuthField";
 
 const messages: Record<string, string> = {
   authentication_failed: "Wrong email or password, or the email is not verified yet.",
@@ -35,9 +37,9 @@ export function SignInForm() {
   const formError = signIn.error instanceof ApiRequestError ? messages[signIn.error.code] : undefined;
 
   return (
-    <form className="grid gap-4" noValidate onSubmit={form.handleSubmit((values) => signIn.mutate(values))}>
+    <form className="grid gap-5" noValidate onSubmit={form.handleSubmit((values) => signIn.mutate(values))}>
       <FormAlert message={signIn.isError ? (formError ?? "Something went wrong. Try again.") : undefined} />
-      <FormField
+      <AuthField
         id="login-email"
         label="Email"
         type="email"
@@ -45,7 +47,7 @@ export function SignInForm() {
         error={errors.email?.message}
         {...form.register("email")}
       />
-      <FormField
+      <AuthField
         id="login-password"
         label="Password"
         type="password"
@@ -53,8 +55,9 @@ export function SignInForm() {
         error={errors.password?.message}
         {...form.register("password")}
       />
-      <Button type="submit" className="w-full" disabled={signIn.isPending}>
+      <Button type="submit" size="xl" className="mt-1 w-full" disabled={signIn.isPending}>
         {signIn.isPending ? "Signing in…" : "Sign in"}
+        <ArrowRight className="size-4.5" strokeWidth={2.6} aria-hidden />
       </Button>
     </form>
   );

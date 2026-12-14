@@ -1,10 +1,10 @@
+import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { paths } from "@/shared/paths";
 import { guildErrorMessage, useJoinGuild } from "@/features/guilds";
 import { ApiRequestError } from "@/shared/api/errors";
 import { Button } from "@/shared/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 
 /** /invite/:code joins the guild (already a member is fine) and opens it. */
 export function InvitePage() {
@@ -32,20 +32,27 @@ export function InvitePage() {
         : guildErrorMessage(join.error);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{join.isError ? "Could not join" : "Joining…"}</CardTitle>
-      </CardHeader>
+    <section className="bg-card border-border shadow-dialog flex w-full max-w-110 flex-col items-center gap-4.5 rounded-[1.75rem] border px-8 pt-9 pb-8 text-center">
+      {join.isError ? (
+        <span className="bg-destructive text-ink flex size-18 -rotate-6 items-center justify-center rounded-3xl">
+          <X className="size-9" strokeWidth={2.6} aria-hidden />
+        </span>
+      ) : (
+        <span className="bg-muted flex size-18 items-center justify-center rounded-3xl" aria-hidden>
+          <span className="border-input border-t-primary size-8.5 animate-spin rounded-full border-4" />
+        </span>
+      )}
+      <h1 className="text-3xl font-bold tracking-tight">{join.isError ? "Could not join" : "Joining…"}</h1>
       {join.isError && (
-        <CardContent className="grid gap-4">
-          <p className="text-muted-foreground text-sm" role="alert">
+        <>
+          <p className="text-muted-foreground text-ui" role="alert">
             {error}
           </p>
-          <Button asChild>
+          <Button asChild size="xl" className="w-full">
             <Link to={paths.home}>Go home</Link>
           </Button>
-        </CardContent>
+        </>
       )}
-    </Card>
+    </section>
   );
 }

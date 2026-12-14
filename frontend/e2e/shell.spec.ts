@@ -9,7 +9,8 @@ test("root opens the home page inside the app shell", async ({ page }) => {
   await signedInUser(page);
   await page.goto("/");
   await expect(page).toHaveURL(/\/channels\/@me$/);
-  await expect(page.getByText("Pick a guild to start chatting")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create a guild" })).toBeVisible();
+  await expect(page.getByText("Got an invite?")).toBeVisible();
   await page.screenshot(shot("home"));
 });
 

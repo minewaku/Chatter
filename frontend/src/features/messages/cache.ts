@@ -1,0 +1,84 @@
+import type { InfiniteData, QueryClient } from "@tanstack/react-query";
+import type { components } from "@/shared/api/schema/message";
+
+export type Attachment = components["schemas"]["AttachmentResponse"];
+
+/** A message as history returns it, plus the client-side state of one being sent. */
+export type Message = components["schemas"]["MessageResponse"] & {
+  /** The client nonce of a send started here; matches `MESSAGE_CREATE.nonce`. */
+  nonce?: string;
+  state?: "sending" | "failed";
+};
+
+/** History pages, newest first; each page param is the `before` anchor. */
+export type MessagePages = InfiniteData<Message[], string | undefined>;
+
+/** Query keys of this feature; realtime patches the same keys. */
+export const messageKeys = {
+  all: ["messages"] as const,
+  channel: (channelId: string) => ["messages", channelId] as const,
+  one: (channelId: string, messageId: string) => ["messages", channelId, "one", messageId] as const,
+};
+
+/** Newest first, by Snowflake id (ids are strings; pending sends have no id yet and sort as newest). */
+function newerFirst(a: Message, b: Message): number {
+  if (!a.id) return -1;
+  if (!b.id) return 1;
+  const x = BigInt(a.id);
+  const y = BigInt(b.id);
+  return x === y ? 0 : x > y ? -1 : 1;
+}
+
+function update(queryClient: QueryClient, channelId: string, change: (pages: Message[][]) => Message[][]) {
+  queryClient.setQueryData<MessagePages>(messageKeys.channel(channelId), (data) =>
+    data ? { ...data, pages: change(data.pages) } : data,
+  );
+}
+
+/**
+ * Inserts or replaces a message: matched by id, else by the nonce of a pending send (the server's copy replaces it).
+ * New messages go into the newest page. Does nothing when the channel's history is not loaded.
+ */
+export function upsertMessage(queryClient: QueryClient, message: Message) {
+  const channelId = message.channelId;
+  if (!channelId) return;
+  update(queryClient, channelId, (pages) => {
+    const matches = (m: Message) =>
+      (!!message.id && m.id === message.id) || (!!message.nonce && !m.id && m.nonce === message.nonce);
+    if (pages.some((page) => page.some(matches))) {
+      let replaced = false;
+      return pages.map((page) =>
+        page.flatMap((m) => {
+          if (!matches(m)) return [m];
+          if (replaced) return []; // the pending copy and the server copy were both present
+          replaced = true;
+          return [{ ...m, ...message, state: message.state }];
+        }),
+      );
+    }
+    const [first = [], ...rest] = pages;
+    return [[message, ...first].sort(newerFirst), ...rest];
+  });
+}
+
+export function patchMessage(
+  queryClient: QueryClient,
+  channelId: string,
+  match: (m: Message) => boolean,
+  patch: Partial<Message>,
+) {
+  update(queryClient, channelId, (pages) => pages.map((page) => page.map((m) => (match(m) ? { ...m, ...patch } : m))));
+}
+
+export function removeMessage(queryClient: QueryClient, channelId: string, match: (m: Message) => boolean) {
+  update(queryClient, channelId, (pages) => pages.map((page) => page.filter((m) => !match(m))));
+}
+
+/** A loaded message, e.g. the one a reply points at. */
+export function findMessage(data: MessagePages | undefined, messageId: string): Message | undefined {
+  for (const page of data?.pages ?? []) {
+    const found = page.find((m) => m.id === messageId);
+    if (found) return found;
+  }
+  return undefined;
+}

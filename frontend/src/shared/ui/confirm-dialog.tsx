@@ -1,3 +1,4 @@
+import { CircleAlert, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   AlertDialog,
@@ -9,6 +10,7 @@ import {
   AlertDialogTitle,
 } from "@/shared/ui/alert-dialog";
 import { Button } from "@/shared/ui/button";
+import { dialogCloseClass, type DialogTone } from "@/shared/ui/dialog-parts";
 import { FormAlert } from "@/shared/ui/form-field";
 
 /**
@@ -25,6 +27,8 @@ export function ConfirmDialog({
   error,
   onConfirm,
   children,
+  icon = <CircleAlert />,
+  tone = "destructive",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -35,19 +39,32 @@ export function ConfirmDialog({
   error?: string;
   onConfirm: () => void;
   children?: ReactNode;
+  icon?: ReactNode;
+  tone?: DialogTone;
 }) {
   return (
     <AlertDialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
       <AlertDialogContent>
-        <AlertDialogHeader>
+        <button
+          type="button"
+          aria-label="Close"
+          disabled={pending}
+          onClick={() => onOpenChange(false)}
+          className={`${dialogCloseClass} absolute top-7 right-7`}
+        >
+          <XIcon className="size-4" aria-hidden />
+        </button>
+        <AlertDialogHeader icon={icon} tone={tone}>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         {children}
         <FormAlert message={error} />
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
-          <Button variant="destructive" disabled={pending} onClick={onConfirm}>
+          <AlertDialogCancel size="lg" disabled={pending}>
+            Cancel
+          </AlertDialogCancel>
+          <Button variant="destructive" size="lg" disabled={pending} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </AlertDialogFooter>

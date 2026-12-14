@@ -4,71 +4,86 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design tokens. Every color, radius and layout width the app uses comes from here; components never hardcode
- * values. The app is dark-first (index.html sets .dark); :root holds a light variant for later.
+ * Design tokens ("Ink & Volt", specs/016). Every color, radius, font, shadow and layout size the app uses comes from
+ * here; components never hardcode values. The app is dark only.
  */
 :root {
-  --radius: 0.5rem;
+  color-scheme: dark;
+  --radius: 0.75rem;
 
-  --background: oklch(0.985 0.002 250);
-  --foreground: oklch(0.21 0.01 250);
-  --card: oklch(1 0 0);
+  /* accents */
+  --ink: #0b0d12; /* text on any saturated accent */
+  --volt: #c8ff2e;
+  --volt-deep: #6b8a12;
+  --volt-glow: #2a3315;
+  --pink: #ff3d8b;
+  --pink-soft: #ff6fa8; /* pink as text on dark */
+  --pink-deep: #a3134f;
+  --cyan: #2ee6ff;
+  --orange: #ff8a1f;
+  --amber: #ffb21e;
+  --amber-soft: #ffc266;
+  --violet: #7c4dff;
+  --violet-soft: #b69cff; /* violet as text on dark */
+  --orange-soft: #ffa24d; /* orange as text on dark */
+
+  --background: #171b24;
+  --foreground: #eceef5;
+  --card: #12151c;
   --card-foreground: var(--foreground);
-  --popover: oklch(1 0 0);
+  --popover: #0e1118;
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.58 0.12 185);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.95 0.004 250);
+  --primary: var(--volt);
+  --primary-foreground: var(--ink);
+  --secondary: #222736;
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.95 0.004 250);
-  --muted-foreground: oklch(0.5 0.01 250);
-  --accent: oklch(0.93 0.006 250);
+  --muted: #1d2130;
+  --muted-foreground: #9aa1b5;
+  --faint-foreground: #8a91a8;
+  --label-foreground: #c4c9d8;
+  --accent: #222736;
   --accent-foreground: var(--foreground);
-  --destructive: oklch(0.58 0.2 25);
-  --border: oklch(0.9 0.005 250);
-  --input: oklch(0.9 0.005 250);
+  --destructive: var(--pink);
+  --destructive-foreground: var(--ink);
+  --destructive-surface: #2a0f1c;
+  --destructive-border: #5c1a36;
+  --destructive-surface-foreground: #e3b5c8;
+  --border: #262b3a;
+  --input: #2c3244;
+  --dashed: #3a4056;
   --ring: var(--primary);
+  --overlay: rgb(7 8 12 / 0.75);
 
   /* surfaces of the app shell, darkest (rail) to lightest (messages) */
-  --surface-rail: oklch(0.92 0.005 250);
-  --surface-sidebar: oklch(0.96 0.004 250);
+  --surface-rail: var(--ink);
+  --surface-sidebar: #12151c;
   --surface-main: var(--background);
-  --online: oklch(0.68 0.16 150);
-  --owner: oklch(0.72 0.15 80);
-}
+  --online: var(--volt);
+  --owner: var(--amber);
 
-.dark {
-  --background: oklch(0.235 0.008 255);
-  --foreground: oklch(0.93 0.005 255);
-  --card: oklch(0.265 0.009 255);
-  --card-foreground: var(--foreground);
-  --popover: oklch(0.2 0.008 255);
-  --popover-foreground: var(--foreground);
-  --primary: oklch(0.74 0.12 185);
-  --primary-foreground: oklch(0.18 0.02 200);
-  --secondary: oklch(0.3 0.01 255);
-  --secondary-foreground: var(--foreground);
-  --muted: oklch(0.29 0.009 255);
-  --muted-foreground: oklch(0.68 0.01 255);
-  --accent: oklch(0.32 0.012 255);
-  --accent-foreground: var(--foreground);
-  --destructive: oklch(0.65 0.19 25);
-  --border: oklch(0.32 0.01 255);
-  --input: oklch(0.34 0.01 255);
-  --ring: var(--primary);
-
-  --surface-rail: oklch(0.17 0.007 255);
-  --surface-sidebar: oklch(0.205 0.008 255);
-  --surface-main: var(--background);
-  --online: oklch(0.72 0.16 150);
-  --owner: oklch(0.8 0.15 85);
+  /* messages */
+  --message-foreground: #dde1ec;
+  --message-hover: #1c2130;
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: 0.875rem;
+  --radius-shell: 1.25rem;
+  --radius-dialog: 1.625rem;
+  /* avatars and guild icons: a third of their size */
+  --radius-squircle: 33%;
+
+  --color-ink: var(--ink);
+  --color-pink-soft: var(--pink-soft);
+  --color-info: var(--cyan);
+  --color-warning: var(--orange);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+  --color-warning-soft: var(--orange-soft);
+  --color-success-surface: var(--volt-glow);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -82,26 +97,49 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-faint-foreground: var(--faint-foreground);
+  --color-label-foreground: var(--label-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-surface: var(--destructive-surface);
+  --color-destructive-border: var(--destructive-border);
+  --color-destructive-surface-foreground: var(--destructive-surface-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-outline-strong: var(--dashed);
   --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
 
   --color-surface-rail: var(--surface-rail);
   --color-surface-sidebar: var(--surface-sidebar);
   --color-surface-main: var(--surface-main);
   --color-online: var(--online);
   --color-owner: var(--owner);
+  --color-owner-soft: var(--amber-soft);
+  --color-message: var(--message-foreground);
+  --color-message-hover: var(--message-hover);
 
-  /* app shell column widths */
-  --spacing-rail: 4.5rem;
-  --spacing-sidebar: 15rem;
-  --spacing-members: 15rem;
-  --spacing-header: 3rem;
+  /* the solid drop under primary and danger buttons */
+  --shadow-pop-primary: 0 5px 0 var(--volt-deep);
+  --shadow-pop-primary-lg: 0 6px 0 var(--volt-deep);
+  --shadow-pop-destructive: 0 5px 0 var(--pink-deep);
+  --shadow-focus: 0 0 0 4px var(--volt-glow);
+  --shadow-popover: 0 18px 40px rgb(0 0 0 / 0.5);
+  --shadow-dialog: 0 30px 80px rgb(0 0 0 / 0.6);
+
+  /* app shell column sizes */
+  --spacing-rail: 4.75rem;
+  --spacing-sidebar: 15.75rem;
+  --spacing-members: 15.5rem;
+  --spacing-header: 3.5rem;
+
+  --text-ui: 0.9375rem;
 
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 @layer base {
@@ -116,4 +154,19 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* The dotted backdrop of the full-screen pages outside the app shell. */
+@utility bg-dots {
+  background-color: var(--ink);
+  background-image: radial-gradient(var(--muted) 1.5px, transparent 1.5px);
+  background-size: 28px 28px;
 }

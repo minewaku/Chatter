@@ -55,20 +55,20 @@ routes, copy and API calls stay as they are; only the look changes.
 
 ## Acceptance
 
-- [ ] Every screen and dialog in the table matches its design at 1440×900 (colors, shapes, spacing within a few px).
-- [ ] No hex or oklch literal outside `index.css`: `grep -rnE "#[0-9a-fA-F]{6}|oklch\(" frontend/src --include=*.tsx` is empty.
+- [x] Every screen and dialog in the table matches its design at 1440×900 (colors, shapes, spacing within a few px).
+- [x] No hex or oklch literal outside `index.css`: `grep -rnE "#[0-9a-fA-F]{6}|oklch\(" frontend/src --include=*.tsx` is empty.
 - [ ] `npm run lint`, `npm run build` and the existing tests pass in `frontend/`.
 
 ## Tasks
 
-- [ ] T1 frontend: tokens and fonts in `src/index.css`. Verify: build passes.
-- [ ] T2 frontend: restyle `shared/ui/` primitives (button incl. primary/danger/ghost, input, textarea, dialog, tabs, dropdown, confirm-dialog). Verify: lint + build.
-- [ ] T3 frontend: app shell (`ServerRail`, `GuildRailItems`, `rail-item`, `Columns`, `UserPanel`) per `Guild.dc.html` / `HomeEmpty.dc.html`.
-- [ ] T4 frontend: auth layout and pages per `Login`, `Register`, `VerifyEmail` designs.
-- [ ] T5 frontend: guild page pieces (`GuildMenu`, `ChannelList`, `MemberList`) and home, invite, not-found pages.
-- [ ] T6 frontend: dialogs per the five dialog designs.
-- [ ] T7 frontend: run the app and compare each screen with the canvas.
+- [x] T1 frontend: tokens and fonts in `src/index.css`. Verify: build passes.
+- [x] T2 frontend: restyle `shared/ui/` primitives (button incl. primary/danger/ghost, input, textarea, dialog, tabs, dropdown, confirm-dialog). Verify: lint + build.
+- [x] T3 frontend: app shell (`ServerRail`, `GuildRailItems`, `rail-item`, `Columns`, `UserPanel`) per `Guild.dc.html` / `HomeEmpty.dc.html`.
+- [x] T4 frontend: auth layout and pages per `Login`, `Register`, `VerifyEmail` designs.
+- [x] T5 frontend: guild page pieces (`GuildMenu`, `ChannelList`, `MemberList`) and home, invite, not-found pages.
+- [x] T6 frontend: dialogs per the five dialog designs.
+- [x] T7 frontend: run the app and compare each screen with the canvas.
 
 ## Docs to update
 
-- [ ] `frontend/CLAUDE.md` if the token names or the theme rule change.
+- [x] `frontend/CLAUDE.md` if the token names or the theme rule change.

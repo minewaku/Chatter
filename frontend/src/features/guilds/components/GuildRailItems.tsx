@@ -4,7 +4,7 @@ import { RailItem } from "@/shared/ui/rail-item";
 import { useGuilds } from "../api";
 import { GuildIcon } from "./GuildIcon";
 
-/** The user's guilds as round buttons for the rail; the open one is squared and highlighted. */
+/** The user's guilds as squircle buttons for the rail; the open one is outlined and marked. */
 export function GuildRailItems() {
   const guilds = useGuilds().data ?? [];
   const { pathname } = useLocation();

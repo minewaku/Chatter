@@ -68,7 +68,7 @@ export function useBans(guildId: string, enabled = true) {
 }
 
 /** Puts a guild (from create, join or update) into the list and its detail cache. */
-function useStoreGuild() {
+export function useStoreGuild() {
   const queryClient = useQueryClient();
   return (guild: Guild) => {
     if (!guild.id) return;

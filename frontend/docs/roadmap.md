@@ -45,9 +45,14 @@ constraints, owner reviews screenshots at the end of each phase. Each phase is a
 
 ## Phase 4 — Messages and realtime
 
-- [ ] History with infinite scroll, send with client nonce, edit, delete, reply
-- [ ] Attachments via presigned upload (max 10)
-- [ ] WebSocket: connect/auth, reconnect, message/guild/channel/member events, typing, presence
+Built in the look of the canvas's Concept boards, limited to what the backend serves (`specs/017-concept-pages`).
+
+- [x] History with infinite scroll, send with client nonce, edit, delete, reply
+- [x] Attachments via presigned upload (max 10)
+- [x] WebSocket: connect/auth, reconnect, message/guild/channel/member events, typing, presence
+- [x] Home page per the Concept board: create / join cards, guild cards with role, members and online count
+- [ ] Playwright `e2e/messages.spec.ts` green against the running stack (written, checked so far only against mocks)
+- [ ] Owner reviews `messages.png` and `home.png`
 
 ## Phase 5 — Profile and settings
 

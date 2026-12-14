@@ -1,12 +1,20 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { LogOut, Settings } from "lucide-react";
+import { LogOut, SlidersHorizontal } from "lucide-react";
 import { signOut } from "@/features/auth";
 import { ProfileAvatar, useMyProfile } from "@/features/profile";
+import { useConnectionStatus } from "@/features/realtime";
+import { useSession } from "@/shared/api/session";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 
-/** The signed-in user at the bottom of the sidebar. */
-export function UserPanel() {
+const statusText = { ready: "Online", connecting: "Connecting…", offline: "Offline" } as const;
+const statusDot = { ready: "bg-online", connecting: "bg-warning", offline: "bg-faint-foreground" } as const;
+
+/** The signed-in user (at the bottom of the sidebar, or in a corner of the home page) and the socket's state. */
+export function UserPanel({ className }: { className?: string }) {
+  const status = useConnectionStatus();
   const queryClient = useQueryClient();
+  const userId = useSession((s) => s.userId);
   const profile = useMyProfile().data;
   const name = profile?.displayName || "You";
 
@@ -16,22 +24,29 @@ export function UserPanel() {
   };
 
   return (
-    <div className="flex items-center gap-2">
+    <div className={cn("bg-popover flex items-center gap-2 py-2.5 pr-2.5 pl-3", className)}>
       <div className="relative">
-        <ProfileAvatar name={name} avatarUrl={profile?.avatarUrl} />
-        <span className="bg-online ring-surface-sidebar absolute -right-0.5 -bottom-0.5 size-3 rounded-full ring-2" />
+        <ProfileAvatar name={name} avatarUrl={profile?.avatarUrl} seed={userId ?? undefined} className="size-9" />
+        <span
+          className={cn(
+            "border-popover absolute -right-[3px] -bottom-[3px] box-content size-3 rounded-full border-[3px]",
+            statusDot[status],
+          )}
+        />
       </div>
-      <div className="min-w-0 flex-1 text-sm">
-        <div className="truncate font-medium" data-testid="user-panel-name">
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm font-semibold" data-testid="user-panel-name">
           {name}
         </div>
-        <div className="text-muted-foreground truncate text-xs">Online</div>
+        <div className="text-muted-foreground truncate text-xs" data-testid="connection-status">
+          {statusText[status]}
+        </div>
       </div>
-      <Button variant="ghost" size="icon" aria-label="Settings">
-        <Settings className="size-4" />
+      <Button variant="ghost" size="icon-sm" aria-label="Settings">
+        <SlidersHorizontal className="size-4.5" />
       </Button>
-      <Button variant="ghost" size="icon" aria-label="Sign out" onClick={() => void onSignOut()}>
-        <LogOut className="size-4" />
+      <Button variant="ghost" size="icon-sm" aria-label="Sign out" onClick={() => void onSignOut()}>
+        <LogOut className="size-4.5" />
       </Button>
     </div>
   );

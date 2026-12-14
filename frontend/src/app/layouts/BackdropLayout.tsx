@@ -1,0 +1,16 @@
+import type { ReactNode } from "react";
+import { Link, Outlet } from "react-router";
+import { paths } from "@/shared/paths";
+import { Brand } from "@/shared/ui/brand";
+
+/** Full-screen pages outside the app shell (joining by invite, not found): centered on a dotted backdrop. */
+export function BackdropLayout({ children }: { children?: ReactNode }) {
+  return (
+    <div className="bg-dots relative flex min-h-full items-center justify-center overflow-hidden px-5 py-12">
+      <Link to={paths.home} className="absolute top-10 left-12">
+        <Brand className="gap-2.5 text-[1.375rem]" />
+      </Link>
+      {children ?? <Outlet />}
+    </div>
+  );
+}

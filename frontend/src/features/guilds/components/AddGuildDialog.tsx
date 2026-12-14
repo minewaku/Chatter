@@ -1,30 +1,20 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Plus } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { useNavigate } from "react-router";
 import { z } from "zod";
-import { paths } from "@/shared/paths";
 import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { FormAlert, FormField } from "@/shared/ui/form-field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
-import { type Guild, useCreateGuild, useJoinGuild } from "../api";
-import { guildErrorMessage, inviteCodeFrom } from "../lib";
+import { useCreateGuild, useJoinGuild } from "../api";
+import { guildErrorMessage, inviteCodeFrom, joinErrorMessage } from "../lib";
+import { useOpenGuild } from "../useOpenGuild";
 
 const createSchema = z.object({
   name: z.string().trim().min(1, "Give the guild a name.").max(100, "At most 100 characters."),
 });
 const joinSchema = z.object({ invite: z.string().trim().min(1, "Paste an invite code or link.") });
-
-/** Opens the guild's first channel (a new guild starts with #general). */
-function useOpenGuild(onDone: () => void) {
-  const navigate = useNavigate();
-  return (guild: Guild) => {
-    onDone();
-    const first = guild.channels?.[0]?.id;
-    if (guild.id) navigate(first ? paths.channel(guild.id, first) : paths.guild(guild.id));
-  };
-}
 
 function CreateGuildForm({ onDone }: { onDone: () => void }) {
   const form = useForm({ resolver: zodResolver(createSchema), defaultValues: { name: "" } });
@@ -40,7 +30,7 @@ function CreateGuildForm({ onDone }: { onDone: () => void }) {
     ),
   );
   return (
-    <form className="grid gap-4" noValidate onSubmit={submit}>
+    <form className="grid gap-4.5" noValidate onSubmit={submit}>
       <FormAlert message={create.isError ? guildErrorMessage(create.error) : undefined} />
       <FormField
         id="guild-name"
@@ -50,7 +40,7 @@ function CreateGuildForm({ onDone }: { onDone: () => void }) {
         error={form.formState.errors.name?.message}
         {...form.register("name")}
       />
-      <Button type="submit" disabled={create.isPending}>
+      <Button type="submit" size="lg" disabled={create.isPending}>
         {create.isPending ? "Creating…" : "Create guild"}
       </Button>
     </form>
@@ -62,14 +52,9 @@ function JoinGuildForm({ onDone }: { onDone: () => void }) {
   const open = useOpenGuild(onDone);
   const join = useJoinGuild();
   const submit = form.handleSubmit(({ invite }) => join.mutate(inviteCodeFrom(invite), { onSuccess: open }));
-  const error =
-    join.error instanceof ApiRequestError && join.error.code === "not_found"
-      ? "No invite with that code."
-      : join.error instanceof ApiRequestError && join.error.code === "forbidden"
-        ? "You cannot join this guild."
-        : guildErrorMessage(join.error);
+  const error = joinErrorMessage(join.error);
   return (
-    <form className="grid gap-4" noValidate onSubmit={submit}>
+    <form className="grid gap-4.5" noValidate onSubmit={submit}>
       <FormAlert message={join.isError ? error : undefined} />
       <FormField
         id="guild-invite"
@@ -79,7 +64,7 @@ function JoinGuildForm({ onDone }: { onDone: () => void }) {
         error={form.formState.errors.invite?.message}
         {...form.register("invite")}
       />
-      <Button type="submit" disabled={join.isPending}>
+      <Button type="submit" variant="destructive" size="lg" disabled={join.isPending}>
         {join.isPending ? "Joining…" : "Join guild"}
       </Button>
     </form>
@@ -91,20 +76,20 @@ export function AddGuildDialog({ open, onOpenChange }: { open: boolean; onOpenCh
   const close = () => onOpenChange(false);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+      <DialogContent>
+        <DialogHeader icon={<Plus />}>
           <DialogTitle>Add a guild</DialogTitle>
           <DialogDescription>Start your own guild, or join one with an invite.</DialogDescription>
         </DialogHeader>
-        <Tabs defaultValue="create">
-          <TabsList className="grid w-full grid-cols-2">
+        <Tabs defaultValue="create" className="gap-5.5">
+          <TabsList>
             <TabsTrigger value="create">Create</TabsTrigger>
             <TabsTrigger value="join">Join</TabsTrigger>
           </TabsList>
-          <TabsContent value="create" className="pt-2">
+          <TabsContent value="create">
             <CreateGuildForm onDone={close} />
           </TabsContent>
-          <TabsContent value="join" className="pt-2">
+          <TabsContent value="join">
             <JoinGuildForm onDone={close} />
           </TabsContent>
         </Tabs>

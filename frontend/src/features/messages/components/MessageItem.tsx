@@ -1,0 +1,222 @@
+import { CornerUpLeft, Pencil, Trash2 } from "lucide-react";
+import { type KeyboardEvent, type ReactNode, useState } from "react";
+import { UserAvatar, useDisplayName } from "@/features/profile";
+import { useSession } from "@/shared/api/session";
+import { nameTintFor } from "@/shared/lib/tint";
+import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/button";
+import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
+import { useDeleteMessage, useEditMessage, useReferencedMessage } from "../api";
+import type { Message } from "../cache";
+import { formatTime, messageElementId } from "../lib";
+import { Attachments, MessageText } from "./MessageContent";
+
+function ToolButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant="ghost" size="icon-sm" className="size-7.5" aria-label={label} onClick={onClick}>
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** "↩ replying to @Name  first words…"; clicking it scrolls to the original when it is loaded. */
+function ReplyReference({ channelId, messageId }: { channelId: string; messageId: string }) {
+  const original = useReferencedMessage(channelId, messageId);
+  const name = useDisplayName(original?.authorId);
+  const jump = () =>
+    document.getElementById(messageElementId(messageId))?.scrollIntoView({ block: "center", behavior: "smooth" });
+  return (
+    <button
+      type="button"
+      onClick={jump}
+      className="text-muted-foreground flex max-w-full min-w-0 items-center gap-1.5 text-[0.8125rem]"
+    >
+      <CornerUpLeft className="size-3.5 shrink-0" aria-hidden />
+      {original === null ? (
+        <span className="italic">Original message was deleted</span>
+      ) : original ? (
+        <>
+          <span className="shrink-0">replying to</span>
+          <span className={cn("shrink-0 font-semibold", nameTintFor(original.authorId))}>@{name}</span>
+          <span className="text-faint-foreground truncate">{original.content || "attachment"}</span>
+        </>
+      ) : (
+        <span>replying to a message</span>
+      )}
+    </button>
+  );
+}
+
+function EditBox({ message, channelId, onDone }: { message: Message; channelId: string; onDone: () => void }) {
+  const [text, setText] = useState(message.content ?? "");
+  const edit = useEditMessage(channelId);
+  const save = () => {
+    const content = text.trim();
+    if (content === (message.content ?? "")) return onDone();
+    if (!content && !message.attachments?.length) return;
+    edit.mutate({ message, content }, { onSuccess: onDone });
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Escape") onDone();
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      save();
+    }
+  };
+  return (
+    <div className="flex flex-col gap-1.5">
+      <textarea
+        autoFocus
+        aria-label="Edit message"
+        value={text}
+        maxLength={4000}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={onKeyDown}
+        onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
+        className="bg-secondary border-input focus:border-primary text-ui field-sizing-content max-h-80 min-h-11 w-full resize-none rounded-xl border-[1.5px] px-3.5 py-2.5 outline-none"
+      />
+      <div className="text-faint-foreground text-xs">
+        escape to{" "}
+        <button type="button" className="text-info hover:underline" onClick={onDone}>
+          cancel
+        </button>{" "}
+        · enter to{" "}
+        <button type="button" className="text-info hover:underline" onClick={save}>
+          save
+        </button>
+        {edit.isError && <span className="text-pink-soft ml-2">Could not save the change. Try again.</span>}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * One message. A "continued" message (same author, a few minutes later) drops the avatar and name. Hovering shows
+ * reply, and for the author edit and delete; the guild owner may delete any message.
+ */
+export function MessageItem({
+  message,
+  channelId,
+  continued,
+  authorIsOwner,
+  viewerIsOwner,
+  onReply,
+  onRetry,
+  onDiscard,
+}: {
+  message: Message;
+  channelId: string;
+  continued: boolean;
+  authorIsOwner: boolean;
+  viewerIsOwner: boolean;
+  onReply: (message: Message) => void;
+  onRetry: (message: Message) => void;
+  onDiscard: (message: Message) => void;
+}) {
+  const self = useSession((s) => s.userId);
+  const name = useDisplayName(message.authorId);
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const remove = useDeleteMessage(channelId);
+  const sent = !!message.id;
+  const mine = message.authorId === self;
+
+  const body = (
+    <>
+      {editing ? (
+        <EditBox message={message} channelId={channelId} onDone={() => setEditing(false)} />
+      ) : (
+        message.content && (
+          <div className="flex flex-wrap items-baseline gap-x-1.5">
+            <MessageText content={message.content} />
+            {message.editedAt && <span className="text-faint-foreground text-[0.6875rem]">(edited)</span>}
+          </div>
+        )
+      )}
+      <Attachments channelId={channelId} attachments={message.attachments ?? []} />
+      {message.state === "failed" && (
+        <div className="text-pink-soft flex items-center gap-2 text-xs font-semibold" role="alert">
+          Not sent.
+          <button type="button" className="text-info hover:underline" onClick={() => onRetry(message)}>
+            Retry
+          </button>
+          <button type="button" className="text-faint-foreground hover:underline" onClick={() => onDiscard(message)}>
+            Discard
+          </button>
+        </div>
+      )}
+    </>
+  );
+
+  return (
+    <article
+      id={message.id ? messageElementId(message.id) : undefined}
+      aria-label={`${name}: ${message.content ?? ""}`}
+      data-testid="message"
+      className={cn(
+        "group hover:bg-message-hover focus-within:bg-message-hover relative flex gap-3.5 px-5",
+        continued ? "py-0.5" : "mt-2 py-1.5",
+        message.state === "sending" && "opacity-60",
+        editing && "bg-message-hover",
+      )}
+    >
+      {continued ? (
+        <time className="text-faint-foreground w-10 shrink-0 pt-0.5 text-right text-[0.6875rem] opacity-0 group-hover:opacity-100">
+          {formatTime(message.createdAt)}
+        </time>
+      ) : (
+        <UserAvatar userId={message.authorId} className="size-10" />
+      )}
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        {message.replyTo && <ReplyReference channelId={channelId} messageId={message.replyTo} />}
+        {!continued && (
+          <div className="flex items-baseline gap-2">
+            <strong className={cn("font-semibold", nameTintFor(message.authorId))}>{name}</strong>
+            {authorIsOwner && (
+              <span className="bg-owner text-ink rounded-[0.375rem] px-1.5 py-px text-[0.625rem] font-bold">OWNER</span>
+            )}
+            <time className="text-faint-foreground text-xs" dateTime={message.createdAt}>
+              {formatTime(message.createdAt)}
+            </time>
+          </div>
+        )}
+        {body}
+      </div>
+      {sent && !editing && (
+        <div className="bg-card border-input absolute -top-3.5 right-5 hidden gap-0.5 rounded-xl border p-[3px] group-focus-within:flex group-hover:flex">
+          <ToolButton label="Reply" onClick={() => onReply(message)}>
+            <CornerUpLeft className="size-4.5" />
+          </ToolButton>
+          {mine && (
+            <ToolButton label="Edit" onClick={() => setEditing(true)}>
+              <Pencil className="size-4" />
+            </ToolButton>
+          )}
+          {(mine || viewerIsOwner) && (
+            <ToolButton label="Delete" onClick={() => setDeleting(true)}>
+              <Trash2 className="text-pink-soft size-4" />
+            </ToolButton>
+          )}
+        </div>
+      )}
+      {deleting && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => !open && setDeleting(false)}
+          title="Delete message?"
+          description={mine ? "This cannot be undone." : `This deletes ${name}'s message for everyone.`}
+          confirmLabel="Delete"
+          pending={remove.isPending}
+          error={remove.isError ? "Could not delete the message. Try again." : undefined}
+          onConfirm={() => remove.mutate(message.id!, { onSuccess: () => setDeleting(false) })}
+        />
+      )}
+    </article>
+  );
+}

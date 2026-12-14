@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Trash2 } from "lucide-react";
+import { Hash, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
@@ -10,7 +10,7 @@ import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
 import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
-import { FormAlert, FormField } from "@/shared/ui/form-field";
+import { FieldError, FormAlert, FormField } from "@/shared/ui/form-field";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
 import { useCreateChannel, useDeleteChannel, useUpdateChannel } from "../api";
@@ -40,7 +40,11 @@ function ChannelForm({
   const { errors } = form.formState;
   const setFieldErrors = (e: ApiRequestError) => applyFieldErrors(e, ["name", "topic"], form.setError);
   return (
-    <form className="grid gap-4" noValidate onSubmit={form.handleSubmit((values) => onSubmit(values, setFieldErrors))}>
+    <form
+      className="grid gap-4.5"
+      noValidate
+      onSubmit={form.handleSubmit((values) => onSubmit(values, setFieldErrors))}
+    >
       <FormAlert message={error ? guildErrorMessage(error) : undefined} />
       <FormField
         id="channel-name"
@@ -53,11 +57,11 @@ function ChannelForm({
       <div className="grid gap-2">
         <Label htmlFor="channel-topic">Topic</Label>
         <Textarea id="channel-topic" rows={2} placeholder="What is this channel about?" {...form.register("topic")} />
-        {errors.topic && <p className="text-destructive text-sm">{errors.topic.message}</p>}
+        {errors.topic?.message && <FieldError>{errors.topic.message}</FieldError>}
       </div>
       <DialogFooter className="sm:justify-between">
-        <div>{extra}</div>
-        <Button type="submit" disabled={pending}>
+        {extra}
+        <Button type="submit" size="lg" className={extra ? undefined : "w-full"} disabled={pending}>
           {submitLabel}
         </Button>
       </DialogFooter>
@@ -72,8 +76,8 @@ export function CreateChannelDialog({ guildId, open, onOpenChange }: DialogProps
   const create = useCreateChannel(guildId);
   return (
     <Dialog open={open} onOpenChange={(next) => (create.reset(), onOpenChange(next))}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+      <DialogContent>
+        <DialogHeader icon={<Hash />}>
           <DialogTitle>Create a channel</DialogTitle>
           <DialogDescription>Every member of the guild can read and write in it.</DialogDescription>
         </DialogHeader>
@@ -116,8 +120,8 @@ export function EditChannelDialog({ channel, open, onOpenChange }: DialogProps &
   return (
     <>
       <Dialog open={open} onOpenChange={(next) => (update.reset(), onOpenChange(next))}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
+        <DialogContent>
+          <DialogHeader icon={<Hash />}>
             <DialogTitle>Edit channel</DialogTitle>
             <DialogDescription>#{channel.name}</DialogDescription>
           </DialogHeader>
@@ -139,7 +143,7 @@ export function EditChannelDialog({ channel, open, onOpenChange }: DialogProps &
                 })
               }
               extra={
-                <Button type="button" variant="ghost" className="text-destructive" onClick={() => setConfirming(true)}>
+                <Button type="button" variant="destructive-outline" size="lg" onClick={() => setConfirming(true)}>
                   <Trash2 /> Delete channel
                 </Button>
               }
@@ -153,6 +157,7 @@ export function EditChannelDialog({ channel, open, onOpenChange }: DialogProps &
         title={`Delete #${channel.name}?`}
         description="Every message in it is deleted for everyone. This cannot be undone."
         confirmLabel="Delete channel"
+        icon={<Trash2 />}
         pending={remove.isPending}
         error={remove.isError ? guildErrorMessage(remove.error) : undefined}
         onConfirm={() =>

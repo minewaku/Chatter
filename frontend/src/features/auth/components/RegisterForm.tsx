@@ -7,7 +7,8 @@ import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
 import { Button } from "@/shared/ui/button";
 import { register } from "../api";
 import { registerSchema, type RegisterValues } from "../schemas";
-import { FormAlert, FormField } from "@/shared/ui/form-field";
+import { FormAlert } from "@/shared/ui/form-field";
+import { AuthField } from "./AuthField";
 
 const FIELDS = ["email", "username", "birthday", "password"] as const;
 
@@ -54,9 +55,9 @@ export function RegisterForm() {
         : undefined;
 
   return (
-    <form className="grid gap-4" noValidate onSubmit={form.handleSubmit((values) => submit.mutate(values))}>
+    <form className="grid gap-4.5" noValidate onSubmit={form.handleSubmit((values) => submit.mutate(values))}>
       <FormAlert message={formError} />
-      <FormField
+      <AuthField
         id="register-email"
         label="Email"
         type="email"
@@ -64,14 +65,14 @@ export function RegisterForm() {
         error={errors.email?.message}
         {...form.register("email")}
       />
-      <FormField
+      <AuthField
         id="register-username"
         label="Username"
         autoComplete="username"
         error={errors.username?.message}
         {...form.register("username")}
       />
-      <FormField
+      <AuthField
         id="register-birthday"
         label="Birthday"
         type="date"
@@ -79,7 +80,7 @@ export function RegisterForm() {
         error={errors.birthday?.message}
         {...form.register("birthday")}
       />
-      <FormField
+      <AuthField
         id="register-password"
         label="Password"
         type="password"
@@ -87,7 +88,7 @@ export function RegisterForm() {
         error={errors.password?.message}
         {...form.register("password")}
       />
-      <Button type="submit" className="w-full" disabled={submit.isPending}>
+      <Button type="submit" size="xl" className="mt-1 w-full" disabled={submit.isPending}>
         {submit.isPending ? "Creating account…" : "Register"}
       </Button>
     </form>

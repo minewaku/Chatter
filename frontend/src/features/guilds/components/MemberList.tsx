@@ -1,6 +1,10 @@
-import { Crown, MoreHorizontal } from "lucide-react";
+import { CircleAlert, Crown, MoreHorizontal } from "lucide-react";
 import { useState } from "react";
 import { UserAvatar, useDisplayName } from "@/features/profile";
+import { useGuildPresence, useOnlineMap } from "@/features/realtime";
+import { useSession } from "@/shared/api/session";
+import { nameTintFor } from "@/shared/lib/tint";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import {
@@ -20,10 +24,12 @@ type Action = { kind: "kick" | "ban" | "transfer"; userId: string; name: string 
 
 function MemberRow({
   member,
+  online,
   canManage,
   onAction,
 }: {
   member: Member;
+  online: boolean;
   canManage: boolean;
   onAction: (action: Action) => void;
 }) {
@@ -31,10 +37,26 @@ function MemberRow({
   const name = useDisplayName(userId);
   const act = (kind: Action["kind"]) => () => onAction({ kind, userId, name });
   return (
-    <li className="group hover:bg-accent/60 flex items-center gap-2 rounded-md px-2 py-1.5" data-testid="member-row">
-      <UserAvatar userId={userId} />
-      <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
-      {member.owner && <Crown className="text-owner size-4" aria-label="Owner" />}
+    <li className="group hover:bg-muted flex items-center gap-2.5 rounded-md px-2 py-1.5" data-testid="member-row">
+      <span className={cn("relative shrink-0", !online && "opacity-45 grayscale")}>
+        <UserAvatar userId={userId} />
+        {online && (
+          <span
+            className="bg-online border-surface-sidebar absolute -right-[3px] -bottom-[3px] box-content size-2.5 rounded-full border-[3px]"
+            aria-label="Online"
+            role="img"
+          />
+        )}
+      </span>
+      <span
+        className={cn(
+          "text-ui min-w-0 flex-1 truncate font-semibold",
+          online ? nameTintFor(userId) : "text-faint-foreground font-medium",
+        )}
+      >
+        {name}
+      </span>
+      {member.owner && <Crown className="text-owner size-4.5 fill-current" role="img" aria-label="Owner" />}
       {canManage && !member.owner && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -42,7 +64,7 @@ function MemberRow({
               variant="ghost"
               size="icon-xs"
               aria-label={`Manage ${name}`}
-              className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+              className="bg-input text-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
             >
               <MoreHorizontal />
             </Button>
@@ -75,7 +97,16 @@ export function MemberList({ guild }: { guild: Guild }) {
   const transfer = useTransferOwnership(guildId);
   const mutation = action?.kind === "kick" ? kick : action?.kind === "ban" ? ban : transfer;
 
-  const sorted = [...(members.data ?? [])].sort((a, b) => Number(!!b.owner) - Number(!!a.owner));
+  useGuildPresence(guildId);
+  const onlineMap = useOnlineMap();
+  const self = useSession((s) => s.userId);
+  const isOnline = (m: Member) => !!m.userId && (onlineMap[m.userId] === true || m.userId === self);
+  const list = members.data ?? [];
+  const groups = [
+    { label: "Owner", members: list.filter((m) => m.owner) },
+    { label: "Online", members: list.filter((m) => !m.owner && isOnline(m)) },
+    { label: "Offline", members: list.filter((m) => !m.owner && !isOnline(m)) },
+  ].filter((group) => group.members.length > 0);
   const close = () => {
     setAction(null);
     setReason("");
@@ -107,17 +138,29 @@ export function MemberList({ guild }: { guild: Guild }) {
 
   return (
     <>
-      <div className="text-muted-foreground mb-2 px-2 text-xs font-semibold uppercase">
-        Members{members.data ? ` — ${members.data.length}` : ""}
-      </div>
       {members.isError ? (
         <p className="text-muted-foreground px-2 text-sm">Could not load the members.</p>
       ) : (
-        <ul className="grid gap-0.5" aria-label="Members">
-          {sorted.map((member) => (
-            <MemberRow key={member.userId} member={member} canManage={isOwner} onAction={setAction} />
+        <div className="flex flex-col gap-3.5" aria-label="Members" role="group">
+          {groups.map((group) => (
+            <section key={group.label}>
+              <h3 className="text-faint-foreground px-2 pt-1 pb-1.5 font-sans text-[0.6875rem] font-bold tracking-[0.08em] uppercase">
+                {group.label} — {group.members.length}
+              </h3>
+              <ul className="grid gap-0.5" aria-label={group.label}>
+                {group.members.map((member) => (
+                  <MemberRow
+                    key={member.userId}
+                    member={member}
+                    online={isOnline(member)}
+                    canManage={isOwner}
+                    onAction={setAction}
+                  />
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
       <ConfirmDialog
         open={!!action}
@@ -125,6 +168,8 @@ export function MemberList({ guild }: { guild: Guild }) {
         title={copy.title}
         description={copy.text}
         confirmLabel={copy.label}
+        icon={action?.kind === "transfer" ? <Crown /> : <CircleAlert />}
+        tone={action?.kind === "transfer" ? "owner" : "destructive"}
         pending={mutation.isPending}
         error={mutation.isError ? guildErrorMessage(mutation.error) : undefined}
         onConfirm={confirm}

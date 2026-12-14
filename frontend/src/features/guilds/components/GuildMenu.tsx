@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut, Settings, UserPlus } from "lucide-react";
+import { ChevronDown, LogOut, SlidersHorizontal, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { paths } from "@/shared/paths";
@@ -27,18 +27,18 @@ export function GuildMenu({ guild }: { guild: Guild }) {
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger className="hover:bg-accent/60 -mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left outline-none">
+        <DropdownMenuTrigger className="hover:bg-secondary data-[state=open]:bg-secondary focus-visible:ring-ring/60 -mx-2 flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md p-2 text-left outline-none focus-visible:ring-[3px]">
           <span className="min-w-0 flex-1 truncate">{guild.name}</span>
-          <ChevronDown className="size-4 shrink-0" aria-hidden />
+          <ChevronDown className="text-muted-foreground size-4.5 shrink-0" aria-hidden />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-56">
+        <DropdownMenuContent align="start" className="w-58">
           {isOwner && (
             <>
               <DropdownMenuItem onSelect={() => setOpen("invite")}>
                 <UserPlus /> Invite people
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setOpen("settings")}>
-                <Settings /> Guild settings
+                <SlidersHorizontal /> Guild settings
               </DropdownMenuItem>
             </>
           )}
@@ -46,7 +46,7 @@ export function GuildMenu({ guild }: { guild: Guild }) {
             <>
               {guild.description && (
                 <>
-                  <p className="text-muted-foreground px-2 py-1.5 text-xs">{guild.description}</p>
+                  <p className="text-muted-foreground px-2.5 py-2 text-xs leading-snug">{guild.description}</p>
                   <DropdownMenuSeparator />
                 </>
               )}
@@ -70,6 +70,8 @@ export function GuildMenu({ guild }: { guild: Guild }) {
         title={`Leave ${guild.name}?`}
         description="You can only come back with a new invite."
         confirmLabel="Leave guild"
+        icon={<LogOut />}
+        tone="warning"
         pending={leave.isPending}
         error={leave.isError ? guildErrorMessage(leave.error) : undefined}
         onConfirm={() =>

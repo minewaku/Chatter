@@ -24,6 +24,8 @@ Read these, **not** the Java code under `../services/` and **not** `../specs/` (
 All traffic goes through the API gateway (`:5001`), paths `/api/v1/...`; the WebSocket is `/api/v1/ws`.
 Images: profiles return full URLs; guilds return only `iconId`, and `features/guilds/lib.ts` builds the URL from
 `VITE_STORAGE_PUBLIC_URL` (put it in `.env.local`, see `.env.example`; same value as `PROFILE_PUBLIC_BASE_URL`).
+Message attachments are read from the same address, `{VITE_STORAGE_PUBLIC_URL}/messages/{channelId}/{attachmentId}`
+(`features/messages/lib.ts`).
 The Vite dev server proxies `/api` to the gateway so the refresh cookie stays same-origin.
 
 ## Auth rules
@@ -43,6 +45,9 @@ src/
 ```
 
 A feature never imports from another feature's internals; share through `shared/` or the feature's `index.ts`.
+`realtime` owns the socket, presence, typing and connection status and imports no other feature; `messages` and
+`guilds` apply socket events to their own caches with `useMessageEvents()` / `useGuildEvents()` (mounted in
+`AppShell`), via `useDispatch` and `useOnReady` from `realtime`.
 `features/` and `shared/` never import from `app/` or `pages/`, and `shared/` never imports a feature; ESLint enforces
 these rules.
 
@@ -59,3 +64,9 @@ IDENTITY_ACCESS_MAIL_SSL=false`; container `mailpit-chatter`, UI at `:8025`). `e
 
 Pages compose `Sidebar`, `MainColumn`, `RightColumn`, `EmptyState` from `app/layouts/Columns.tsx`; colors and column
 widths are Tailwind tokens from `src/index.css` (`bg-surface-rail`, `w-sidebar`, `h-header`, `bg-online`, ...).
+
+The look is "Ink & Volt" and dark only. `primary` is lime with `ink` text, `destructive` is pink (`text-pink-soft` for
+pink text), plus `info`, `warning`, `violet` and `owner`; headings use `font-display` (Space Grotesk), code
+`font-mono` (JetBrains Mono). A user's name is colored with `nameTintFor(userId)` from `shared/lib/tint.ts`, which
+matches their avatar. A custom token in the `text-*`, `radius-*` or `shadow-*` namespaces must also be listed in
+`src/shared/lib/utils.ts`, or tailwind-merge drops classes. Dialog headers take `icon` and `tone`.

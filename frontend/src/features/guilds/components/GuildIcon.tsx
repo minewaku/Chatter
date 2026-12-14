@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { tintFor } from "@/shared/lib/tint";
 import { cn } from "@/shared/lib/utils";
 import type { Guild } from "../api";
 import { guildIconUrl, guildInitials } from "../lib";
@@ -11,7 +12,14 @@ export function GuildIcon({ guild, className }: { guild: Guild; className?: stri
     return <img src={url} alt="" className={cn("size-full object-cover", className)} onError={() => setFailed(url)} />;
   }
   return (
-    <span className={cn("text-sm font-semibold", className)} aria-hidden>
+    <span
+      className={cn(
+        "font-display flex size-full items-center justify-center text-[1.0625rem] font-bold",
+        tintFor(guild.id, "guild"),
+        className,
+      )}
+      aria-hidden
+    >
       {guildInitials(guild.name)}
     </span>
   );
