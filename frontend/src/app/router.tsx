@@ -6,6 +6,7 @@ import { InvitePage } from "@/pages/InvitePage";
 import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { RegisterPage } from "@/pages/RegisterPage";
+import { EmailChangeConfirmPage, VerifyEmailConfirmPage } from "@/pages/MailedLinkPages";
 import { VerifyEmailPage } from "@/pages/VerifyEmailPage";
 import { AppShell } from "./layouts/AppShell";
 import { AuthLayout } from "./layouts/AuthLayout";
@@ -14,6 +15,9 @@ import { paths } from "@/shared/paths";
 
 export const router = createBrowserRouter([
   { path: "/", element: <Navigate to={paths.home} replace /> },
+  // public: opened from an email, signed in or not
+  { path: paths.verifyEmailConfirm, element: <VerifyEmailConfirmPage /> },
+  { path: paths.emailChangeConfirm, element: <EmailChangeConfirmPage /> },
   {
     element: <AuthLayout />,
     children: [

@@ -20,8 +20,11 @@ test("register, verify, sign in, reload keeps the session, sign out", async ({ p
   await expect(page.getByRole("alert")).toContainText("not verified");
 
   const token = await verificationToken(page.request, user.email);
-  await page.goto(`/verify-email?token=${encodeURIComponent(token)}`);
-  await expect(page.getByText("Email verified")).toBeVisible();
+  await page.goto(`/verify-email/confirm?token=${encodeURIComponent(token)}`);
+  await expect(page.getByRole("heading", { name: "Email verified" })).toBeVisible();
+  await page.screenshot(shot("link-verified"));
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Already verified" })).toBeVisible();
 
   await signIn(page, user);
   await expect(page).toHaveURL(/\/channels\/@me$/);

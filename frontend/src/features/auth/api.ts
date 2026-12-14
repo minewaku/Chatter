@@ -31,3 +31,7 @@ export async function confirmVerification(token: string) {
 export async function resendVerification(email: string) {
   unwrap(await identityApi.POST("/api/v1/auth/verification/resend", { body: { email } }));
 }
+
+export async function confirmEmailChange(token: string) {
+  return unwrap(await identityApi.GET("/api/v1/users/email-change/confirm", { params: { query: { token } } }));
+}

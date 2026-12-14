@@ -1,4 +1,5 @@
 export { signOut } from "./api";
+export { ConfirmEmailChange, ConfirmVerification } from "./components/LinkResult";
 export { RegisterForm } from "./components/RegisterForm";
 export { SignInForm } from "./components/SignInForm";
 export { VerifyEmail } from "./components/VerifyEmail";

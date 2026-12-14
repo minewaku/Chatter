@@ -20,16 +20,16 @@ public record VerificationMailProperties(
             subject = "Verify your Chatter email";
         }
         if (publicBaseUrl == null || publicBaseUrl.isBlank()) {
-            publicBaseUrl = "http://localhost:5001";
+            publicBaseUrl = "http://localhost:5100";
         }
         if (confirmPath == null || confirmPath.isBlank()) {
-            confirmPath = "/api/v1/auth/verification/confirm";
+            confirmPath = "/verify-email/confirm";
         }
         if (emailChangeSubject == null || emailChangeSubject.isBlank()) {
             emailChangeSubject = "Confirm your new Chatter email";
         }
         if (emailChangeConfirmPath == null || emailChangeConfirmPath.isBlank()) {
-            emailChangeConfirmPath = "/api/v1/users/email-change/confirm";
+            emailChangeConfirmPath = "/email-change/confirm";
         }
         URI base = URI.create(publicBaseUrl);
         if (base.getScheme() == null || !base.getScheme().startsWith("http") || base.getHost() == null) {

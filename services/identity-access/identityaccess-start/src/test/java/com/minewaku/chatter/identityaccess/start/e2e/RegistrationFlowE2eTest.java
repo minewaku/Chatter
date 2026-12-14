@@ -31,7 +31,7 @@ class RegistrationFlowE2eTest extends E2eSupport {
         assertThat(beforeVerification.text("code")).isEqualTo("authentication_failed");
 
         // the link's base address is the shared gateway.public-base-url seeded into Vault
-        assertThat(mail.wasSentTo(email, GATEWAY_URL + "/api/v1/auth/verification/confirm?token="))
+        assertThat(mail.wasSentTo(email, GATEWAY_URL + "/verify-email/confirm?token="))
                 .isTrue();
 
         String token = mail.latestTokenFor(email).orElseThrow();

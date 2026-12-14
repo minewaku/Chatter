@@ -202,15 +202,21 @@ sequenceDiagram
 ## Email verification and email change
 
 - A new account starts as `PENDING_VERIFICATION`; signing in to it fails with `authentication_failed`. Registration mails a link to
-  `{gateway.public-base-url}/api/v1/auth/verification/confirm?token=…`; the token lives 24 hours and Redis keeps only its
-  digest. Opening the link makes the account `ACTIVE`.
+  `{gateway.public-base-url}/verify-email/confirm?token=…`; the token lives 24 hours and Redis keeps only its
+  digest. The link opens a page of the web client, which calls `GET /api/v1/auth/verification/confirm` and shows the
+  outcome; that call makes the account `ACTIVE`.
 - Registering again with the address of a pending account answers `409 verification_pending`; ask for a resend instead.
   A resend answers 202 for every well-formed address and mails only a pending account, so it does not tell whether the
   address has an account.
-- An email change keeps the current address until the link mailed to the new address is opened. The password is checked
+- An email change keeps the current address until the link mailed to the new address is opened. That link is
+  `{gateway.public-base-url}/email-change/confirm?token=…`, a web client page that calls
+  `GET /api/v1/users/email-change/confirm`. The password is checked
   before anything else, so a caller who cannot prove it learns nothing about which addresses are taken.
 
-Mail is rendered from the Thymeleaf templates in `identityaccess-infrastructure/src/main/resources/templates/`.
+Mail is rendered from the Thymeleaf templates in `identityaccess-infrastructure/src/main/resources/templates/`
+(Ink & Volt look; tables and inline styles only, so mail clients keep it). The public base URL must serve the web
+client (which proxies `/api` to the gateway); the page paths are `identity-access.verification.mail.confirm-path` and
+`email-change-confirm-path`, and they must match `frontend/src/shared/paths.ts`.
 
 ## Account closure
 

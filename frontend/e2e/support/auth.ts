@@ -20,7 +20,7 @@ export async function verificationToken(request: APIRequestContext, email: strin
         const id = (await search.json()).messages?.[0]?.ID as string | undefined;
         if (!id) return undefined;
         const message = await (await request.get(`${MAILPIT}/api/v1/message/${id}`)).json();
-        token = /verification\/confirm\?token=([\w.~%-]+)/.exec(`${message.Text}\n${message.HTML}`)?.[1];
+        token = /verify-email\/confirm\?token=([\w.~%-]+)/.exec(`${message.Text}\n${message.HTML}`)?.[1];
         return token;
       },
       { message: `verification mail to ${email}`, timeout: 20_000 },

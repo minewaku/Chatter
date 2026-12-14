@@ -1,13 +1,23 @@
 import { cn } from "@/shared/lib/utils";
 
 /** The "C" mark on a tilted tile and the product name. `inverted` is for the lime panel. */
-export function Brand({ inverted = false, className }: { inverted?: boolean; className?: string }) {
+export function Brand({
+  inverted = false,
+  className,
+  markClassName,
+}: {
+  inverted?: boolean;
+  className?: string;
+  /** Overrides the mark's color, e.g. to match a panel that is not lime. */
+  markClassName?: string;
+}) {
   return (
     <span className={cn("font-display flex items-center gap-3 text-2xl font-bold tracking-tight", className)}>
       <span
         className={cn(
           "flex size-11 -rotate-6 items-center justify-center rounded-xl",
           inverted ? "bg-ink text-primary" : "bg-primary text-ink",
+          markClassName,
         )}
       >
         <svg

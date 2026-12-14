@@ -1,66 +1,27 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { Check, Mail, X } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { Check, Mail } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { useLocation, useSearchParams } from "react-router";
+import { useLocation } from "react-router";
 import { paths } from "@/shared/paths";
 import { ApiRequestError } from "@/shared/api/errors";
 import { Button } from "@/shared/ui/button";
 import { AuthFooter, AuthHeading } from "@/shared/ui/auth-heading";
-import { confirmVerification, resendVerification } from "../api";
+import { resendVerification } from "../api";
 import { resendSchema, type ResendValues } from "../schemas";
 import type { RegisteredState } from "./RegisterForm";
 import { FormAlert } from "@/shared/ui/form-field";
 import { AuthField } from "./AuthField";
 
-/**
- * With `?token=`: confirms it. Without: "check your inbox" plus a resend form. The mailed link currently points at the
- * gateway (identity-access), so the token branch only runs if that link is ever switched to this route.
- */
+/** "Check your inbox" plus a resend form, shown after registering. The mailed link lands on `ConfirmVerification`. */
 export function VerifyEmail() {
-  const token = useSearchParams()[0].get("token");
-  return token ? <ConfirmToken token={token} /> : <CheckInbox />;
+  return <CheckInbox />;
 }
 
-function ConfirmToken({ token }: { token: string }) {
-  const result = useQuery({
-    queryKey: ["verification", token],
-    queryFn: () => confirmVerification(token),
-    retry: false,
-  });
-  const failed = result.error instanceof ApiRequestError && result.error.code === "invalid_or_expired_token";
-
+function InboxTile() {
   return (
-    <>
-      <StatusTile status={result.isPending ? "waiting" : result.isSuccess ? "done" : "failed"} />
-      <AuthHeading
-        title={result.isPending ? "Verifying…" : result.isSuccess ? "Email verified" : "Verification failed"}
-      >
-        {result.isPending
-          ? "One moment."
-          : result.isSuccess
-            ? "You can sign in now."
-            : failed
-              ? "This link is invalid or has expired. Send yourself a new one below."
-              : "Something went wrong. Try the link again."}
-      </AuthHeading>
-      {result.isError && <ResendForm />}
-      <SignInFooter />
-    </>
-  );
-}
-
-const tiles = {
-  waiting: { icon: Mail, className: "bg-info" },
-  done: { icon: Check, className: "bg-primary" },
-  failed: { icon: X, className: "bg-destructive" },
-};
-
-function StatusTile({ status }: { status: keyof typeof tiles }) {
-  const { icon: Icon, className } = tiles[status];
-  return (
-    <span className={`text-ink flex size-16 -rotate-6 items-center justify-center rounded-[1.25rem] ${className}`}>
-      <Icon className="size-7.5" strokeWidth={2.2} aria-hidden />
+    <span className="bg-info text-ink flex size-16 -rotate-6 items-center justify-center rounded-[1.25rem]">
+      <Mail className="size-7.5" strokeWidth={2.2} aria-hidden />
     </span>
   );
 }
@@ -69,7 +30,7 @@ function CheckInbox() {
   const state = useLocation().state as RegisteredState | null;
   return (
     <>
-      <StatusTile status="waiting" />
+      <InboxTile />
       <AuthHeading title="Verify your email">
         {state?.email ? (
           state.verificationMailSent ? (
@@ -93,7 +54,7 @@ function CheckInbox() {
   );
 }
 
-function ResendForm({ email = "" }: { email?: string }) {
+export function ResendForm({ email = "" }: { email?: string }) {
   const form = useForm<ResendValues>({ resolver: zodResolver(resendSchema), defaultValues: { email } });
   const resend = useMutation({ mutationFn: (values: ResendValues) => resendVerification(values.email) });
   const tooOften = resend.error instanceof ApiRequestError && resend.error.code === "too_many_attempts";

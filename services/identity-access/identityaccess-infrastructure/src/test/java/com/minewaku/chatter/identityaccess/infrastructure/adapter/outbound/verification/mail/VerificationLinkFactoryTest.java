@@ -12,7 +12,7 @@ class VerificationLinkFactoryTest {
         var factory = new VerificationLinkFactory(new VerificationMailProperties(null, null, null, null, null, null));
 
         assertThat(factory.linkFor("tok123"))
-                .isEqualTo("http://localhost:5001/api/v1/auth/verification/confirm?token=tok123");
+                .isEqualTo("http://localhost:5100/verify-email/confirm?token=tok123");
     }
 
     @Test
@@ -50,7 +50,7 @@ class VerificationLinkFactoryTest {
         var factory = new VerificationLinkFactory(new VerificationMailProperties(null, null, null, null, null, null));
 
         assertThat(factory.emailChangeLinkFor("tok123"))
-                .isEqualTo("http://localhost:5001/api/v1/users/email-change/confirm?token=tok123");
+                .isEqualTo("http://localhost:5100/email-change/confirm?token=tok123");
     }
 
     @Test
@@ -68,6 +68,6 @@ class VerificationLinkFactoryTest {
         var properties = new VerificationMailProperties(null, null, null, null, " ", "");
 
         assertThat(properties.emailChangeSubject()).isEqualTo("Confirm your new Chatter email");
-        assertThat(properties.emailChangeConfirmPath()).isEqualTo("/api/v1/users/email-change/confirm");
+        assertThat(properties.emailChangeConfirmPath()).isEqualTo("/email-change/confirm");
     }
 }
