@@ -7,9 +7,9 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     ...devices["Desktop Chrome"],
-    baseURL: "http://localhost:5173",
+    baseURL: "http://localhost:5100",
     viewport: { width: 1440, height: 900 },
     trace: "retain-on-failure",
   },
-  webServer: { command: "npm run dev", url: "http://localhost:5173", reuseExistingServer: true },
+  webServer: { command: "npm run dev", url: "http://localhost:5100", reuseExistingServer: true },
 });

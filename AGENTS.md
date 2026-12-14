@@ -27,7 +27,8 @@ Do not modify sibling services unless explicitly required.
 - Shared infrastructure (Docker Compose components, Vault) runs only from the main checkout, which holds the `data/`
   folders, `.env` files and `.vault-init`. From a worktree, use the running infrastructure; never run `docker compose up`
   or the Vault start scripts there.
-- Spring services take ports upward from 5000. Outside traffic goes through the api-gateway.
+- Spring services take ports upward from 5000. The frontend uses 5100 (Vite dev server) and 5101 (built app,
+  `npm run preview`); Chatter keeps to 5000-5199. Outside traffic goes through the api-gateway.
 
 ## Specs and documentation
 
