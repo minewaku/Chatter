@@ -13,4 +13,5 @@ See the [bootstrap runbook](docs/runbooks/bootstrap.md) for full details (token 
 
 ## Notes
 - The compose file expects the shared `chatter-net` network to exist (created automatically when other stacks run).
-- `kafka-ui-chatter` is listed as a dependency because the tunnel typically exposes that UI. Adjust `depends_on` as you add new services.
+- The tunnel has no compose dependencies: it can start before or after the services it exposes. Which public hostname
+  reaches which local service is set on the tunnel in the Zero Trust dashboard.

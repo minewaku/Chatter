@@ -10,7 +10,7 @@
    ```
 
 3. **Start the Tunnel**  
-   ```powershell
+   ```bash
    docker compose -p cloudflared_chatter -f docker-compose.yml up -d
    ```
 
@@ -19,10 +19,11 @@
    - Visit the Zero Trust dashboard to confirm healthy status.
 
 5. **Stop the Tunnel**  
-   ```powershell
+   ```bash
    docker compose -p cloudflared_chatter -f docker-compose.yml down
    ```
 
 6. **Expose Additional Services**  
-   - Edit `docker-compose.yml` to include new dependencies.  
-   - Update the Cloudflare tunnel configuration (public hostname → local service) via the dashboard.
+   - Add a public hostname → local service on the tunnel in the Zero Trust dashboard; `docker-compose.yml` does not change.  
+   - Containers on `chatter-net` are reachable by container name; services on the host through `host.docker.internal`
+     or the host's address.

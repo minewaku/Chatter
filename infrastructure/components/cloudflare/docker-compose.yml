@@ -1,19 +1,19 @@
-version: '3.8'
-
-networks:
-  chatter-net:
-    name: chatter-net
-
 services:
   cloudflared-chatter:
     image: cloudflare/cloudflared:latest
     container_name: cloudflared-chatter
-    restart: always
-    environment:
-      # Token from Zero Trust -> Networks -> Tunnels, set in .env
-      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in .env}
+    restart: unless-stopped
+    # Token from Zero Trust > Networks > Tunnels, set in .env. Which hostnames reach which
+    # service is configured on the tunnel in the dashboard, not here.
     command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in .env}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # services run on the host (e.g. the gateway on 5001)
     networks:
       - chatter-net
-    depends_on:
-      - kafka-ui-chatter
+
+networks:
+  chatter-net:
+    name: chatter-net
+    driver: bridge
