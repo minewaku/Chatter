@@ -4,6 +4,9 @@ import type { Attachment, Message } from "./cache";
 export const messageElementId = (messageId: string) => `message-${messageId}`;
 
 const storage = import.meta.env.VITE_STORAGE_PUBLIC_URL?.replace(/\/+$/, "");
+if (import.meta.env.DEV && !storage) {
+  console.warn("VITE_STORAGE_PUBLIC_URL is not set: attachments show as file cards and guild icons as initials.");
+}
 
 /** Where an attachment can be read; undefined without `VITE_STORAGE_PUBLIC_URL`. Same bucket as guild icons. */
 export function attachmentUrl(channelId: string | undefined, attachment: Attachment): string | undefined {
@@ -11,8 +14,15 @@ export function attachmentUrl(channelId: string | undefined, attachment: Attachm
   return `${storage}/messages/${channelId}/${attachment.id}`;
 }
 
-export function isImage(attachment: Attachment): boolean {
-  return /^image\/(png|jpe?g|gif|webp|avif)$/.test(attachment.contentType ?? "");
+export type MediaKind = "image" | "video" | "audio";
+
+/** Which inline player a content type gets: only formats browsers play themselves; anything else is a file card. */
+export function mediaKind(contentType: string | undefined): MediaKind | undefined {
+  const type = (contentType ?? "").toLowerCase().split(";")[0]?.trim() ?? "";
+  if (/^image\/(png|jpe?g|gif|webp|avif|bmp|svg\+xml)$/.test(type)) return "image";
+  if (/^video\/(mp4|webm|ogg|quicktime)$/.test(type)) return "video";
+  if (/^audio\/(mpeg|mp3|mp4|x-m4a|aac|ogg|opus|wav|x-wav|wave|webm|flac|x-flac)$/.test(type)) return "audio";
+  return undefined;
 }
 
 export function formatSize(bytes: number | undefined): string {

@@ -7,7 +7,7 @@ import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { newNonce, type SendInput, uploadAttachment } from "../api";
 import type { Attachment, Message } from "../cache";
-import { formatSize } from "../lib";
+import { formatSize, mediaKind } from "../lib";
 
 const MAX_FILES = 10;
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -54,7 +54,11 @@ function UploadChip({ upload, onRemove }: { upload: Upload; onRemove: () => void
       )}
     >
       {upload.preview ? (
-        <img src={upload.preview} alt="" className="size-10 shrink-0 rounded-md object-cover" />
+        upload.file.type.startsWith("video/") ? (
+          <video src={upload.preview} muted preload="metadata" className="size-10 shrink-0 rounded-md object-cover" />
+        ) : (
+          <img src={upload.preview} alt="" className="size-10 shrink-0 rounded-md object-cover" />
+        )
       ) : (
         <span className="bg-info text-ink flex size-10 shrink-0 items-center justify-center rounded-md">
           <FileText className="size-5" aria-hidden />
@@ -165,7 +169,8 @@ export function Composer({
     );
     for (const file of accepted) {
       const key = newNonce();
-      const preview = file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined;
+      const kind = mediaKind(file.type);
+      const preview = kind === "image" || kind === "video" ? URL.createObjectURL(file) : undefined;
       if (preview) previews.current.add(preview);
       setUploads((list) => [...list, { key, file, preview, status: "uploading" }]);
       const settle = (patch: Partial<Upload>) =>
