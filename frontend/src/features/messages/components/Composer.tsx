@@ -1,5 +1,5 @@
 import { FileText, Loader2, Plus, SendHorizontal, X } from "lucide-react";
-import { type ChangeEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
 import { UserName, useDisplayName } from "@/features/profile";
 import { useTypingAnnouncer, useTypingUsers } from "@/features/realtime";
 import { nameTintFor } from "@/shared/lib/tint";
@@ -103,24 +103,30 @@ export function Composer({
   replyTo,
   onCancelReply,
   onSend,
+  onEditLast,
+  inputRef,
 }: {
   channelId: string;
   channelName: string;
   replyTo: Message | undefined;
   onCancelReply: () => void;
   onSend: (input: SendInput) => void;
+  /** Arrow up in an empty composer: edit the viewer's newest message; false when there is none. */
+  onEditLast: () => boolean;
+  inputRef?: RefObject<HTMLTextAreaElement | null>;
 }) {
   const [text, setText] = useState("");
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [notice, setNotice] = useState<string | undefined>();
-  const input = useRef<HTMLTextAreaElement>(null);
+  const ownInput = useRef<HTMLTextAreaElement>(null);
+  const input = inputRef ?? ownInput;
   const picker = useRef<HTMLInputElement>(null);
   const announcer = useTypingAnnouncer(channelId);
   const replyName = useDisplayName(replyTo?.authorId);
 
   useEffect(() => {
     if (replyTo) input.current?.focus();
-  }, [replyTo]);
+  }, [replyTo, input]);
 
   // free the image previews when the composer goes away
   const previews = useRef(new Set<string>());
@@ -149,6 +155,17 @@ export function Composer({
       send();
     } else if (e.key === "Escape" && replyTo) {
       onCancelReply();
+    } else if (
+      e.key === "ArrowUp" &&
+      !e.shiftKey &&
+      !e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !text &&
+      uploads.length === 0 &&
+      onEditLast()
+    ) {
+      e.preventDefault();
     }
   };
 

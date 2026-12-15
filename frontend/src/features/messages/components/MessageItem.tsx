@@ -1,5 +1,5 @@
 import { CornerUpLeft, Pencil, Trash2 } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { UserAvatar, useDisplayName } from "@/features/profile";
 import { useSession } from "@/shared/api/session";
 import { nameTintFor } from "@/shared/lib/tint";
@@ -111,7 +111,8 @@ function EditBox({ message, channelId, onDone }: { message: Message; channelId: 
 
 /**
  * One message. A "continued" message (same author, a few minutes later) drops the avatar and name. Hovering shows
- * reply, and for the author edit and delete; the guild owner may delete any message.
+ * reply, and for the author edit and delete; the guild owner may delete any message. Whether it is being edited is
+ * decided by the channel, so the composer can start an edit too (arrow up).
  */
 export function MessageItem({
   message,
@@ -122,6 +123,8 @@ export function MessageItem({
   onReply,
   onRetry,
   onDiscard,
+  editing,
+  onEditingChange,
 }: {
   message: Message;
   channelId: string;
@@ -131,19 +134,26 @@ export function MessageItem({
   onReply: (message: Message) => void;
   onRetry: (message: Message) => void;
   onDiscard: (message: Message) => void;
+  editing: boolean;
+  onEditingChange: (editing: boolean) => void;
 }) {
   const self = useSession((s) => s.userId);
   const name = useDisplayName(message.authorId);
-  const [editing, setEditing] = useState(false);
+  const article = useRef<HTMLElement>(null);
   const [deleting, setDeleting] = useState(false);
   const remove = useDeleteMessage(channelId);
   const sent = !!message.id;
+
+  // an edit started from the composer may be off screen
+  useEffect(() => {
+    if (editing) article.current?.scrollIntoView({ block: "nearest" });
+  }, [editing]);
   const mine = message.authorId === self;
 
   const body = (
     <>
       {editing ? (
-        <EditBox message={message} channelId={channelId} onDone={() => setEditing(false)} />
+        <EditBox message={message} channelId={channelId} onDone={() => onEditingChange(false)} />
       ) : (
         message.content && (
           <div className="flex flex-wrap items-baseline gap-x-1.5">
@@ -169,6 +179,7 @@ export function MessageItem({
 
   return (
     <article
+      ref={article}
       id={message.id ? messageElementId(message.id) : undefined}
       aria-label={`${name}: ${message.content ?? ""}`}
       data-testid="message"
@@ -207,7 +218,7 @@ export function MessageItem({
             <CornerUpLeft className="size-4.5" />
           </ToolButton>
           {mine && (
-            <ToolButton label="Edit" onClick={() => setEditing(true)}>
+            <ToolButton label="Edit" onClick={() => onEditingChange(true)}>
               <Pencil className="size-4" />
             </ToolButton>
           )}

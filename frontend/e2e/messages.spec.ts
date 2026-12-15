@@ -126,3 +126,39 @@ test("escape cancels an edit after removing the only image", async ({ page }) =>
   await expect(page.getByLabel("Edit message")).toHaveCount(0);
   await expect(message.getByRole("img", { name: "dot.png" })).toBeVisible();
 });
+
+test("arrow up in an empty composer edits my last message", async ({ page }) => {
+  await signedInUser(page);
+  await page.getByRole("button", { name: "Add a guild" }).click();
+  await page.getByLabel("Guild name").fill(`Arrow ${Date.now().toString(36)}`);
+  await page.getByRole("button", { name: "Create guild" }).click();
+  await expect(page.getByTestId("connection-status")).toHaveText("Online");
+
+  const composer = page.getByLabel("Message #general");
+  for (const text of ["first message", "second message"]) {
+    await composer.fill(text);
+    await composer.press("Enter");
+    await expect(page.getByRole("article", { name: new RegExp(`: ${text}$`) })).toBeVisible();
+  }
+
+  // with text in the composer, arrow up just moves the caret
+  await composer.fill("draft");
+  await composer.press("ArrowUp");
+  await expect(page.getByLabel("Edit message")).toHaveCount(0);
+  await composer.fill("");
+
+  await composer.press("ArrowUp");
+  const box = page.getByLabel("Edit message");
+  await expect(box).toBeFocused();
+  await expect(box).toHaveValue("second message");
+  await box.fill("second message, fixed");
+  await box.press("Enter");
+  await expect(page.getByRole("article", { name: /: second message, fixed$/ }).getByText("(edited)")).toBeVisible();
+  await expect(composer).toBeFocused();
+
+  // escape leaves an edit unchanged and also hands the keyboard back
+  await composer.press("ArrowUp");
+  await page.getByLabel("Edit message").press("Escape");
+  await expect(page.getByLabel("Edit message")).toHaveCount(0);
+  await expect(composer).toBeFocused();
+});

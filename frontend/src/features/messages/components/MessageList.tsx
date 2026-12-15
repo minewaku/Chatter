@@ -32,6 +32,8 @@ export function MessageList({
   viewerIsOwner,
   onReply,
   onRetry,
+  editingId,
+  onEditingChange,
 }: {
   channelId: string;
   channelName: string;
@@ -39,6 +41,8 @@ export function MessageList({
   viewerIsOwner: boolean;
   onReply: (message: Message) => void;
   onRetry: (message: Message) => void;
+  editingId: string | undefined;
+  onEditingChange: (messageId: string | undefined) => void;
 }) {
   const history = useMessages(channelId);
   const discard = useDiscardFailed(channelId);
@@ -98,6 +102,8 @@ export function MessageList({
                   onReply={onReply}
                   onRetry={onRetry}
                   onDiscard={(m) => m.nonce && discard(m.nonce)}
+                  editing={!!row.message.id && row.message.id === editingId}
+                  onEditingChange={(on) => onEditingChange(on ? row.message.id : undefined)}
                 />
               </li>
             ),

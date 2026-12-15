@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { useSendMessage } from "../api";
+import { useRef, useState } from "react";
+import { useSession } from "@/shared/api/session";
+import { useMessages, useSendMessage } from "../api";
 import type { Message } from "../cache";
 import { Composer } from "./Composer";
 import { MessageList } from "./MessageList";
@@ -17,7 +18,24 @@ export function ChannelMessages({
   viewerIsOwner: boolean;
 }) {
   const [replyTo, setReplyTo] = useState<Message | undefined>();
+  const [editingId, setEditingId] = useState<string>();
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const self = useSession((s) => s.userId);
+  const history = useMessages(channelId);
   const send = useSendMessage(channelId);
+
+  // pages hold the newest message first; only a sent message can be edited
+  const editLast = () => {
+    const last = (history.data?.pages ?? []).flat().find((m) => m.id && m.authorId === self);
+    if (!last?.id) return false;
+    setEditingId(last.id);
+    return true;
+  };
+  // when an edit ends the keyboard goes back to the composer
+  const changeEditing = (messageId: string | undefined) => {
+    setEditingId(messageId);
+    if (!messageId) composer.current?.focus();
+  };
   const retry = (message: Message) =>
     message.nonce &&
     send.mutate({
@@ -36,6 +54,8 @@ export function ChannelMessages({
         viewerIsOwner={viewerIsOwner}
         onReply={setReplyTo}
         onRetry={retry}
+        editingId={editingId}
+        onEditingChange={changeEditing}
       />
       <Composer
         channelId={channelId}
@@ -43,6 +63,8 @@ export function ChannelMessages({
         replyTo={replyTo}
         onCancelReply={() => setReplyTo(undefined)}
         onSend={(input) => send.mutate(input)}
+        onEditLast={editLast}
+        inputRef={composer}
       />
     </>
   );
