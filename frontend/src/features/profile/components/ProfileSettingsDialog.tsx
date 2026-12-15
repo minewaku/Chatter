@@ -31,7 +31,7 @@ const CONTROL = /\p{Cc}/u;
 /** The service's limits per slot (services/profile README, "Configuration"); it judges the real file again on commit. */
 const IMAGE_RULES = {
   avatar: { maxBytes: 10 * 1024 * 1024, maxPixels: 1024, aspect: 1, label: "Avatar" },
-  banner: { maxBytes: 10 * 1024 * 1024, maxPixels: 2048, aspect: 5 / 4, label: "Banner" },
+  banner: { maxBytes: 10 * 1024 * 1024, maxPixels: 2048, aspect: 5 / 2, label: "Banner" },
 } as const;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -136,7 +136,7 @@ function Preview({ profile, userId, name, bio }: { profile: Profile; userId?: st
   return (
     <div className="bg-background overflow-hidden rounded-2xl">
       <div
-        className={cn("aspect-[5/4] bg-cover bg-center", !profile.bannerUrl && tintFor(userId))}
+        className={cn("aspect-[5/2] bg-cover bg-center", !profile.bannerUrl && tintFor(userId))}
         style={profile.bannerUrl ? { backgroundImage: `url("${profile.bannerUrl}")` } : undefined}
         data-testid="profile-banner-preview"
       />
