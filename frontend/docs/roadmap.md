@@ -56,5 +56,5 @@ Built in the look of the canvas's Concept boards, limited to what the backend se
 
 ## Phase 5 — Profile and settings
 
-- [ ] Profile, avatar and banner upload
+- [x] Profile, avatar and banner upload
 - [ ] Account: email, username, password change, sessions list and revocation, account closure

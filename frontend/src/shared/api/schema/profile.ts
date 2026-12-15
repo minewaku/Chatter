@@ -62,6 +62,26 @@ export interface paths {
         patch: operations["saveMine"];
         trace?: never;
     };
+    "/api/v1/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read several users' profiles
+         * @description One profile per distinct id, in the order each id first appears; a user who never saved a profile reads as defaults, as with a single read.
+         */
+        get: operations["readMany"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profiles/{userId}": {
         parameters: {
             query?: never;
@@ -283,6 +303,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error; `code` is the stable machine-readable reason */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    readMany: {
+        parameters: {
+            query?: {
+                /** @description 1 to 100 distinct user ids, repeated (`ids=1&ids=2`) or comma-separated (`ids=1,2`). */
+                ids?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProfileResponse"][];
+                };
             };
             /** @description Error; `code` is the stable machine-readable reason */
             default: {

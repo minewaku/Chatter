@@ -34,6 +34,7 @@ Request/response shapes: `src/shared/api/schema/<service>.ts`. Errors: `ApiError
 **Profiles**
 - `GET /api/v1/profiles/@me` 🔒 → 200 — Read the caller's profile
 - `PATCH /api/v1/profiles/@me` 🔒 → 204 — Update the caller's display name and bio
+- `GET /api/v1/profiles` 🔒 → 200 — Read several users' profiles
 - `GET /api/v1/profiles/{userId}` 🔒 → 200 — Read a user's profile
 
 ## Message API

@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { LogOut, SlidersHorizontal } from "lucide-react";
+import { useState } from "react";
 import { signOut } from "@/features/auth";
-import { ProfileAvatar, useMyProfile } from "@/features/profile";
+import { ProfileAvatar, ProfileSettingsDialog, useMyProfile } from "@/features/profile";
 import { useConnectionStatus } from "@/features/realtime";
 import { useSession } from "@/shared/api/session";
 import { cn } from "@/shared/lib/utils";
@@ -17,6 +18,7 @@ export function UserPanel({ className }: { className?: string }) {
   const userId = useSession((s) => s.userId);
   const profile = useMyProfile().data;
   const name = profile?.displayName || "You";
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const onSignOut = async () => {
     await signOut();
@@ -42,9 +44,10 @@ export function UserPanel({ className }: { className?: string }) {
           {statusText[status]}
         </div>
       </div>
-      <Button variant="ghost" size="icon-sm" aria-label="Settings">
+      <Button variant="ghost" size="icon-sm" aria-label="Settings" onClick={() => setSettingsOpen(true)}>
         <SlidersHorizontal className="size-4.5" />
       </Button>
+      <ProfileSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
       <Button variant="ghost" size="icon-sm" aria-label="Sign out" onClick={() => void onSignOut()}>
         <LogOut className="size-4.5" />
       </Button>

@@ -168,6 +168,55 @@
         }
       }
     },
+    "/api/v1/profiles": {
+      "get": {
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "Read several users' profiles",
+        "description": "One profile per distinct id, in the order each id first appears; a user who never saved a profile reads as defaults, as with a single read.",
+        "operationId": "readMany",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "1 to 100 distinct user ids, repeated (`ids=1&ids=2`) or comma-separated (`ids=1,2`).",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProfileResponse"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error; `code` is the stable machine-readable reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/profiles/{userId}": {
       "get": {
         "tags": [

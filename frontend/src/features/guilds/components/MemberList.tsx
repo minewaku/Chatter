@@ -1,8 +1,9 @@
 import { CircleAlert, Crown, MoreHorizontal } from "lucide-react";
 import { useState } from "react";
-import { UserAvatar, useDisplayName } from "@/features/profile";
+import { ProfileAvatar, displayNameOf, useProfile } from "@/features/profile";
 import { useGuildPresence, useOnlineMap } from "@/features/realtime";
 import { useSession } from "@/shared/api/session";
+import { useSeen } from "@/shared/hooks/useSeen";
 import { nameTintFor } from "@/shared/lib/tint";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -34,12 +35,20 @@ function MemberRow({
   onAction: (action: Action) => void;
 }) {
   const userId = member.userId ?? "";
-  const name = useDisplayName(userId);
+  // The profile is read only once the row nears the visible part of the list; rows seen together share one request.
+  const [ref, seen] = useSeen<HTMLLIElement>();
+  const profile = useProfile(userId, { enabled: seen });
+  const name = displayNameOf(profile.data, userId);
+  const loading = !profile.data && !profile.isError;
   const act = (kind: Action["kind"]) => () => onAction({ kind, userId, name });
   return (
-    <li className="group hover:bg-muted flex items-center gap-2.5 rounded-md px-2 py-1.5" data-testid="member-row">
+    <li
+      ref={ref}
+      className="group hover:bg-muted flex items-center gap-2.5 rounded-md px-2 py-1.5"
+      data-testid="member-row"
+    >
       <span className={cn("relative shrink-0", !online && "opacity-45 grayscale")}>
-        <UserAvatar userId={userId} />
+        <ProfileAvatar name={loading ? "" : name} avatarUrl={profile.data?.avatarUrl} seed={userId} />
         {online && (
           <span
             className="bg-online border-surface-sidebar absolute -right-[3px] -bottom-[3px] box-content size-2.5 rounded-full border-[3px]"
@@ -48,14 +57,20 @@ function MemberRow({
           />
         )}
       </span>
-      <span
-        className={cn(
-          "text-ui min-w-0 flex-1 truncate font-semibold",
-          online ? nameTintFor(userId) : "text-faint-foreground font-medium",
-        )}
-      >
-        {name}
-      </span>
+      {loading ? (
+        <span className="min-w-0 flex-1" aria-busy="true" aria-label="Loading member">
+          <span className="bg-input block h-3 w-24 animate-pulse rounded-sm" />
+        </span>
+      ) : (
+        <span
+          className={cn(
+            "text-ui min-w-0 flex-1 truncate font-semibold",
+            online ? nameTintFor(userId) : "text-faint-foreground font-medium",
+          )}
+        >
+          {name}
+        </span>
+      )}
       {member.owner && <Crown className="text-owner size-4.5 fill-current" role="img" aria-label="Owner" />}
       {canManage && !member.owner && (
         <DropdownMenu>
