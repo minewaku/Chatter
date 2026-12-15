@@ -1,5 +1,5 @@
 import { CornerUpLeft, Pencil, Trash2 } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { UserAvatar, useDisplayName } from "@/features/profile";
 import { useSession } from "@/shared/api/session";
 import { nameTintFor } from "@/shared/lib/tint";
@@ -55,23 +55,32 @@ function ReplyReference({ channelId, messageId }: { channelId: string; messageId
 
 function EditBox({ message, channelId, onDone }: { message: Message; channelId: string; onDone: () => void }) {
   const [text, setText] = useState(message.content ?? "");
+  const [kept, setKept] = useState(message.attachments ?? []);
   const edit = useEditMessage(channelId);
+  const textbox = useRef<HTMLTextAreaElement>(null);
+  const empty = !text.trim() && kept.length === 0;
   const save = () => {
     const content = text.trim();
-    if (content === (message.content ?? "")) return onDone();
-    if (!content && !message.attachments?.length) return;
-    edit.mutate({ message, content }, { onSuccess: onDone });
+    if (content === (message.content ?? "") && kept.length === (message.attachments?.length ?? 0)) return onDone();
+    if (empty) return;
+    edit.mutate({ message, content, kept }, { onSuccess: onDone });
   };
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Escape") onDone();
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       save();
     }
   };
+  // a removed attachment takes its focused button with it: give the keyboard back to the text
+  const remove = (id: string | undefined) => {
+    setKept((list) => list.filter((a) => a.id !== id));
+    textbox.current?.focus();
+  };
   return (
-    <div className="flex flex-col gap-1.5">
+    // Escape cancels from anywhere in the box, not only the text
+    <div className="flex flex-col gap-1.5" onKeyDown={(e) => e.key === "Escape" && onDone()}>
       <textarea
+        ref={textbox}
         autoFocus
         aria-label="Edit message"
         value={text}
@@ -81,6 +90,7 @@ function EditBox({ message, channelId, onDone }: { message: Message; channelId: 
         onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
         className="bg-secondary border-input focus:border-primary text-ui field-sizing-content max-h-80 min-h-11 w-full resize-none rounded-xl border-[1.5px] px-3.5 py-2.5 outline-none"
       />
+      <Attachments channelId={channelId} attachments={kept} onRemove={(attachment) => remove(attachment.id)} />
       <div className="text-faint-foreground text-xs">
         escape to{" "}
         <button type="button" className="text-info hover:underline" onClick={onDone}>
@@ -90,6 +100,9 @@ function EditBox({ message, channelId, onDone }: { message: Message; channelId: 
         <button type="button" className="text-info hover:underline" onClick={save}>
           save
         </button>
+        {empty && (
+          <span className="text-pink-soft ml-2">A message needs text or an attachment; delete it instead.</span>
+        )}
         {edit.isError && <span className="text-pink-soft ml-2">Could not save the change. Try again.</span>}
       </div>
     </div>
@@ -139,7 +152,7 @@ export function MessageItem({
           </div>
         )
       )}
-      <Attachments channelId={channelId} attachments={message.attachments ?? []} />
+      {!editing && <Attachments channelId={channelId} attachments={message.attachments ?? []} />}
       {message.state === "failed" && (
         <div className="text-pink-soft flex items-center gap-2 text-xs font-semibold" role="alert">
           Not sent.

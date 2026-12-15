@@ -43,13 +43,14 @@ test("two members chat live: send, typing, reply, edit, delete", async ({ browse
   await expect(reply).toBeVisible();
   await expect(reply.getByText("replying to")).toBeVisible();
 
-  // the owner edits their message; the member sees the change
-  await page.getByTestId("message").filter({ hasText: "Hello from the owner" }).hover();
+  // the owner edits their message; the member sees the change (the reply quotes it too, hence the label)
+  await page.getByRole("article", { name: /: Hello from the owner$/ }).hover();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByLabel("Edit message").fill("Hello, edited");
   await page.getByLabel("Edit message").press("Enter");
-  await expect(member.getByText("Hello, edited")).toBeVisible();
-  await expect(member.getByText("(edited)")).toBeVisible();
+  const edited = member.getByRole("article", { name: /: Hello, edited$/ });
+  await expect(edited).toBeVisible();
+  await expect(edited.getByText("(edited)")).toBeVisible();
   await page.screenshot(shot("messages"));
 
   // the owner may delete the member's message
@@ -58,4 +59,70 @@ test("two members chat live: send, typing, reply, edit, delete", async ({ browse
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(member.getByTestId("message").filter({ hasText: "Hi back" })).toHaveCount(0);
   await memberContext.close();
+});
+
+test("editing a message can remove its attachments", async ({ page }) => {
+  await signedInUser(page);
+  await page.getByRole("button", { name: "Add a guild" }).click();
+  await page.getByLabel("Guild name").fill(`Files ${Date.now().toString(36)}`);
+  await page.getByRole("button", { name: "Create guild" }).click();
+  await expect(page.getByTestId("connection-status")).toHaveText("Online");
+
+  const composer = page.getByLabel("Message #general");
+  await page.locator('input[type="file"]').setInputFiles([
+    { name: "keep.txt", mimeType: "text/plain", buffer: Buffer.from("kept") },
+    { name: "drop.txt", mimeType: "text/plain", buffer: Buffer.from("dropped") },
+  ]);
+  // sending waits for every upload to finish
+  await expect(page.getByRole("button", { name: "Remove keep.txt" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove drop.txt" })).toBeVisible();
+  await composer.fill("Two files");
+  await composer.press("Enter");
+  const message = page.getByTestId("message").filter({ hasText: "Two files" });
+  await expect(message.getByText("drop.txt")).toBeVisible();
+
+  await message.hover();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await message.getByRole("button", { name: "Remove drop.txt" }).click();
+  // the keyboard still reaches the edit box after the button is gone
+  await expect(page.getByLabel("Edit message")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(message.getByText("(edited)")).toBeVisible();
+  await expect(message.getByText("keep.txt")).toBeVisible();
+  await expect(message.getByText("drop.txt")).toHaveCount(0);
+
+  // after a reload the server's copy agrees
+  await page.reload();
+  const reloaded = page.getByTestId("message").filter({ hasText: "Two files" });
+  await expect(reloaded.getByText("keep.txt")).toBeVisible();
+  await expect(reloaded.getByText("drop.txt")).toHaveCount(0);
+});
+
+test("escape cancels an edit after removing the only image", async ({ page }) => {
+  await signedInUser(page);
+  await page.getByRole("button", { name: "Add a guild" }).click();
+  await page.getByLabel("Guild name").fill(`Image ${Date.now().toString(36)}`);
+  await page.getByRole("button", { name: "Create guild" }).click();
+  await expect(page.getByTestId("connection-status")).toHaveText("Online");
+
+  // a 1x1 PNG, sent with no text
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  await page.locator('input[type="file"]').setInputFiles({ name: "dot.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByRole("button", { name: "Remove dot.png" })).toBeVisible();
+  await page.getByLabel("Message #general").press("Enter");
+  const message = page.getByTestId("message").filter({ has: page.getByRole("img", { name: "dot.png" }) });
+  await expect(message).toBeVisible();
+
+  await message.hover();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await message.getByRole("button", { name: "Remove dot.png" }).click();
+  await expect(page.getByText("delete it instead")).toBeVisible();
+  await page.keyboard.press("Enter"); // an empty message cannot be saved
+  await expect(page.getByLabel("Edit message")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByLabel("Edit message")).toHaveCount(0);
+  await expect(message.getByRole("img", { name: "dot.png" })).toBeVisible();
 });

@@ -112,17 +112,18 @@ export function useDiscardFailed(channelId: string) {
 export function useEditMessage(channelId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ message, content }: { message: Message; content: string }) =>
+    mutationFn: async ({ message, content, kept }: { message: Message; content: string; kept: Attachment[] }) =>
       unwrap(
         await messageApi.PATCH("/api/v1/channels/{channelId}/messages/{messageId}", {
           params: { path: { channelId, messageId: message.id! } },
-          body: { content, keptAttachmentIds: (message.attachments ?? []).flatMap((a) => a.id ?? []) },
+          body: { content, keptAttachmentIds: kept.flatMap((a) => a.id ?? []) },
         }),
       ),
-    onSuccess: (result, { message, content }) => {
+    onSuccess: (result, { message, content, kept }) => {
       if (result.changed)
         patchMessage(queryClient, channelId, (m) => m.id === message.id, {
           content,
+          attachments: kept,
           editedAt: new Date().toISOString(),
         });
     },

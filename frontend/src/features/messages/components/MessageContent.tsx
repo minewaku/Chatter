@@ -1,4 +1,4 @@
-import { FileText, Music } from "lucide-react";
+import { FileText, Music, X } from "lucide-react";
 import type { Attachment } from "../cache";
 import { attachmentUrl, formatSize, mediaKind, parseContent } from "../lib";
 
@@ -82,58 +82,85 @@ function FileCard({ attachment, url, icon }: { attachment: Attachment; url?: str
 }
 
 /** Pictures and videos inline (scaled to fit 400×300), audio with a player, other files as a card with a link. */
-export function Attachments({ channelId, attachments }: { channelId: string; attachments: Attachment[] }) {
+function AttachmentView({ channelId, attachment }: { channelId: string; attachment: Attachment }) {
+  const url = attachmentUrl(channelId, attachment);
+  const kind = url ? mediaKind(attachment.contentType) : undefined;
+  const size = fitted(attachment);
+  const box = "bg-muted border-border rounded-xl border";
+
+  if (url && kind === "image") {
+    return (
+      <a key={attachment.id} href={url} target="_blank" rel="noreferrer noopener">
+        <img
+          src={url}
+          alt={attachment.fileName ?? ""}
+          width={size?.width}
+          height={size?.height}
+          loading="lazy"
+          className={`${box} max-h-[300px] max-w-[400px] object-contain`}
+        />
+      </a>
+    );
+  }
+  if (url && kind === "video") {
+    return (
+      <video
+        key={attachment.id}
+        src={url}
+        controls
+        preload="metadata"
+        width={size?.width}
+        height={size?.height}
+        aria-label={attachment.fileName}
+        className={`${box} max-h-[300px] max-w-[400px]`}
+      />
+    );
+  }
+  if (url && kind === "audio") {
+    return (
+      <div key={attachment.id} className={`${box} flex w-80 flex-col gap-2.5 px-3.5 py-3`}>
+        <FileCard attachment={attachment} url={url} icon="audio" />
+        <audio src={url} controls preload="metadata" className="h-9 w-full" />
+      </div>
+    );
+  }
+  return (
+    <div key={attachment.id} className={`${box} w-72 px-3.5 py-3`}>
+      <FileCard attachment={attachment} url={url} />
+    </div>
+  );
+}
+
+/** A message's attachments; with `onRemove` (while editing) each gets a remove button. */
+export function Attachments({
+  channelId,
+  attachments,
+  onRemove,
+}: {
+  channelId: string;
+  attachments: Attachment[];
+  onRemove?: (attachment: Attachment) => void;
+}) {
   if (attachments.length === 0) return null;
   return (
     <div className="mt-1 flex flex-wrap items-start gap-2">
-      {attachments.map((attachment) => {
-        const url = attachmentUrl(channelId, attachment);
-        const kind = url ? mediaKind(attachment.contentType) : undefined;
-        const size = fitted(attachment);
-        const box = "bg-muted border-border rounded-xl border";
-
-        if (url && kind === "image") {
-          return (
-            <a key={attachment.id} href={url} target="_blank" rel="noreferrer noopener">
-              <img
-                src={url}
-                alt={attachment.fileName ?? ""}
-                width={size?.width}
-                height={size?.height}
-                loading="lazy"
-                className={`${box} max-h-[300px] max-w-[400px] object-contain`}
-              />
-            </a>
-          );
-        }
-        if (url && kind === "video") {
-          return (
-            <video
-              key={attachment.id}
-              src={url}
-              controls
-              preload="metadata"
-              width={size?.width}
-              height={size?.height}
-              aria-label={attachment.fileName}
-              className={`${box} max-h-[300px] max-w-[400px]`}
-            />
-          );
-        }
-        if (url && kind === "audio") {
-          return (
-            <div key={attachment.id} className={`${box} flex w-80 flex-col gap-2.5 px-3.5 py-3`}>
-              <FileCard attachment={attachment} url={url} icon="audio" />
-              <audio src={url} controls preload="metadata" className="h-9 w-full" />
-            </div>
-          );
-        }
-        return (
-          <div key={attachment.id} className={`${box} w-72 px-3.5 py-3`}>
-            <FileCard attachment={attachment} url={url} />
+      {attachments.map((attachment) =>
+        onRemove ? (
+          <div key={attachment.id} className="relative">
+            <AttachmentView channelId={channelId} attachment={attachment} />
+            <button
+              type="button"
+              aria-label={`Remove ${attachment.fileName ?? "attachment"}`}
+              onClick={() => onRemove(attachment)}
+              className="bg-card border-input text-label-foreground hover:text-pink-soft absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full border"
+            >
+              <X className="size-3.5" />
+            </button>
           </div>
-        );
-      })}
+        ) : (
+          <AttachmentView key={attachment.id} channelId={channelId} attachment={attachment} />
+        ),
+      )}
     </div>
   );
 }
