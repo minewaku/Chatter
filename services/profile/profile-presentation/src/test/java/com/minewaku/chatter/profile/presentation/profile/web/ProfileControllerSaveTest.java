@@ -14,6 +14,7 @@ import com.minewaku.chatter.profile.presentation.support.TestSecurityConfigurati
 import com.minewaku.chatter.profile.profile.api.command.SaveProfileUseCase;
 import com.minewaku.chatter.profile.profile.api.exception.InvalidProfileValueException;
 import com.minewaku.chatter.profile.profile.api.query.GetProfileUseCase;
+import com.minewaku.chatter.profile.profile.api.query.GetProfilesUseCase;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,6 +37,9 @@ class ProfileControllerSaveTest {
 
     @MockitoBean
     private GetProfileUseCase getProfile;
+
+    @MockitoBean
+    private GetProfilesUseCase getProfiles;
 
     @MockitoBean
     private SaveProfileUseCase saveProfile;

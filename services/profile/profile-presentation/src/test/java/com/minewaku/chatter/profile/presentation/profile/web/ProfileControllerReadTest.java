@@ -12,6 +12,7 @@ import com.minewaku.chatter.profile.presentation.image.ImageUrlResolver;
 import com.minewaku.chatter.profile.presentation.support.TestSecurityConfiguration;
 import com.minewaku.chatter.profile.profile.api.command.SaveProfileUseCase;
 import com.minewaku.chatter.profile.profile.api.query.GetProfileUseCase;
+import com.minewaku.chatter.profile.profile.api.query.GetProfilesUseCase;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,6 +36,9 @@ class ProfileControllerReadTest {
 
     @MockitoBean
     private GetProfileUseCase getProfile;
+
+    @MockitoBean
+    private GetProfilesUseCase getProfiles;
 
     @MockitoBean
     private SaveProfileUseCase saveProfile;

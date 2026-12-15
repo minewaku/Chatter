@@ -1,6 +1,9 @@
 package com.minewaku.chatter.profile.presentation.shared.error;
 
-/** A path identifier that is not a positive whole number. Mapped to {@code 400 validation_failed}, never a 404. */
+/**
+ * A path or query identifier that is not a positive whole number. Mapped to {@code 400 validation_failed}, never a
+ * 404.
+ */
 public class InvalidIdentifierException extends RuntimeException {
 
     private final String field;

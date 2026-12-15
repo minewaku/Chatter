@@ -9,7 +9,9 @@ import com.minewaku.chatter.profile.profile.internal.model.UserId;
 import com.minewaku.chatter.profile.profile.internal.port.query.ProfileQueryRepository;
 import com.minewaku.chatter.profile.profile.internal.port.repository.ProfileRepository;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -82,6 +84,15 @@ public class FakeProfileStore implements ProfileRepository, ProfileQueryReposito
     public Optional<DeletedProfile> deleteByUserId(UserId userId) {
         Profile removed = rows.remove(userId.value());
         return removed == null ? Optional.empty() : Optional.of(new DeletedProfile(removed.avatar(), removed.banner()));
+    }
+
+    /** How many times {@link #findByUserIds} ran: a batch read must be one query. */
+    public int batchReads;
+
+    @Override
+    public List<ProfileView> findByUserIds(Collection<UserId> userIds) {
+        batchReads++;
+        return userIds.stream().flatMap(id -> findByUserId(id).stream()).toList();
     }
 
     @Override

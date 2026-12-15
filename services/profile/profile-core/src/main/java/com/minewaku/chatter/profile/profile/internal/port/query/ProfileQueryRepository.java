@@ -2,12 +2,17 @@ package com.minewaku.chatter.profile.profile.internal.port.query;
 
 import com.minewaku.chatter.profile.profile.internal.model.UserId;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface ProfileQueryRepository {
 
     Optional<ProfileView> findByUserId(UserId userId);
+
+    /** The stored profiles among {@code userIds}, in no particular order; a user who never saved one is left out. */
+    List<ProfileView> findByUserIds(Collection<UserId> userIds);
 
     /**
      * A profile as a reader sees it: plain values read straight from storage, with no value objects, since nothing is

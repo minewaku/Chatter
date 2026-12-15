@@ -8,6 +8,7 @@ import com.minewaku.chatter.profile.profile.internal.model.UserId;
 import com.minewaku.chatter.profile.profile.internal.port.query.ProfileQueryRepository;
 import com.minewaku.chatter.profile.profile.internal.port.query.ProfileQueryRepository.ProfileView;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -56,6 +57,30 @@ class JdbcProfileQueryRepositoryTest extends PostgreSqlTestSupport {
         assertThat(profile.banner()).isEqualTo(banner);
         assertThat(profile.createdAt()).isEqualTo(created);
         assertThat(profile.updatedAt()).isEqualTo(updated);
+    }
+
+    @Test
+    void aBatchReturnsOnlyTheStoredRowsAmongTheIds() {
+        jdbc.sql("""
+                        INSERT INTO profile (user_id, display_name, created_at, updated_at)
+                        VALUES (9000011, 'Eleven', now(), now()), (9000012, 'Twelve', now(), now()),
+                               (9000013, 'Thirteen', now(), now())
+                        """)
+                .update();
+
+        List<ProfileView> found = queries.findByUserIds(
+                List.of(UserId.of(9_000_011L), UserId.of(9_000_013L), UserId.of(9_000_019L)));
+
+        assertThat(found)
+                .extracting(ProfileView::userId, ProfileView::displayName)
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.groups.Tuple.tuple(9_000_011L, "Eleven"),
+                        org.assertj.core.groups.Tuple.tuple(9_000_013L, "Thirteen"));
+    }
+
+    @Test
+    void anEmptyBatchReadsNothing() {
+        assertThat(queries.findByUserIds(List.of())).isEmpty();
     }
 
     @Test

@@ -101,6 +101,7 @@ always applies to the token's subject: no path or body field can name another us
 |---|---|---|---|
 | `GET /@me` | — | 200 `Profile` | 401 |
 | `GET /{userId}` | — | 200 `Profile`; defaults when the user never saved anything | 400 `userId` not a positive whole number |
+| `GET ?ids=1,2,3` | — | 200 `[Profile]`, see [batch read](#batch-read) | 400 a bad id, none, or more than 100 |
 | `PATCH /@me` | `{displayName?, bio?}` | 204; a missing or `null` field is unchanged | 400 `validation_failed` |
 | `POST /@me/images/{slot}/upload` | `{contentType, sizeBytes}` | 200 `UploadTicket` | 400, 422 `image_rejected`, 503 |
 | `POST /@me/images/commit` | `{imageId}` | 200 `CommitResult` | 404, 409, 410, 422, 503 |
@@ -123,6 +124,13 @@ always applies to the token's subject: no path or body field can name another us
 ```
 
 A profile that was never saved reads as `""` for the text fields and `null` for the rest.
+
+<a id="batch-read"></a>**Batch read.** `GET /api/v1/profiles?ids=…` reads up to 100 profiles in one request and one
+query, for example a page of guild members. `ids` is comma-separated (`ids=1,2`) or repeated (`ids=1&ids=2`). The
+answer is a JSON array of `Profile`, one per distinct id, in the order each id first appears; a repeated id is read
+once and counts once toward the limit. A user who never saved anything reads as defaults, as with `GET /{userId}`, so
+every id asked for has an entry. A missing or empty `ids`, any id that is not a positive whole number, or more than 100
+distinct ids is a `400 validation_failed` with `errors[0].field` = `ids`.
 
 **Text rules**, after trimming, counting what a person sees (a family emoji or an accented letter is one character):
 
@@ -225,7 +233,7 @@ Same body as identity-access and message; `errors` appears only with field detai
 
 | Status | Code | When |
 |---|---|---|
-| 400 | `validation_failed` | text rule broken, bad `userId`, missing or non-positive ticket fields |
+| 400 | `validation_failed` | text rule broken, bad `userId` or `ids`, missing or non-positive ticket fields |
 | 400 | `malformed_request` | unreadable body |
 | 401 | `unauthenticated` | missing, expired or badly signed token |
 | 404 | `not_found` | unknown path or slot, unknown ticket |

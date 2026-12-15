@@ -31,7 +31,7 @@ class ProfileFlowE2eTest extends StartTestSupport {
         HttpResponse<String> defaults = read(user, "@me");
         assertThat(defaults.statusCode()).isEqualTo(200);
         assertThat(defaults.body())
-                .contains("\"userId\":" + user)
+                .contains("\"userId\":\"" + user + "\"")
                 .contains("\"displayName\":\"\"")
                 .contains("\"bio\":\"\"")
                 .contains("\"avatarUrl\":null")
@@ -88,6 +88,38 @@ class ProfileFlowE2eTest extends StartTestSupport {
             assertThat(read(caller, Long.toString(id)).statusCode()).isEqualTo(200);
         }
         assertThat(read(caller, "abc").statusCode()).isEqualTo(400);
+    }
+
+    @Test
+    void aBatchReadReturnsSavedProfilesAndDefaultsInTheOrderAsked() throws Exception {
+        long caller = freshUser();
+        long named = freshUser();
+        long unsaved = freshUser();
+        patch(named, "{\"displayName\":\"Named\"}");
+
+        HttpResponse<String> response = send(
+                "GET", "/api/v1/profiles?ids=" + unsaved + "," + named + "," + unsaved, bearer(caller), null);
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        String body = response.body();
+        assertThat(body).startsWith("[").endsWith("]");
+        assertThat(body.indexOf("\"userId\":\"" + unsaved + "\""))
+                .isNotNegative()
+                .isLessThan(body.indexOf("\"userId\":\"" + named + "\""));
+        assertThat(body).contains("\"displayName\":\"Named\"").contains("\"displayName\":\"\"");
+        assertThat(body.split("\"userId\"", -1)).hasSize(3);
+    }
+
+    @Test
+    void aBatchReadOfMoreThanAHundredUsersIsRefused() throws Exception {
+        String ids = java.util.stream.LongStream.rangeClosed(1, 101)
+                .mapToObj(Long::toString)
+                .collect(java.util.stream.Collectors.joining(","));
+
+        HttpResponse<String> response = send("GET", "/api/v1/profiles?ids=" + ids, bearer(freshUser()), null);
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.body()).contains("\"code\":\"validation_failed\"").contains("\"field\":\"ids\"");
     }
 
     @Test

@@ -5,6 +5,8 @@ import com.minewaku.chatter.profile.profile.internal.port.query.ProfileQueryRepo
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,6 +32,21 @@ public class JdbcProfileQueryRepository implements ProfileQueryRepository {
                 .param("userId", userId.value())
                 .query(JdbcProfileQueryRepository::map)
                 .optional();
+    }
+
+    @Override
+    public List<ProfileView> findByUserIds(Collection<UserId> userIds) {
+        if (userIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.sql("""
+                        SELECT user_id, display_name, bio, avatar_image_id, banner_image_id, created_at, updated_at
+                        FROM profile
+                        WHERE user_id IN (:userIds)
+                        """)
+                .param("userIds", userIds.stream().map(UserId::value).toList())
+                .query(JdbcProfileQueryRepository::map)
+                .list();
     }
 
     private static ProfileView map(ResultSet rs, int rowNum) throws SQLException {

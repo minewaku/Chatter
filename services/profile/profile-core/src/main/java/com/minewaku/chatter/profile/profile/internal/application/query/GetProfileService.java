@@ -1,13 +1,9 @@
 package com.minewaku.chatter.profile.profile.internal.application.query;
 
 import com.minewaku.chatter.profile.profile.api.query.GetProfileUseCase;
-import com.minewaku.chatter.profile.profile.internal.model.ImageId;
-import com.minewaku.chatter.profile.profile.internal.model.ImagePath;
-import com.minewaku.chatter.profile.profile.internal.model.ImageSlot;
 import com.minewaku.chatter.profile.profile.internal.model.UserId;
 import com.minewaku.chatter.profile.profile.internal.port.query.ProfileQueryRepository;
 import com.minewaku.chatter.profile.profile.internal.port.query.ProfileQueryRepository.ProfileView;
-import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,18 +24,7 @@ public class GetProfileService implements GetProfileUseCase {
     @Override
     public Result handle(Query query) {
         UserId userId = UserId.of(query.userId());
-        ProfileView profile = profiles.findByUserId(userId).orElseGet(() -> ProfileView.defaultsFor(userId.value()));
-        return new Result(
-                profile.userId(),
-                profile.displayName(),
-                profile.bio(),
-                imageOf(userId, ImageSlot.AVATAR, profile.avatar()),
-                imageOf(userId, ImageSlot.BANNER, profile.banner()),
-                profile.createdAt(),
-                profile.updatedAt());
-    }
-
-    private static ImageResult imageOf(UserId userId, ImageSlot slot, UUID id) {
-        return id == null ? null : new ImageResult(id.toString(), ImagePath.of(userId, slot, new ImageId(id)));
+        return ProfileResults.of(
+                profiles.findByUserId(userId).orElseGet(() -> ProfileView.defaultsFor(userId.value())));
     }
 }
