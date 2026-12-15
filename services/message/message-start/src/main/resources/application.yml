@@ -132,7 +132,7 @@ message:
     max-entries: 100000
   guild-icons:
     # research R18, the values of profile's avatar; files live in the same bucket at guilds/{guildId}/icon/{imageId}
-    max-bytes: 5MB
+    max-bytes: 10MB
     max-dimension: 1024
     allowed-formats: [jpg, png, webp]
     ticket-lifetime: PT5M

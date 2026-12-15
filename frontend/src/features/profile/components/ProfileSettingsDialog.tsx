@@ -10,6 +10,7 @@ import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { FieldError, FormAlert, FormField } from "@/shared/ui/form-field";
+import { ImageCropDialog } from "@/shared/ui/image-crop-dialog";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
 import {
@@ -29,8 +30,8 @@ const CONTROL = /\p{Cc}/u;
 
 /** The service's limits per slot (services/profile README, "Configuration"); it judges the real file again on commit. */
 const IMAGE_RULES = {
-  avatar: { maxBytes: 5 * 1024 * 1024, maxPixels: 1024, label: "Avatar" },
-  banner: { maxBytes: 10 * 1024 * 1024, maxPixels: 2048, label: "Banner" },
+  avatar: { maxBytes: 10 * 1024 * 1024, maxPixels: 1024, aspect: 1, label: "Avatar" },
+  banner: { maxBytes: 10 * 1024 * 1024, maxPixels: 2048, aspect: 5, label: "Banner" },
 } as const;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -48,13 +49,14 @@ const schema = z.object({
     .refine((value) => !CONTROL.test(value), "No line breaks: the bio is a single line."),
 });
 
-/** Picks a file for one slot, checks what the browser can check, then uploads and commits it. */
+/** Picks a file for one slot, has it cropped to the slot's shape, checks what the browser can check, then uploads it. */
 function useImageSlot(slot: ProfileImageSlot) {
   const input = useRef<HTMLInputElement>(null);
   const [localError, setLocalError] = useState<string>();
   const set = useSetProfileImage(slot);
   const remove = useRemoveProfileImage(slot);
   const rules = IMAGE_RULES[slot];
+  const [cropping, setCropping] = useState<File>();
 
   const pick = (file: File | undefined) => {
     setLocalError(undefined);
@@ -62,9 +64,14 @@ function useImageSlot(slot: ProfileImageSlot) {
     remove.reset();
     if (!file) return;
     if (!IMAGE_TYPES.includes(file.type)) return setLocalError("Use a JPEG, PNG or WebP image.");
-    if (file.size > rules.maxBytes)
+    setCropping(file);
+  };
+  // the size limit applies to what is uploaded: the cropped, scaled-down file
+  const upload = (cropped: File) => {
+    setCropping(undefined);
+    if (cropped.size > rules.maxBytes)
       return setLocalError(`The image must be ${rules.maxBytes / 1024 / 1024} MB or smaller.`);
-    set.mutate(file);
+    set.mutate(cropped);
   };
   const failure = set.isError ? set.error : remove.isError ? remove.error : undefined;
   const error = localError ?? (failure ? profileErrorMessage(failure) : undefined);
@@ -82,7 +89,18 @@ function useImageSlot(slot: ProfileImageSlot) {
       }}
     />
   );
-  return { set, remove, error, rules, fileInput, choose: () => input.current?.click() };
+  const cropDialog = (
+    <ImageCropDialog
+      file={cropping}
+      aspect={rules.aspect}
+      round={slot === "avatar"}
+      maxPixels={rules.maxPixels}
+      title={`Crop your ${rules.label.toLowerCase()}`}
+      onCancel={() => setCropping(undefined)}
+      onCrop={upload}
+    />
+  );
+  return { set, remove, error, rules, fileInput, cropDialog, choose: () => input.current?.click() };
 }
 
 function ImageControls({ slot, hasImage }: { slot: ProfileImageSlot; hasImage: boolean }) {
@@ -104,11 +122,11 @@ function ImageControls({ slot, hasImage }: { slot: ProfileImageSlot; hasImage: b
         )}
       </div>
       <p className="text-muted-foreground text-xs">
-        JPEG, PNG or WebP, up to {image.rules.maxBytes / 1024 / 1024} MB and {image.rules.maxPixels}×
-        {image.rules.maxPixels}.
+        JPEG, PNG or WebP. You crop it next; it is saved at up to {image.rules.maxPixels} pixels wide.
       </p>
       <FormAlert message={image.error} />
       {image.fileInput}
+      {image.cropDialog}
     </div>
   );
 }
@@ -118,7 +136,7 @@ function Preview({ profile, userId, name, bio }: { profile: Profile; userId?: st
   return (
     <div className="bg-background overflow-hidden rounded-2xl">
       <div
-        className={cn("h-28 bg-cover bg-center", !profile.bannerUrl && tintFor(userId))}
+        className={cn("aspect-[5/1] bg-cover bg-center", !profile.bannerUrl && tintFor(userId))}
         style={profile.bannerUrl ? { backgroundImage: `url("${profile.bannerUrl}")` } : undefined}
         data-testid="profile-banner-preview"
       />

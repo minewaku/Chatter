@@ -32,7 +32,7 @@ export const guildErrorMessages: Record<string, string> = {
   owner_cannot_leave: "Transfer ownership or delete the guild before leaving it.",
   owner_protected: "The owner cannot be kicked or banned.",
   not_a_member: "That user is not a member of this guild.",
-  image_rejected: "Use a JPEG, PNG or WebP image up to 5 MB and 1024×1024 pixels.",
+  image_rejected: "Use a JPEG, PNG or WebP image up to 10 MB and 1024×1024 pixels.",
   upload_expired: "The upload took too long. Try again.",
   upload_incomplete: "The upload has not finished yet. Try again.",
   too_many_attempts: "Too many requests. Wait a moment and try again.",

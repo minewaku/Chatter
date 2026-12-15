@@ -7,7 +7,7 @@ import org.springframework.util.unit.DataSize;
 
 /**
  * Guild icon settings ({@code message.guild-icons.*}, research R18). The defaults are profile's avatar values: JPEG,
- * PNG or WebP, at most 5 MB and 1024 pixels a side, tickets of 5 minutes and 10 minutes of grace.
+ * PNG or WebP, at most 10 MB and 1024 pixels a side, tickets of 5 minutes and 10 minutes of grace.
  */
 @ConfigurationProperties("message.guild-icons")
 public record GuildIconProperties(
@@ -20,7 +20,7 @@ public record GuildIconProperties(
         Sweep sweep) {
 
     public GuildIconProperties {
-        maxBytes = maxBytes == null ? DataSize.ofMegabytes(5) : maxBytes;
+        maxBytes = maxBytes == null ? DataSize.ofMegabytes(10) : maxBytes;
         maxDimension = maxDimension == null ? 1024 : maxDimension;
         allowedFormats =
                 allowedFormats == null || allowedFormats.isEmpty() ? List.of("jpg", "png", "webp") : allowedFormats;

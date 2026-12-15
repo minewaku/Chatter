@@ -12,6 +12,7 @@ import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { FieldError, FormAlert, FormField } from "@/shared/ui/form-field";
+import { ImageCropDialog } from "@/shared/ui/image-crop-dialog";
 import { Label } from "@/shared/ui/label";
 import { NativeSelect } from "@/shared/ui/native-select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
@@ -31,7 +32,8 @@ import { guildErrorMessage } from "../lib";
 import { GuildIcon } from "./GuildIcon";
 
 const ICON_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const ICON_MAX_BYTES = 5 * 1024 * 1024;
+const ICON_MAX_BYTES = 10 * 1024 * 1024;
+const ICON_MAX_PIXELS = 1024;
 
 const overviewSchema = z.object({
   name: z.string().trim().min(1, "Give the guild a name.").max(100, "At most 100 characters."),
@@ -44,13 +46,19 @@ function IconPicker({ guild }: { guild: Guild }) {
   const [localError, setLocalError] = useState<string>();
   const setIcon = useSetGuildIcon(guildId);
   const removeIcon = useRemoveGuildIcon(guildId);
+  const [cropping, setCropping] = useState<File>();
 
   const pick = (file: File | undefined) => {
     setLocalError(undefined);
     if (!file) return;
     if (!ICON_TYPES.includes(file.type)) return setLocalError("Use a JPEG, PNG or WebP image.");
-    if (file.size > ICON_MAX_BYTES) return setLocalError("The image must be 5 MB or smaller.");
-    setIcon.mutate(file);
+    setCropping(file);
+  };
+  // the size limit applies to what is uploaded: the cropped, scaled-down square
+  const upload = (cropped: File) => {
+    setCropping(undefined);
+    if (cropped.size > ICON_MAX_BYTES) return setLocalError("The image must be 10 MB or smaller.");
+    setIcon.mutate(cropped);
   };
   const error =
     localError ??
@@ -76,7 +84,9 @@ function IconPicker({ guild }: { guild: Guild }) {
             </Button>
           )}
         </div>
-        <p className="text-muted-foreground text-xs">JPEG, PNG or WebP, up to 5 MB and 1024×1024.</p>
+        <p className="text-muted-foreground text-xs">
+          JPEG, PNG or WebP. You crop it to a square next; it is saved at up to {ICON_MAX_PIXELS}×{ICON_MAX_PIXELS}.
+        </p>
         <FormAlert message={error} />
       </div>
       <input
@@ -89,6 +99,14 @@ function IconPicker({ guild }: { guild: Guild }) {
           pick(e.target.files?.[0]);
           e.target.value = "";
         }}
+      />
+      <ImageCropDialog
+        file={cropping}
+        aspect={1}
+        maxPixels={ICON_MAX_PIXELS}
+        title="Crop the guild icon"
+        onCancel={() => setCropping(undefined)}
+        onCrop={upload}
       />
     </div>
   );

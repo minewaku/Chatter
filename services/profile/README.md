@@ -72,7 +72,7 @@ Image rules and timings live under `profile.images.*` in `profile-start/src/main
 
 | Setting | Default |
 |---|---|
-| `max-bytes.avatar`, `max-bytes.banner` | 5 MB, 10 MB |
+| `max-bytes.avatar`, `max-bytes.banner` | 10 MB, 10 MB |
 | `max-dimension.avatar`, `max-dimension.banner` | 1024 px, 2048 px |
 | `allowed-formats` | `jpg`, `png`, `webp` |
 | `ticket-lifetime` | 5 minutes |

@@ -33,7 +33,7 @@ public record ImageProperties(
     public record MaxBytes(DataSize avatar, DataSize banner) {
 
         public MaxBytes {
-            avatar = avatar == null ? DataSize.ofMegabytes(5) : avatar;
+            avatar = avatar == null ? DataSize.ofMegabytes(10) : avatar;
             banner = banner == null ? DataSize.ofMegabytes(10) : banner;
         }
     }
