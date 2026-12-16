@@ -51,7 +51,7 @@ Built in the look of the canvas's Concept boards, limited to what the backend se
 - [x] Attachments via presigned upload (max 10)
 - [x] WebSocket: connect/auth, reconnect, message/guild/channel/member events, typing, presence
 - [x] Home page per the Concept board: create / join cards, guild cards with role, members and online count
-- [ ] Playwright `e2e/messages.spec.ts` green against the running stack (written, checked so far only against mocks)
+- [x] Playwright `e2e/messages.spec.ts` green against the running stack (2026-12-16, full suite 26/26)
 - [ ] Owner reviews `messages.png` and `home.png`
 
 ## Phase 5 — Profile and settings
@@ -59,4 +59,4 @@ Built in the look of the canvas's Concept boards, limited to what the backend se
 - [x] Profile, avatar and banner upload
 - [x] Account: email, username, password change, sessions list and revocation, account closure (Settings dialog,
       Account tab; email and "this device" come from the token's `email` and `sid` claims)
-- [ ] Playwright `e2e/account.spec.ts` green against the running stack (written, checked so far only against stubs)
+- [x] Playwright `e2e/account.spec.ts` green against the running stack (2026-12-16)

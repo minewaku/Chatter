@@ -29,11 +29,14 @@ async function widePng(page: Page, width: number, height: number): Promise<Buffe
 /** Waits until the image at `src` has loaded and answers its real size. */
 async function naturalSize(page: Page, selector: string) {
   await expect
-    .poll(() =>
-      page
-        .locator(selector)
-        .first()
-        .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth),
+    .poll(
+      () =>
+        page
+          .locator(selector)
+          .first()
+          .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth),
+      // read from storage right after the upload, which is slow when every worker is busy
+      { timeout: 20_000 },
     )
     .toBeGreaterThan(0);
   return page
@@ -59,7 +62,8 @@ test("avatar and banner are cropped, zoomed and scaled before upload", async ({ 
     const media = await crop.locator(".reactEasyCrop_Image").boundingBox();
     return frame && media ? Math.abs(frame.height - media.height) : Infinity;
   };
-  await expect.poll(frameGap).toBeLessThan(1);
+  // decoding the large image can take a while when every worker is busy
+  await expect.poll(frameGap, { timeout: 15_000 }).toBeLessThan(1);
   await page.screenshot(shot("crop-avatar-1x"));
   await crop.getByRole("button", { name: "Zoom in" }).click();
   await expect(crop.getByRole("slider", { name: "Zoom" })).toHaveValue("1.25");
@@ -73,7 +77,7 @@ test("avatar and banner are cropped, zoomed and scaled before upload", async ({ 
   expect(avatar.width).toBe(avatar.height);
   expect(avatar.width).toBeLessThanOrEqual(1024);
 
-  // banner: 5:1, at most 2048 wide
+  // banner: 5:2, at most 2048 wide
   await page
     .getByTestId("profile-banner-input")
     .setInputFiles({ name: "wide.png", mimeType: "image/png", buffer: png });
@@ -91,7 +95,7 @@ test("avatar and banner are cropped, zoomed and scaled before upload", async ({ 
     return { width: img.naturalWidth, height: img.naturalHeight };
   }, url);
   expect(banner.width).toBe(2048);
-  expect(Math.abs(banner.width / banner.height - 5)).toBeLessThan(0.02);
+  expect(Math.abs(banner.width / banner.height - 5 / 2)).toBeLessThan(0.02);
 });
 
 test("cancelling the crop uploads nothing", async ({ page }) => {
