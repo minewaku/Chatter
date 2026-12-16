@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ImageUp, UserRound } from "lucide-react";
+import { ImageUp } from "lucide-react";
 import { useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
@@ -8,7 +8,6 @@ import { useSession } from "@/shared/api/session";
 import { tintFor } from "@/shared/lib/tint";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { FieldError, FormAlert, FormField } from "@/shared/ui/form-field";
 import { ImageCropDialog } from "@/shared/ui/image-crop-dialog";
 import { Label } from "@/shared/ui/label";
@@ -231,29 +230,9 @@ function ProfileForm({ profile }: { profile: Profile }) {
 }
 
 /** The signed-in user's profile: display name, bio, avatar and banner. */
-export function ProfileSettingsDialog({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+export function ProfileSettings() {
   const profile = useMyProfile();
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="content-start sm:max-w-150">
-        <DialogHeader icon={<UserRound />} tone="violet">
-          <DialogTitle>Profile</DialogTitle>
-          <DialogDescription>How other people see you in Chatter.</DialogDescription>
-        </DialogHeader>
-        {profile.data ? (
-          <ProfileForm profile={profile.data} />
-        ) : profile.isError ? (
-          <FormAlert message="Could not load your profile." />
-        ) : (
-          <p className="text-muted-foreground text-sm">Loading…</p>
-        )}
-      </DialogContent>
-    </Dialog>
-  );
+  if (profile.data) return <ProfileForm profile={profile.data} />;
+  if (profile.isError) return <FormAlert message="Could not load your profile." />;
+  return <p className="text-muted-foreground text-sm">Loading…</p>;
 }

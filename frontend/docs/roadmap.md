@@ -57,4 +57,6 @@ Built in the look of the canvas's Concept boards, limited to what the backend se
 ## Phase 5 — Profile and settings
 
 - [x] Profile, avatar and banner upload
-- [ ] Account: email, username, password change, sessions list and revocation, account closure
+- [x] Account: email, username, password change, sessions list and revocation, account closure (Settings dialog,
+      Account tab; email and "this device" come from the token's `email` and `sid` claims)
+- [ ] Playwright `e2e/account.spec.ts` green against the running stack (written, checked so far only against stubs)

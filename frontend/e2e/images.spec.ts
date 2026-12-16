@@ -105,6 +105,6 @@ test("cancelling the crop uploads nothing", async ({ page }) => {
   await crop.getByRole("button", { name: "Cancel" }).click();
   await expect(crop).toHaveCount(0);
   // the profile dialog is still open and still offers a first upload
-  await expect(page.getByRole("dialog", { name: "Profile" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Upload" }).first()).toBeVisible();
 });
