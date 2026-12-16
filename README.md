@@ -2,16 +2,20 @@
 
 A real-time chat platform in the spirit of Discord: guilds, channels, messages with attachments, typing indicators and
 presence. The backend is a set of Spring Boot microservices behind one API gateway, with Kafka and change data capture
-between them and a single WebSocket per client for live events.
+between them and a single WebSocket per client for live events. The web client is a React single-page app.
 
 ![Java 21](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0-brightgreen)
 ![Kafka](https://img.shields.io/badge/Apache%20Kafka-Debezium%20CDC-black)
 ![ScyllaDB](https://img.shields.io/badge/ScyllaDB-6.2-blue)
+![React](https://img.shields.io/badge/React-19-61dafb)
+
+![Chatter: one user watches #general while two others type and send; typing indicators and messages arrive live](docs/screenshots/realtime.gif)
 
 ## Contents
 
 - [Features](#features)
+- [Screenshots](#screenshots)
 - [Architecture](#architecture)
 - [Services](#services)
 - [Design highlights](#design-highlights)
@@ -32,6 +36,22 @@ between them and a single WebSocket per client for live events.
   sends through a client nonce.
 - **Realtime:** one WebSocket per client delivers message, guild, channel and member events, typing indicators and
   online/offline presence.
+
+## Screenshots
+
+| | |
+|:-:|:-:|
+| ![A guild channel with replies and members online](docs/screenshots/chat.png) | ![An image attachment and a reply in #design](docs/screenshots/design.png) |
+| **Guild channel:** messages, replies, roles and presence | **Attachments:** images upload straight to object storage |
+| ![Home with the user's guilds](docs/screenshots/home.png) | ![Profile settings with avatar and banner](docs/screenshots/profile.png) |
+| **Home:** create a guild, join with an invite, jump back in | **Profile:** display name, bio, cropped avatar and banner |
+| ![Guild settings](docs/screenshots/guild-settings.png) | ![Invite dialog](docs/screenshots/invite.png) |
+| **Guild settings:** icon, name, bans, ownership | **Invites:** links with expiry and use limits |
+| ![Account settings with active sessions](docs/screenshots/account.png) | ![Sign-in page](docs/screenshots/login.png) |
+| **Account:** email, username, password, sessions, closure | **Sign in** |
+
+The pictures are taken from the running app by a Playwright script that seeds its own demo users and guilds:
+`npm run screenshots` in `frontend/`, with the stack running.
 
 ## Architecture
 
@@ -151,7 +171,8 @@ still fails to a dead-letter topic.
 | API documentation | springdoc-openapi (identity-access) |
 | Logging | Log4j2 with daily file rotation (gateway), Logback (services) |
 | Mail | Spring Mail with Thymeleaf templates |
-| Testing | JUnit 5, Spring Boot Test, Testcontainers, ArchUnit |
+| Testing | JUnit 5, Spring Boot Test, Testcontainers, ArchUnit, Playwright (web client) |
+| Web client | React 19, Vite, TypeScript, TanStack Query, Zustand, Tailwind CSS, shadcn/ui |
 | Operations | Docker Compose, Kafka UI, Cloudflare Tunnel |
 
 ## Repository layout
@@ -173,6 +194,8 @@ Chatter/
 │   ├── identity-access/
 │   ├── profile/
 │   └── message/
+├── frontend/                # React + Vite web client
+├── docs/screenshots/        # README pictures, made by `npm run screenshots` in frontend/
 └── specs/                   # briefs for work in progress; archive/ holds the frozen specs 001-015
 ```
 
@@ -221,6 +244,15 @@ java -jar <name>-start/target/<name>-start-0.0.1-SNAPSHOT.jar  # identity-access
 3. `identity-access`, `profile`, `message`
 
 Clients talk only to the gateway: `http://localhost:5001/api/v1/...` and `ws://localhost:5001/api/v1/ws`.
+
+### 3. Web client
+
+```bash
+cd frontend
+cp .env.example .env.local   # set VITE_STORAGE_PUBLIC_URL to the bucket's public address
+npm install
+npm run dev                  # http://localhost:5100, proxies /api to the gateway
+```
 
 ### Port scheme
 

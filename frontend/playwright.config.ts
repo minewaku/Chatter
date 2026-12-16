@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 // Desktop only, one fixed viewport so screenshots are comparable between runs.
 export default defineConfig({
   testDir: "e2e",
+  // the README screenshots run on their own: npm run screenshots
+  testIgnore: "showcase/**",
   fullyParallel: true,
   reporter: [["list"]],
   use: {
