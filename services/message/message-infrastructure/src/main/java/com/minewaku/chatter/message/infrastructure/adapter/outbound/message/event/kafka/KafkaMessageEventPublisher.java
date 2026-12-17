@@ -1,13 +1,16 @@
 package com.minewaku.chatter.message.infrastructure.adapter.outbound.message.event.kafka;
 
 import com.minewaku.chatter.message.message.internal.model.Attachment;
+import com.minewaku.chatter.message.message.internal.model.Emoji;
 import com.minewaku.chatter.message.message.internal.model.Message;
 import com.minewaku.chatter.message.message.internal.model.MessageId;
+import com.minewaku.chatter.message.message.internal.model.Reaction;
 import com.minewaku.chatter.message.message.internal.model.SendNonce;
 import com.minewaku.chatter.message.message.internal.port.MessageEventPublisher;
 import com.minewaku.chatter.message.message.internal.port.MessageIdGenerator;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.GuildId;
+import com.minewaku.chatter.message.shared.model.UserId;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -69,6 +72,28 @@ public class KafkaMessageEventPublisher implements MessageEventPublisher {
         body.put("channelId", Long.toString(channelId.value()));
         body.put("messageId", Long.toString(messageId.value()));
         send("MessageDeleted", channelId, body);
+    }
+
+    @Override
+    public void reactionAdded(GuildId guildId, Reaction reaction) {
+        send("MessageReactionAdded", reaction.channelId(), reactionBody(
+                guildId, reaction.channelId(), reaction.messageId(), reaction.emoji(), reaction.userId()));
+    }
+
+    @Override
+    public void reactionRemoved(GuildId guildId, ChannelId channelId, MessageId messageId, Emoji emoji, UserId userId) {
+        send("MessageReactionRemoved", channelId, reactionBody(guildId, channelId, messageId, emoji, userId));
+    }
+
+    private static Map<String, Object> reactionBody(
+            GuildId guildId, ChannelId channelId, MessageId messageId, Emoji emoji, UserId userId) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("guildId", Long.toString(guildId.value()));
+        body.put("channelId", Long.toString(channelId.value()));
+        body.put("messageId", Long.toString(messageId.value()));
+        body.put("userId", Long.toString(userId.value()));
+        body.put("emoji", emoji.value());
+        return body;
     }
 
     private void send(String eventType, ChannelId channelId, Map<String, Object> body) {

@@ -8,9 +8,11 @@ import static org.mockito.Mockito.when;
 
 import com.minewaku.chatter.message.message.internal.model.Attachment;
 import com.minewaku.chatter.message.message.internal.model.AttachmentId;
+import com.minewaku.chatter.message.message.internal.model.Emoji;
 import com.minewaku.chatter.message.message.internal.model.Message;
 import com.minewaku.chatter.message.message.internal.model.MessageContent;
 import com.minewaku.chatter.message.message.internal.model.MessageId;
+import com.minewaku.chatter.message.message.internal.model.Reaction;
 import com.minewaku.chatter.message.message.internal.model.SendNonce;
 import com.minewaku.chatter.message.message.internal.port.MessageIdGenerator;
 import com.minewaku.chatter.message.shared.model.ChannelId;
@@ -98,6 +100,28 @@ class KafkaMessageEventPublisherTest {
         assertThat(eventType(record)).isEqualTo("MessageDeleted");
         assertThat(record.value()).isEqualTo(
                 "{\"guildId\":\"123456789012345678\",\"channelId\":\"123456789012345679\",\"messageId\":\"123456789012345680\"}");
+    }
+
+    @Test
+    void anAddedReactionIsItsIdsAndTheEmoji() {
+        publisher.reactionAdded(GUILD, new Reaction(CHANNEL, ID, Emoji.of("👍"), UserId.of(7), CREATED));
+
+        ProducerRecord<String, String> record = sent();
+        assertThat(record.key()).isEqualTo("123456789012345679");
+        assertThat(eventType(record)).isEqualTo("MessageReactionAdded");
+        assertThat(record.value()).isEqualTo("{\"guildId\":\"123456789012345678\",\"channelId\":\"123456789012345679\","
+                + "\"messageId\":\"123456789012345680\",\"userId\":\"7\",\"emoji\":\"👍\"}");
+    }
+
+    @Test
+    void aRemovedReactionHasTheSameShape() {
+        publisher.reactionRemoved(GUILD, CHANNEL, ID, Emoji.of("❤"), UserId.of(7));
+
+        ProducerRecord<String, String> record = sent();
+        assertThat(eventType(record)).isEqualTo("MessageReactionRemoved");
+        JsonNode body = json.readTree(record.value());
+        assertThat(body.path("userId").asString()).isEqualTo("7");
+        assertThat(body.path("emoji").asString()).isEqualTo("❤️");
     }
 
     @Test
