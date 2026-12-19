@@ -31,6 +31,7 @@ export function MessageList({
   ownerId,
   viewerIsOwner,
   onReply,
+  onReacted,
   onRetry,
   editingId,
   onEditingChange,
@@ -40,6 +41,7 @@ export function MessageList({
   ownerId: string | undefined;
   viewerIsOwner: boolean;
   onReply: (message: Message) => void;
+  onReacted: () => void;
   onRetry: (message: Message) => void;
   editingId: string | undefined;
   onEditingChange: (messageId: string | undefined) => void;
@@ -100,6 +102,7 @@ export function MessageList({
                   authorIsOwner={!!ownerId && row.message.authorId === ownerId}
                   viewerIsOwner={viewerIsOwner}
                   onReply={onReply}
+                  onReacted={onReacted}
                   onRetry={onRetry}
                   onDiscard={(m) => m.nonce && discard(m.nonce)}
                   editing={!!row.message.id && row.message.id === editingId}

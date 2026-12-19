@@ -53,6 +53,7 @@ export function ChannelMessages({
         ownerId={ownerId}
         viewerIsOwner={viewerIsOwner}
         onReply={setReplyTo}
+        onReacted={() => composer.current?.focus()}
         onRetry={retry}
         editingId={editingId}
         onEditingChange={changeEditing}

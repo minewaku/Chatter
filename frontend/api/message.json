@@ -149,6 +149,106 @@
         }
       }
     },
+    "/api/v1/channels/{channelId}/messages/{messageId}/reactions/{emoji}/@me": {
+      "put": {
+        "tags": [
+          "Reactions"
+        ],
+        "summary": "React to a message",
+        "description": "`emoji` is one URL-encoded Unicode emoji. 204 also when the caller had already reacted with it. A message carries at most 20 different emoji.",
+        "operationId": "add",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "emoji",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error; `code` is the stable machine-readable reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Reactions"
+        ],
+        "summary": "Remove the caller's reaction",
+        "description": "204 whether or not the caller had reacted with this emoji.",
+        "operationId": "removeOwn",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "emoji",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error; `code` is the stable machine-readable reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/invites/{code}/join": {
       "post": {
         "tags": [
@@ -1229,6 +1329,83 @@
         }
       }
     },
+    "/api/v1/channels/{channelId}/messages/{messageId}/reactions/{emoji}": {
+      "get": {
+        "tags": [
+          "Reactions"
+        ],
+        "summary": "List who reacted with an emoji",
+        "description": "By user id; pass the last one as `after` for the next page. `limit` is 1 to 100, 25 by default.",
+        "operationId": "users",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "emoji",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReactionUserResponse"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error; `code` is the stable machine-readable reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/invites/{code}": {
       "delete": {
         "tags": [
@@ -1353,6 +1530,65 @@
         "parameters": [
           {
             "name": "guildId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error; `code` is the stable machine-readable reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/channels/{channelId}/messages/{messageId}/reactions/{emoji}/{userId}": {
+      "delete": {
+        "tags": [
+          "Reactions"
+        ],
+        "summary": "Remove another user's reaction",
+        "description": "For the guild's owner. 204 whether or not the user had reacted with this emoji.",
+        "operationId": "removeOf",
+        "parameters": [
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "emoji",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
             "in": "path",
             "required": true,
             "schema": {
@@ -1818,6 +2054,35 @@
           "editedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "reactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReactionResponse"
+            }
+          }
+        }
+      },
+      "ReactionResponse": {
+        "type": "object",
+        "properties": {
+          "emoji": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "me": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReactionUserResponse": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
           }
         }
       },

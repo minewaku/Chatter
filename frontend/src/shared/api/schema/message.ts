@@ -48,6 +48,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/channels/{channelId}/messages/{messageId}/reactions/{emoji}/@me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * React to a message
+         * @description `emoji` is one URL-encoded Unicode emoji. 204 also when the caller had already reacted with it. A message carries at most 20 different emoji.
+         */
+        put: operations["add"];
+        post?: never;
+        /**
+         * Remove the caller's reaction
+         * @description 204 whether or not the caller had reacted with this emoji.
+         */
+        delete: operations["removeOwn"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invites/{code}/join": {
         parameters: {
             query?: never;
@@ -381,6 +405,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/channels/{channelId}/messages/{messageId}/reactions/{emoji}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List who reacted with an emoji
+         * @description By user id; pass the last one as `after` for the next page. `limit` is 1 to 100, 25 by default.
+         */
+        get: operations["users"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invites/{code}": {
         parameters: {
             query?: never;
@@ -456,6 +500,26 @@ export interface paths {
          * @description 204 also when there was no icon.
          */
         delete: operations["remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/channels/{channelId}/messages/{messageId}/reactions/{emoji}/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove another user's reaction
+         * @description For the guild's owner. 204 whether or not the user had reacted with this emoji.
+         */
+        delete: operations["removeOf"];
         options?: never;
         head?: never;
         patch?: never;
@@ -629,6 +693,16 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             editedAt?: string;
+            reactions?: components["schemas"]["ReactionResponse"][];
+        };
+        ReactionResponse: {
+            emoji?: string;
+            /** Format: int32 */
+            count?: number;
+            me?: boolean;
+        };
+        ReactionUserResponse: {
+            userId?: string;
         };
         ApiError: {
             /** Format: int32 */
@@ -726,6 +800,68 @@ export interface operations {
             path: {
                 guildId: string;
                 userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error; `code` is the stable machine-readable reason */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channelId: string;
+                messageId: string;
+                emoji: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error; `code` is the stable machine-readable reason */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    removeOwn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channelId: string;
+                messageId: string;
+                emoji: string;
             };
             cookie?: never;
         };
@@ -1500,6 +1636,42 @@ export interface operations {
             };
         };
     };
+    users: {
+        parameters: {
+            query?: {
+                after?: string;
+                limit?: string;
+            };
+            header?: never;
+            path: {
+                channelId: string;
+                messageId: string;
+                emoji: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReactionUserResponse"][];
+                };
+            };
+            /** @description Error; `code` is the stable machine-readable reason */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     revoke: {
         parameters: {
             query?: never;
@@ -1594,6 +1766,38 @@ export interface operations {
             header?: never;
             path: {
                 guildId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error; `code` is the stable machine-readable reason */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    removeOf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channelId: string;
+                messageId: string;
+                emoji: string;
+                userId: string;
             };
             cookie?: never;
         };

@@ -76,5 +76,10 @@ Request/response shapes: `src/shared/api/schema/<service>.ts`. Errors: `ApiError
 - `DELETE /api/v1/channels/{channelId}/messages/{messageId}` 🔒 → 204 — Delete a message
 **Presence**
 - `GET /api/v1/guilds/{guildId}/presences` 🔒 → 200 — List the online members of a guild
+**Reactions**
+- `PUT /api/v1/channels/{channelId}/messages/{messageId}/reactions/{emoji}/@me` 🔒 → 204 — React to a message
+- `DELETE /api/v1/channels/{channelId}/messages/{messageId}/reactions/{emoji}/@me` 🔒 → 204 — Remove the caller's reaction
+- `GET /api/v1/channels/{channelId}/messages/{messageId}/reactions/{emoji}` 🔒 → 200 — List who reacted with an emoji
+- `DELETE /api/v1/channels/{channelId}/messages/{messageId}/reactions/{emoji}/{userId}` 🔒 → 204 — Remove another user's reaction
 **Typing**
 - `POST /api/v1/channels/{channelId}/typing` 🔒 → 204 — Announce that the caller is typing

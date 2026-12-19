@@ -3,6 +3,11 @@ import type { components } from "@/shared/api/schema/message";
 
 export type Attachment = components["schemas"]["AttachmentResponse"];
 
+export type Reaction = components["schemas"]["ReactionResponse"];
+
+/** One user's reaction to a message, as `MESSAGE_REACTION_ADD` and `_REMOVE` carry it. */
+export type ReactionChange = { channelId: string; messageId: string; userId: string; emoji: string };
+
 /** A message as history returns it, plus the client-side state of one being sent. */
 export type Message = components["schemas"]["MessageResponse"] & {
   /** The client nonce of a send started here; matches `MESSAGE_CREATE.nonce`. */
@@ -18,6 +23,8 @@ export const messageKeys = {
   all: ["messages"] as const,
   channel: (channelId: string) => ["messages", channelId] as const,
   one: (channelId: string, messageId: string) => ["messages", channelId, "one", messageId] as const,
+  reactionUsers: (channelId: string, messageId: string, emoji: string) =>
+    ["messages", channelId, "reactions", messageId, emoji] as const,
 };
 
 /** Newest first, by Snowflake id (ids are strings; pending sends have no id yet and sort as newest). */
@@ -68,6 +75,34 @@ export function patchMessage(
   patch: Partial<Message>,
 ) {
   update(queryClient, channelId, (pages) => pages.map((page) => page.map((m) => (match(m) ? { ...m, ...patch } : m))));
+}
+
+/**
+ * Adds or removes one user's reaction. The server only tells about real changes, so another user's moves the count by
+ * one; the viewer's own counts only when it changes `me`, because a click here shows before its event arrives.
+ */
+export function applyReaction(
+  queryClient: QueryClient,
+  { channelId, messageId, userId, emoji }: ReactionChange,
+  added: boolean,
+  viewerId: string | null,
+) {
+  const own = userId === viewerId;
+  const change = (reactions: Reaction[]): Reaction[] => {
+    const current = reactions.find((r) => r.emoji === emoji);
+    if (!current) return added ? [...reactions, { emoji, count: 1, me: own }] : reactions;
+    if (own && !!current.me === added) return reactions;
+    const count = (current.count ?? 0) + (added ? 1 : -1);
+    if (count <= 0) return reactions.filter((r) => r !== current);
+    return reactions.map((r) => (r === current ? { ...r, count, me: own ? added : r.me } : r));
+  };
+  update(queryClient, channelId, (pages) =>
+    pages.map((page) =>
+      page.some((m) => m.id === messageId)
+        ? page.map((m) => (m.id === messageId ? { ...m, reactions: change(m.reactions ?? []) } : m))
+        : page,
+    ),
+  );
 }
 
 export function removeMessage(queryClient: QueryClient, channelId: string, match: (m: Message) => boolean) {

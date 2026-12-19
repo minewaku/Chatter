@@ -52,7 +52,9 @@ Built in the look of the canvas's Concept boards, limited to what the backend se
 - [x] WebSocket: connect/auth, reconnect, message/guild/channel/member events, typing, presence
 - [x] Home page per the Concept board: create / join cards, guild cards with role, members and online count
 - [x] Playwright `e2e/messages.spec.ts` green against the running stack (2026-12-16, full suite 26/26)
-- [ ] Owner reviews `messages.png` and `home.png`
+- [x] Reactions: chips with live counts, emoji picker (search, categories, keyboard), who reacted on hover
+      (backend: `specs/018-message-reactions`)
+- [ ] Owner reviews `messages.png`, `home.png`, `reactions.png` and `emoji-picker.png`
 
 ## Phase 5 — Profile and settings
 

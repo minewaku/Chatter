@@ -5,6 +5,7 @@ import { useSession } from "@/shared/api/session";
 import { uploadToTicket } from "@/shared/api/upload";
 import type { components } from "@/shared/api/schema/message";
 import {
+  applyReaction,
   type Attachment,
   findMessage,
   type Message,
@@ -141,6 +142,46 @@ export function useDeleteMessage(channelId: string) {
         }),
       ),
     onSuccess: (_, messageId) => removeMessage(queryClient, channelId, (m) => m.id === messageId),
+  });
+}
+
+/**
+ * Adds or takes back the viewer's reaction. It shows at once and is undone if the server refuses; clicks on the same
+ * message are sent one after the other, so the last one wins on the server too.
+ */
+export function useReact(channelId: string, messageId: string) {
+  const queryClient = useQueryClient();
+  const userId = useSession((s) => s.userId);
+  const apply = (emoji: string, added: boolean) =>
+    userId && applyReaction(queryClient, { channelId, messageId, userId, emoji }, added, userId);
+  return useMutation({
+    scope: { id: `react-${messageId}` },
+    mutationFn: async ({ emoji, add }: { emoji: string; add: boolean }) => {
+      const path = "/api/v1/channels/{channelId}/messages/{messageId}/reactions/{emoji}/@me";
+      const params = { path: { channelId, messageId, emoji } };
+      return unwrap(await (add ? messageApi.PUT(path, { params }) : messageApi.DELETE(path, { params })));
+    },
+    onMutate: ({ emoji, add }) => void apply(emoji, add),
+    onError: (_, { emoji, add }) => void apply(emoji, !add),
+    onSuccess: (_, { emoji }) =>
+      queryClient.invalidateQueries({ queryKey: messageKeys.reactionUsers(channelId, messageId, emoji) }),
+  });
+}
+
+const REACTION_USERS = 10;
+
+/** The first users who reacted with an emoji, by user id; asked for only while `enabled` (its tooltip is open). */
+export function useReactionUsers(channelId: string, messageId: string, emoji: string, enabled: boolean) {
+  return useQuery({
+    queryKey: messageKeys.reactionUsers(channelId, messageId, emoji),
+    queryFn: async () =>
+      unwrap(
+        await messageApi.GET("/api/v1/channels/{channelId}/messages/{messageId}/reactions/{emoji}", {
+          params: { path: { channelId, messageId, emoji }, query: { limit: String(REACTION_USERS) } },
+        }),
+      ).flatMap((u) => u.userId ?? []),
+    enabled,
+    staleTime: Infinity,
   });
 }
 

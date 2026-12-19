@@ -81,20 +81,21 @@ Close codes: `4001` not identified in time / frame before `IDENTIFY`, `4002` inv
 
 ### Events (`t`)
 
-| `t`                                | `d`                                                                           | Sent to                                     |
-| ---------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------- |
-| `MESSAGE_CREATE`                   | message as history returns it + `guildId` + `nonce` (match your pending send) | guild members                               |
-| `MESSAGE_UPDATE`                   | message as history returns it + `guildId`                                     | guild members                               |
-| `MESSAGE_DELETE`                   | `{guildId, channelId, messageId}`                                             | guild members                               |
-| `CHANNEL_CREATE`, `CHANNEL_UPDATE` | channel as HTTP returns it                                                    | guild members                               |
-| `CHANNEL_DELETE`                   | `{guildId, channelId}`                                                        | guild members                               |
-| `GUILD_CREATE`                     | guild as `GET /guilds/{id}` returns it                                        | the user who created/joined                 |
-| `GUILD_UPDATE`                     | guild without channels (name, description, icon or owner changed)             | guild members                               |
-| `GUILD_DELETE`                     | `{guildId, reason}`: `DELETED`, `LEFT`, `KICKED`, `BANNED`                    | the removed user                            |
-| `GUILD_MEMBER_ADD`                 | `{guildId, userId, joinedAt, owner}`                                          | other members                               |
-| `GUILD_MEMBER_REMOVE`              | `{guildId, userId}`                                                           | other members                               |
-| `TYPING_START`                     | `{guildId, channelId, userId, timestamp}`                                     | guild members (sender included; ignore own) |
-| `PRESENCE_UPDATE`                  | `{userId, status: "online" \| "offline"}`                                     | users sharing a guild                       |
+| `t`                                               | `d`                                                                                 | Sent to                                     |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------- |
+| `MESSAGE_CREATE`                                  | message as history returns it + `guildId` + `nonce` (match your pending send)       | guild members                               |
+| `MESSAGE_UPDATE`                                  | message as history returns it + `guildId`, without `reactions`: keep the known ones | guild members                               |
+| `MESSAGE_DELETE`                                  | `{guildId, channelId, messageId}`                                                   | guild members                               |
+| `MESSAGE_REACTION_ADD`, `MESSAGE_REACTION_REMOVE` | `{guildId, channelId, messageId, userId, emoji}`, only for a real change            | guild members                               |
+| `CHANNEL_CREATE`, `CHANNEL_UPDATE`                | channel as HTTP returns it                                                          | guild members                               |
+| `CHANNEL_DELETE`                                  | `{guildId, channelId}`                                                              | guild members                               |
+| `GUILD_CREATE`                                    | guild as `GET /guilds/{id}` returns it                                              | the user who created/joined                 |
+| `GUILD_UPDATE`                                    | guild without channels (name, description, icon or owner changed)                   | guild members                               |
+| `GUILD_DELETE`                                    | `{guildId, reason}`: `DELETED`, `LEFT`, `KICKED`, `BANNED`                          | the removed user                            |
+| `GUILD_MEMBER_ADD`                                | `{guildId, userId, joinedAt, owner}`                                                | other members                               |
+| `GUILD_MEMBER_REMOVE`                             | `{guildId, userId}`                                                                 | other members                               |
+| `TYPING_START`                                    | `{guildId, channelId, userId, timestamp}`                                           | guild members (sender included; ignore own) |
+| `PRESENCE_UPDATE`                                 | `{userId, status: "online" \| "offline"}`                                           | users sharing a guild                       |
 
 Typing: `POST /api/v1/channels/{channelId}/typing` when typing starts and every ~5 s while it goes on; hide a typing
 indicator ~8 s after its last `TYPING_START`. Presence: `GET /api/v1/guilds/{guildId}/presences` when a guild opens
@@ -106,4 +107,8 @@ indicator ~8 s after its last `TYPING_START`. Presence: `GET /api/v1/guilds/{gui
 - Message events are best effort: after a reconnect, for each open channel call
   `GET /api/v1/channels/{channelId}/messages?after=<newest id seen>` until a page comes back short
   (`limit` 1–100; history pages are newest first, anchored on one of `before`, `after`, `around`).
+- Reactions: history carries `reactions: [{emoji, count, me}]` per message. Adding and removing are idempotent (204
+  either way); `{emoji}` is one URL-encoded Unicode emoji (up to Unicode 15), at most 20 different ones per message.
+  A reaction event moves the count by one, and `me` when `userId` is the viewer; the viewer's own event must not be
+  counted again after an optimistic update.
 - Send with a client `nonce`; a repeated send with the same nonce returns 200 with the same message instead of 201.

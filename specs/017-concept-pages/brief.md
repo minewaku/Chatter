@@ -23,7 +23,8 @@ faking it.
 | "Bring your crew in" invite card | invites (owner only) | yes, owner only, dismissible per guild |
 | Home: greeting, create card, invite-code card, guild cards with role, member count, online count | yes | yes |
 | Voice channels, voice members, mute button, "5 in voice" | no | no |
-| Reactions, pins, search, emoji picker, @mentions | no | no |
+| Reactions with an emoji picker | yes, since 018 | yes, added after this brief |
+| Pins, search, @mentions | no | no |
 | Unread and mention badges ("2 new", "3 mentions"), idle status, custom status lines | no | no |
 | Invite page with guild preview before joining (`Invite.dc.html`) | no preview endpoint | no; `/invite/:code` keeps joining directly |
 

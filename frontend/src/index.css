@@ -139,6 +139,8 @@
 
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
+  /* first in line, or text fonts draw the older emoji in black and white */
+  --font-emoji: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", var(--font-sans);
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 

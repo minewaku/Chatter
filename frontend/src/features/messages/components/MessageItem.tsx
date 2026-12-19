@@ -1,4 +1,4 @@
-import { CornerUpLeft, Pencil, Trash2 } from "lucide-react";
+import { CornerUpLeft, Pencil, SmilePlus, Trash2 } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { UserAvatar, useDisplayName } from "@/features/profile";
 import { useSession } from "@/shared/api/session";
@@ -7,10 +7,12 @@ import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
-import { useDeleteMessage, useEditMessage, useReferencedMessage } from "../api";
+import { useDeleteMessage, useEditMessage, useReact, useReferencedMessage } from "../api";
 import type { Message } from "../cache";
 import { formatTime, messageElementId } from "../lib";
+import { EmojiPicker } from "./EmojiPicker";
 import { Attachments, MessageText } from "./MessageContent";
+import { MAX_REACTIONS, Reactions } from "./Reactions";
 
 function ToolButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
@@ -111,7 +113,7 @@ function EditBox({ message, channelId, onDone }: { message: Message; channelId: 
 
 /**
  * One message. A "continued" message (same author, a few minutes later) drops the avatar and name. Hovering shows
- * reply, and for the author edit and delete; the guild owner may delete any message. Whether it is being edited is
+ * react, reply, and for the author edit and delete; the guild owner may delete any message. Whether it is being edited is
  * decided by the channel, so the composer can start an edit too (arrow up).
  */
 export function MessageItem({
@@ -121,6 +123,7 @@ export function MessageItem({
   authorIsOwner,
   viewerIsOwner,
   onReply,
+  onReacted,
   onRetry,
   onDiscard,
   editing,
@@ -132,6 +135,7 @@ export function MessageItem({
   authorIsOwner: boolean;
   viewerIsOwner: boolean;
   onReply: (message: Message) => void;
+  onReacted: () => void;
   onRetry: (message: Message) => void;
   onDiscard: (message: Message) => void;
   editing: boolean;
@@ -141,8 +145,14 @@ export function MessageItem({
   const name = useDisplayName(message.authorId);
   const article = useRef<HTMLElement>(null);
   const [deleting, setDeleting] = useState(false);
+  const [picking, setPicking] = useState(false);
   const remove = useDeleteMessage(channelId);
+  const react = useReact(channelId, message.id ?? "");
   const sent = !!message.id;
+  const reactions = message.reactions ?? [];
+  const pick = (emoji: string) => {
+    if (!reactions.some((r) => r.emoji === emoji && r.me)) react.mutate({ emoji, add: true });
+  };
 
   // an edit started from the composer may be off screen
   useEffect(() => {
@@ -163,6 +173,21 @@ export function MessageItem({
         )
       )}
       {!editing && <Attachments channelId={channelId} attachments={message.attachments ?? []} />}
+      {message.id && reactions.length > 0 && (
+        <Reactions
+          channelId={channelId}
+          messageId={message.id}
+          reactions={reactions}
+          onToggle={(emoji, add) => react.mutate({ emoji, add })}
+          onPick={pick}
+          onPicked={onReacted}
+        />
+      )}
+      {react.isError && (
+        <p className="text-pink-soft text-xs" role="alert">
+          Could not change your reaction. Try again.
+        </p>
+      )}
       {message.state === "failed" && (
         <div className="text-pink-soft flex items-center gap-2 text-xs font-semibold" role="alert">
           Not sent.
@@ -203,7 +228,9 @@ export function MessageItem({
           <div className="flex items-baseline gap-2">
             <strong className={cn("font-semibold", nameTintFor(message.authorId))}>{name}</strong>
             {authorIsOwner && (
-              <span className="bg-owner text-ink rounded-[0.375rem] px-1.5 py-px text-[0.625rem] font-bold">OWNER</span>
+              <span className="bg-owner text-ink rounded-[0.375rem] px-1.5 py-px text-[0.625rem] font-bold">
+                OWNER
+              </span>
             )}
             <time className="text-faint-foreground text-xs" dateTime={message.createdAt}>
               {formatTime(message.createdAt)}
@@ -213,7 +240,25 @@ export function MessageItem({
         {body}
       </div>
       {sent && !editing && (
-        <div className="bg-card border-input absolute -top-3.5 right-5 hidden gap-0.5 rounded-xl border p-[3px] group-focus-within:flex group-hover:flex">
+        <div
+          className={cn(
+            "bg-card border-input absolute -top-3.5 right-5 gap-0.5 rounded-xl border p-[3px] group-focus-within:flex group-hover:flex",
+            picking ? "flex" : "hidden", // the open picker hangs on this bar
+          )}
+        >
+          {(reactions.length < MAX_REACTIONS || picking) && (
+            <EmojiPicker
+              label="Add reaction"
+              open={picking}
+              onOpenChange={setPicking}
+              onPick={pick}
+              onPicked={onReacted}
+            >
+              <Button variant="ghost" size="icon-sm" className="size-7.5">
+                <SmilePlus className="size-4.5" />
+              </Button>
+            </EmojiPicker>
+          )}
           <ToolButton label="Reply" onClick={() => onReply(message)}>
             <CornerUpLeft className="size-4.5" />
           </ToolButton>
