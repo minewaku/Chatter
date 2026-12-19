@@ -21,7 +21,10 @@ public interface ReadHistoryUseCase extends UseCaseHandler<ReadHistoryUseCase.Qu
     /** Newest first, whatever the anchor. Shorter than the limit when the channel has no more in that direction. */
     record Result(List<MessageView> messages) {}
 
-    /** {@code replyTo} and {@code editedAt} are null when absent; {@code createdAt} is read from the id. */
+    /**
+     * {@code replyTo} and {@code editedAt} are null when absent; {@code createdAt} is read from the id.
+     * {@code reactions} are as the reader sees them, in the order of each emoji's first reaction; empty when none.
+     */
     record MessageView(
             long id,
             long channelId,
@@ -30,7 +33,11 @@ public interface ReadHistoryUseCase extends UseCaseHandler<ReadHistoryUseCase.Qu
             Long replyTo,
             List<AttachmentView> attachments,
             Instant createdAt,
-            Instant editedAt) {}
+            Instant editedAt,
+            List<ReactionView> reactions) {}
+
+    /** {@code me} is true when the reader is one of the {@code count} users who reacted with {@code emoji}. */
+    record ReactionView(String emoji, int count, boolean me) {}
 
     /** {@code width} and {@code height} are null for anything that is not an image. */
     record AttachmentView(

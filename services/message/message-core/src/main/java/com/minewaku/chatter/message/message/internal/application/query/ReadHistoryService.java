@@ -6,14 +6,17 @@ import com.minewaku.chatter.message.message.api.query.ReadHistoryUseCase;
 import com.minewaku.chatter.message.message.internal.model.Attachment;
 import com.minewaku.chatter.message.message.internal.model.Message;
 import com.minewaku.chatter.message.message.internal.model.MessageId;
+import com.minewaku.chatter.message.message.internal.model.ReactionSummary;
 import com.minewaku.chatter.message.message.internal.port.ChannelMembership;
 import com.minewaku.chatter.message.message.internal.port.MessageIdGenerator;
 import com.minewaku.chatter.message.message.internal.port.MessageLog;
+import com.minewaku.chatter.message.message.internal.port.ReactionLog;
 import com.minewaku.chatter.message.shared.exception.InvalidValueException;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.UserId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
@@ -29,11 +32,14 @@ public class ReadHistoryService implements ReadHistoryUseCase {
     private final MessageLog messages;
     private final ChannelMembership membership;
     private final MessageIdGenerator messageIds;
+    private final ReactionLog reactions;
 
-    public ReadHistoryService(MessageLog messages, ChannelMembership membership, MessageIdGenerator messageIds) {
+    public ReadHistoryService(
+            MessageLog messages, ChannelMembership membership, MessageIdGenerator messageIds, ReactionLog reactions) {
         this.messages = messages;
         this.membership = membership;
         this.messageIds = messageIds;
+        this.reactions = reactions;
     }
 
     @Override
@@ -61,7 +67,14 @@ public class ReadHistoryService implements ReadHistoryUseCase {
             MessageId before = query.before() == null ? null : MessageId.of(query.before());
             page = messages.readBefore(channelId, before, limit);
         }
-        return new Result(page.stream().map(this::toView).toList());
+        if (page.isEmpty()) {
+            return new Result(List.of());
+        }
+        Map<MessageId, List<ReactionSummary>> summaries =
+                reactions.summaries(channelId, page.stream().map(Message::id).toList(), readerId);
+        return new Result(page.stream()
+                .map(message -> toView(message, summaries.getOrDefault(message.id(), List.of())))
+                .toList());
     }
 
     private List<Message> around(ChannelId channelId, MessageId anchor, int limit) {
@@ -86,7 +99,7 @@ public class ReadHistoryService implements ReadHistoryUseCase {
         return requested;
     }
 
-    private MessageView toView(Message message) {
+    private MessageView toView(Message message, List<ReactionSummary> summaries) {
         return new MessageView(
                 message.id().value(),
                 message.channelId().value(),
@@ -95,7 +108,10 @@ public class ReadHistoryService implements ReadHistoryUseCase {
                 message.replyTo() == null ? null : message.replyTo().value(),
                 message.attachments().stream().map(ReadHistoryService::toView).toList(),
                 messageIds.timeOf(message.id()),
-                message.editedAt());
+                message.editedAt(),
+                summaries.stream()
+                        .map(summary -> new ReactionView(summary.emoji().value(), summary.count(), summary.me()))
+                        .toList());
     }
 
     private static AttachmentView toView(Attachment attachment) {

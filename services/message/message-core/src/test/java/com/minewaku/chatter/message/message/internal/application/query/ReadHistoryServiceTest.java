@@ -12,17 +12,22 @@ import static org.mockito.Mockito.when;
 import com.minewaku.chatter.message.message.api.exception.MessageAccessDeniedException;
 import com.minewaku.chatter.message.message.api.query.ReadHistoryUseCase.MessageView;
 import com.minewaku.chatter.message.message.api.query.ReadHistoryUseCase.Query;
+import com.minewaku.chatter.message.message.api.query.ReadHistoryUseCase.ReactionView;
+import com.minewaku.chatter.message.message.internal.model.Emoji;
 import com.minewaku.chatter.message.message.internal.model.Message;
 import com.minewaku.chatter.message.message.internal.model.MessageContent;
 import com.minewaku.chatter.message.message.internal.model.MessageId;
+import com.minewaku.chatter.message.message.internal.model.ReactionSummary;
 import com.minewaku.chatter.message.message.internal.port.ChannelMembership;
 import com.minewaku.chatter.message.message.internal.port.MessageIdGenerator;
 import com.minewaku.chatter.message.message.internal.port.MessageLog;
+import com.minewaku.chatter.message.message.internal.port.ReactionLog;
 import com.minewaku.chatter.message.shared.exception.InvalidValueException;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.UserId;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.LongStream;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,13 +41,14 @@ class ReadHistoryServiceTest {
     private final MessageLog messages = mock(MessageLog.class);
     private final ChannelMembership membership = mock(ChannelMembership.class);
     private final MessageIdGenerator ids = mock(MessageIdGenerator.class);
+    private final ReactionLog reactions = mock(ReactionLog.class);
     private ReadHistoryService service;
 
     @BeforeEach
     void setUp() {
         when(membership.canPost(READER, CHANNEL)).thenReturn(true);
         when(ids.timeOf(any())).thenReturn(Instant.EPOCH);
-        service = new ReadHistoryService(messages, membership, ids);
+        service = new ReadHistoryService(messages, membership, ids, reactions);
     }
 
     @Test
@@ -98,6 +104,29 @@ class ReadHistoryServiceTest {
 
         assertThat(read(null, 10L, null, 20)).containsExactly(12L, 11L);
         verify(messages).readAfter(any(), any(), anyInt());
+    }
+
+    @Test
+    void eachMessageCarriesItsReactionsAsTheReaderSeesThem() {
+        when(messages.readBefore(CHANNEL, null, 50)).thenReturn(messages(12, 11));
+        when(reactions.summaries(CHANNEL, List.of(MessageId.of(12), MessageId.of(11)), READER))
+                .thenReturn(Map.of(MessageId.of(11), List.of(
+                        new ReactionSummary(Emoji.of("👍"), 2, true), new ReactionSummary(Emoji.of("🔥"), 1, false))));
+
+        List<MessageView> page = service.handle(new Query(READER.value(), CHANNEL.value(), null, null, null, null))
+                .messages();
+
+        assertThat(page.get(0).reactions()).isEmpty();
+        assertThat(page.get(1).reactions())
+                .containsExactly(new ReactionView("👍", 2, true), new ReactionView("🔥", 1, false));
+    }
+
+    @Test
+    void anEmptyPageReadsNoReactions() {
+        when(messages.readBefore(CHANNEL, null, 50)).thenReturn(List.of());
+
+        assertThat(read(null, null, null, null)).isEmpty();
+        verifyNoInteractions(reactions);
     }
 
     private List<Long> read(Long before, Long after, Long around, Integer limit) {

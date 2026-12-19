@@ -2,9 +2,11 @@ package com.minewaku.chatter.message.message.internal.application.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.minewaku.chatter.message.message.api.command.DeleteMessageUseCase;
@@ -18,6 +20,7 @@ import com.minewaku.chatter.message.message.internal.port.ChannelAccess.Role;
 import com.minewaku.chatter.message.message.internal.port.ChannelMembership;
 import com.minewaku.chatter.message.message.internal.port.MessageEventPublisher;
 import com.minewaku.chatter.message.message.internal.port.MessageLog;
+import com.minewaku.chatter.message.message.internal.port.ReactionLog;
 import com.minewaku.chatter.message.message.internal.port.repository.AttachmentUploadRepository;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.GuildId;
@@ -30,6 +33,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 /** Research R14: the author or the guild's owner deletes a message; another member does not. */
 class DeleteMessageServiceTest {
@@ -42,6 +46,7 @@ class DeleteMessageServiceTest {
     private static final UserId OTHER = UserId.of(3);
 
     private final MessageLog messages = mock(MessageLog.class);
+    private final ReactionLog reactions = mock(ReactionLog.class);
     private final AttachmentUploadRepository uploads = mock(AttachmentUploadRepository.class);
     private final ChannelMembership membership = mock(ChannelMembership.class);
     private final MessageEventPublisher events = mock(MessageEventPublisher.class);
@@ -51,6 +56,7 @@ class DeleteMessageServiceTest {
     void setUp() {
         service = new DeleteMessageService(
                 messages,
+                reactions,
                 uploads,
                 membership,
                 events,
@@ -66,7 +72,9 @@ class DeleteMessageServiceTest {
     @Test
     void theAuthorDeletes() {
         assertThat(delete(AUTHOR).deleted()).isTrue();
-        verify(messages).delete(CHANNEL, MESSAGE);
+        InOrder order = inOrder(reactions, messages);
+        order.verify(reactions).deleteFor(CHANNEL, MESSAGE);
+        order.verify(messages).delete(CHANNEL, MESSAGE);
         verify(events).deleted(GUILD, CHANNEL, MESSAGE);
     }
 
@@ -82,6 +90,7 @@ class DeleteMessageServiceTest {
                 .isInstanceOfSatisfying(MessageAccessDeniedException.class,
                         e -> assertThat(e.reason()).isEqualTo(Reason.NOT_THE_AUTHOR));
         verify(messages, never()).delete(CHANNEL, MESSAGE);
+        verifyNoInteractions(reactions);
     }
 
     @Test

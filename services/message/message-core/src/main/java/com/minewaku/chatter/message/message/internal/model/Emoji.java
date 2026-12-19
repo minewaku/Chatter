@@ -5,8 +5,8 @@ import com.minewaku.chatter.message.shared.text.PerceivedText;
 
 /**
  * One Unicode emoji used as a reaction: a single grapheme cluster that starts with an emoji code point and is made only
- * of emoji and emoji component code points, with at least one that shows it as an emoji (emoji presentation, a skin tone, the emoji variation selector, a keycap
- * or a pictograph). So {@code "👍"}, {@code "👍🏽"}, {@code "👨‍👩‍👧"}, {@code "🇻🇳"} and {@code "1️⃣"} pass, while
+ * of emoji and emoji component code points, with at least one that shows it as an emoji (emoji presentation, a skin
+ * tone, the emoji variation selector, a keycap or a pictograph). So {@code "👍"}, {@code "👍🏽"}, {@code "👨‍👩‍👧"}, {@code "🇻🇳"} and {@code "1️⃣"} pass, while
  * {@code "a"}, {@code "1"}, {@code "👍👍"} and {@code "👍 "} do not.
  *
  * <p>A lone emoji that is drawn as text by default, such as {@code "❤"}, is stored with the emoji variation selector

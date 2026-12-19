@@ -10,6 +10,7 @@ import com.minewaku.chatter.message.message.internal.port.ChannelAccess;
 import com.minewaku.chatter.message.message.internal.port.ChannelMembership;
 import com.minewaku.chatter.message.message.internal.port.MessageEventPublisher;
 import com.minewaku.chatter.message.message.internal.port.MessageLog;
+import com.minewaku.chatter.message.message.internal.port.ReactionLog;
 import com.minewaku.chatter.message.message.internal.port.repository.AttachmentUploadRepository;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.UserId;
@@ -33,6 +34,7 @@ public class DeleteMessageService implements DeleteMessageUseCase {
     private static final Logger log = LoggerFactory.getLogger(DeleteMessageService.class);
 
     private final MessageLog messages;
+    private final ReactionLog reactions;
     private final AttachmentUploadRepository uploads;
     private final ChannelMembership membership;
     private final MessageEventPublisher events;
@@ -41,12 +43,14 @@ public class DeleteMessageService implements DeleteMessageUseCase {
 
     public DeleteMessageService(
             MessageLog messages,
+            ReactionLog reactions,
             AttachmentUploadRepository uploads,
             ChannelMembership membership,
             MessageEventPublisher events,
             AttachmentPolicy policy,
             Clock clock) {
         this.messages = messages;
+        this.reactions = reactions;
         this.uploads = uploads;
         this.membership = membership;
         this.events = events;
@@ -80,6 +84,7 @@ public class DeleteMessageService implements DeleteMessageUseCase {
                     .toList();
             uploads.release(releasing);
         }
+        reactions.deleteFor(channelId, messageId); // before the message: a failure leaves it there to delete again
         messages.delete(channelId, messageId);
 
         try {

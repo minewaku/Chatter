@@ -4,6 +4,7 @@ import com.minewaku.chatter.message.message.api.command.PurgeDeletedChannelsUseC
 import com.minewaku.chatter.message.message.internal.model.ChannelPurge;
 import com.minewaku.chatter.message.message.internal.port.AttachmentStorage;
 import com.minewaku.chatter.message.message.internal.port.MessageLog;
+import com.minewaku.chatter.message.message.internal.port.ReactionLog;
 import com.minewaku.chatter.message.message.internal.port.repository.AttachmentUploadRepository;
 import com.minewaku.chatter.message.message.internal.port.repository.ChannelPurgeRepository;
 import java.time.Clock;
@@ -17,8 +18,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Purges deleted channels, one per transaction under a lock the other workers skip. The order keeps every file known
  * until it is gone: first the stored files, by the channel's prefix, then the ledger rows that described them, then the
- * messages, and the purge row last. Every step is safe to repeat, so a failure postpones the row and the next try
- * starts over.
+ * reactions, then the messages, and the purge row last. Every step is safe to repeat, so a failure postpones the row
+ * and the next try starts over.
  *
  * <p>No message can reference a file any more: the channel is gone, so nothing can be read or posted there, and the
  * grace before a purge is due lets sends already under way finish first. A channel waits further while one of its
@@ -39,6 +40,7 @@ public class PurgeDeletedChannelsService implements PurgeDeletedChannelsUseCase 
     private final AttachmentStorage storage;
     private final AttachmentUploadRepository uploads;
     private final MessageLog messages;
+    private final ReactionLog reactions;
     private final SweepPolicy policy;
     private final Clock clock;
     private final TransactionTemplate transaction;
@@ -48,6 +50,7 @@ public class PurgeDeletedChannelsService implements PurgeDeletedChannelsUseCase 
             AttachmentStorage storage,
             AttachmentUploadRepository uploads,
             MessageLog messages,
+            ReactionLog reactions,
             SweepPolicy policy,
             Clock clock,
             TransactionTemplate transaction) {
@@ -55,6 +58,7 @@ public class PurgeDeletedChannelsService implements PurgeDeletedChannelsUseCase 
         this.storage = storage;
         this.uploads = uploads;
         this.messages = messages;
+        this.reactions = reactions;
         this.policy = policy;
         this.clock = clock;
         this.transaction = transaction;
@@ -95,6 +99,7 @@ public class PurgeDeletedChannelsService implements PurgeDeletedChannelsUseCase 
             }
             int files = storage.deleteAllIn(purge.channelId());
             uploads.deleteAllIn(purge.channelId());
+            reactions.deleteAllIn(purge.channelId(), purge.channelCreatedAt(), now);
             messages.deleteAllIn(purge.channelId(), purge.channelCreatedAt(), now);
             purges.delete(purge.channelId());
             log.info("channel purged channelId={} files={}", purge.channelId().value(), files);

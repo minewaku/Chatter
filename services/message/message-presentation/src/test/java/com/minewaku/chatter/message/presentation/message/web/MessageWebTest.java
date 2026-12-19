@@ -72,7 +72,7 @@ class MessageWebTest {
                 .thenReturn(new ReadHistoryUseCase.Result(List.of(new ReadHistoryUseCase.MessageView(
                         123456789012345680L, CHANNEL, 7, "hi", null,
                         List.of(new ReadHistoryUseCase.AttachmentView(ATTACHMENT, "a.png", "image/png", 10, 4, 3)),
-                        T0, null))));
+                        T0, null, List.of()))));
 
         mvc.perform(as(get(MESSAGES).param("before", "900").param("limit", "20")))
                 .andExpect(status().isOk())

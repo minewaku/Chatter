@@ -2,6 +2,7 @@ package com.minewaku.chatter.message.message.internal.application.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -11,6 +12,7 @@ import com.minewaku.chatter.message.message.api.command.PurgeDeletedChannelsUseC
 import com.minewaku.chatter.message.message.internal.model.ChannelPurge;
 import com.minewaku.chatter.message.message.internal.port.AttachmentStorage;
 import com.minewaku.chatter.message.message.internal.port.MessageLog;
+import com.minewaku.chatter.message.message.internal.port.ReactionLog;
 import com.minewaku.chatter.message.message.internal.port.repository.AttachmentUploadRepository;
 import com.minewaku.chatter.message.message.internal.port.repository.ChannelPurgeRepository;
 import com.minewaku.chatter.message.shared.model.ChannelId;
@@ -21,6 +23,7 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -34,6 +37,7 @@ class PurgeDeletedChannelsServiceTest {
     private final AttachmentStorage storage = mock(AttachmentStorage.class);
     private final AttachmentUploadRepository uploads = mock(AttachmentUploadRepository.class);
     private final MessageLog messages = mock(MessageLog.class);
+    private final ReactionLog reactions = mock(ReactionLog.class);
     private final TransactionTemplate transaction = mock(TransactionTemplate.class);
     private PurgeDeletedChannelsService service;
 
@@ -46,6 +50,7 @@ class PurgeDeletedChannelsServiceTest {
                 storage,
                 uploads,
                 messages,
+                reactions,
                 new SweepPolicy(10, Duration.ofMinutes(5)),
                 Clock.fixed(NOW, ZoneOffset.UTC),
                 transaction);
@@ -61,6 +66,7 @@ class PurgeDeletedChannelsServiceTest {
         verify(purges).postpone(CHANNEL, ticketClose);
         verify(storage, never()).deleteAllIn(any());
         verify(uploads, never()).deleteAllIn(any());
+        verify(reactions, never()).deleteAllIn(any(), any(), any());
         assertThat(result.purged()).isZero();
         assertThat(result.failed()).isZero();
     }
@@ -73,7 +79,10 @@ class PurgeDeletedChannelsServiceTest {
 
         verify(storage).deleteAllIn(CHANNEL);
         verify(uploads).deleteAllIn(CHANNEL);
-        verify(purges).delete(CHANNEL);
+        InOrder order = inOrder(reactions, messages, purges);
+        order.verify(reactions).deleteAllIn(CHANNEL, DUE.channelCreatedAt(), NOW);
+        order.verify(messages).deleteAllIn(CHANNEL, DUE.channelCreatedAt(), NOW);
+        order.verify(purges).delete(CHANNEL);
         assertThat(result.purged()).isEqualTo(1);
     }
 }
