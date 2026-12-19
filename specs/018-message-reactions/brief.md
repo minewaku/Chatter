@@ -55,8 +55,9 @@ Paths are under `/api/v1/channels/{channelId}/messages/{messageId}/reactions`; `
 
 The membership check comes first (403), as in `DeleteMessageService`, so a stranger learns nothing about message ids.
 
-Every message in history, `MESSAGE_CREATE` and `MESSAGE_UPDATE` gains `reactions: [{emoji, count, me}]`, ordered by
-each emoji's first reaction time. It is an empty list when nobody has reacted.
+Every message in history gains `reactions: [{emoji, count, me}]`, ordered by each emoji's first reaction time. It is an
+empty list when nobody has reacted, and on `MESSAGE_CREATE`. `MESSAGE_UPDATE` leaves the field out: an edit does not
+change reactions, and `me` differs per reader while every member receives the same frame. Clients keep what they have.
 
 ## Realtime
 
@@ -70,40 +71,40 @@ nothing.
 
 ## Acceptance
 
-- [ ] A member PUTs 👍 on a message: 204; history shows `{emoji:"👍", count:1, me:true}` for them and `me:false` for
+- [x] A member PUTs 👍 on a message: 204; history shows `{emoji:"👍", count:1, me:true}` for them and `me:false` for
       another member; the guild receives `MESSAGE_REACTION_ADD`.
-- [ ] The same PUT again: 204, the count stays 1, no second dispatch.
-- [ ] DELETE `@me`: 204, the emoji disappears from `reactions`, the guild receives `MESSAGE_REACTION_REMOVE`; a second
+- [x] The same PUT again: 204, the count stays 1, no second dispatch.
+- [x] DELETE `@me`: 204, the emoji disappears from `reactions`, the guild receives `MESSAGE_REACTION_REMOVE`; a second
       DELETE is 204 with no dispatch.
-- [ ] A 21st distinct emoji is 400; another user adding one of the existing 20 is 204.
-- [ ] `PUT …/reactions/abc/@me` and a two-emoji value are 400.
-- [ ] A non-member gets 403 on every route, even for a message id that does not exist; a member gets 404 for a missing
+- [x] A 21st distinct emoji is 400; another user adding one of the existing 20 is 204.
+- [x] `PUT …/reactions/abc/@me` and a two-emoji value are 400.
+- [x] A non-member gets 403 on every route, even for a message id that does not exist; a member gets 404 for a missing
       message.
-- [ ] The owner removes another user's reaction: 204; a non-owner doing it gets 403.
-- [ ] `GET …/reactions/👍` lists user ids in order and pages with `after`.
-- [ ] Deleting a message deletes its reactions; purging a deleted channel deletes its reactions.
-- [ ] A history page spanning two buckets reads reactions with at most one query per bucket.
+- [x] The owner removes another user's reaction: 204; a non-owner doing it gets 403.
+- [x] `GET …/reactions/👍` lists user ids in order and pages with `after`.
+- [x] Deleting a message deletes its reactions; purging a deleted channel deletes its reactions.
+- [x] A history page spanning two buckets reads reactions with at most one query per bucket.
 
 ## Tasks
 
-- [ ] T1 message-core: model `Emoji` (validation), `Reaction`, `ReactionSummary {emoji, count, me}`; port `ReactionLog`
+- [x] T1 message-core: model `Emoji` (validation), `Reaction`, `ReactionSummary {emoji, count, me}`; port `ReactionLog`
       (`add` and `remove` return whether anything changed, `summaries(channelId, messageIds, viewer)`, `users(...)`,
       `count distinct`, `deleteFor(message)`, `deleteAllIn(channel, since, until)`). Verify: model unit tests.
-- [ ] T2 message-core: use cases `AddReaction`, `RemoveReaction` (self or owner), `ListReactionUsers`; publish through
+- [x] T2 message-core: use cases `AddReaction`, `RemoveReaction` (self or owner), `ListReactionUsers`; publish through
       `MessageEventPublisher.reactionAdded/reactionRemoved`. Verify: service tests next to `DeleteMessageServiceTest`.
-- [ ] T3 message-core: `ReadHistoryService` attaches summaries; `DeleteMessageService` and
+- [x] T3 message-core: `ReadHistoryService` attaches summaries; `DeleteMessageService` and
       `PurgeDeletedChannelsService` delete reactions (before the message, so a failure can be retried).
       Verify: `ReadHistoryServiceTest`, `DeleteMessageServiceTest`, `PurgeDeletedChannelsServiceTest`.
-- [ ] T4 message-infrastructure: `ScyllaReactionLog` under `adapter/outbound/message/.../scylla`, creating its table
+- [x] T4 message-infrastructure: `ScyllaReactionLog` under `adapter/outbound/message/.../scylla`, creating its table
       at start-up like `ScyllaMessageLog`; Kafka publisher adds the two event types. Verify: a Scylla test like
       `ScyllaMessageLogHistoryTest` (multi-bucket page, idempotent add and remove), the ArchUnit tests.
-- [ ] T5 message-presentation: `ReactionController`, `reactions` on `MessageResponse` and on the realtime message
+- [x] T5 message-presentation: `ReactionController`, `reactions` on `MessageResponse` and on the realtime message
       payloads, the two dispatches in `RealtimeDispatcher`, error mapping. Verify: `RealtimeDispatcherTest`, controller
       tests, `./mvnw test` in `services/message`.
-- [ ] T6 Manual check against the running stack through the gateway: the acceptance list, with two users on sockets.
+- [x] T6 Manual check against the running stack through the gateway: the acceptance list, with two users on sockets.
 
 ## Docs to update
 
-- [ ] `services/message/README.md`: HTTP table (the four routes and the `reactions` field), Realtime table (two
+- [x] `services/message/README.md`: HTTP table (the four routes and the `reactions` field), Realtime table (two
       events), client duties (reload the visible page after reconnecting)
-- [ ] OpenAPI annotations on `ReactionController`
+- [x] OpenAPI annotations on `ReactionController`

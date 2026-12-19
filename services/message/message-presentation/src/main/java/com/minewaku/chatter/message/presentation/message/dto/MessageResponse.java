@@ -16,10 +16,14 @@ public record MessageResponse(
         String replyTo,
         List<AttachmentResponse> attachments,
         Instant createdAt,
-        Instant editedAt) {
+        Instant editedAt,
+        List<ReactionResponse> reactions) {
 
     public record AttachmentResponse(
             String id, String fileName, String contentType, long size, Integer width, Integer height) {}
+
+    /** {@code me} is true when the reader is one of the {@code count} users who reacted with {@code emoji}. */
+    public record ReactionResponse(String emoji, int count, boolean me) {}
 
     public static MessageResponse from(ReadHistoryUseCase.MessageView view) {
         return new MessageResponse(
@@ -38,6 +42,9 @@ public record MessageResponse(
                                 attachment.height()))
                         .toList(),
                 view.createdAt(),
-                view.editedAt());
+                view.editedAt(),
+                view.reactions().stream()
+                        .map(reaction -> new ReactionResponse(reaction.emoji(), reaction.count(), reaction.me()))
+                        .toList());
     }
 }

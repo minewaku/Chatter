@@ -72,14 +72,17 @@ class MessageWebTest {
                 .thenReturn(new ReadHistoryUseCase.Result(List.of(new ReadHistoryUseCase.MessageView(
                         123456789012345680L, CHANNEL, 7, "hi", null,
                         List.of(new ReadHistoryUseCase.AttachmentView(ATTACHMENT, "a.png", "image/png", 10, 4, 3)),
-                        T0, null, List.of()))));
+                        T0, null, List.of(new ReadHistoryUseCase.ReactionView("👍", 2, true))))));
 
         mvc.perform(as(get(MESSAGES).param("before", "900").param("limit", "20")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value("123456789012345680"))
                 .andExpect(jsonPath("$[0].authorId").value("7"))
                 .andExpect(jsonPath("$[0].attachments[0].id").value(ATTACHMENT))
-                .andExpect(jsonPath("$[0].attachments[0].width").value(4));
+                .andExpect(jsonPath("$[0].attachments[0].width").value(4))
+                .andExpect(jsonPath("$[0].reactions[0].emoji").value("👍"))
+                .andExpect(jsonPath("$[0].reactions[0].count").value(2))
+                .andExpect(jsonPath("$[0].reactions[0].me").value(true));
     }
 
     @Test

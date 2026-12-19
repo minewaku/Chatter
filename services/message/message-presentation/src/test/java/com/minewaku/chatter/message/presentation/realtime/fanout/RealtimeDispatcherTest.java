@@ -78,6 +78,23 @@ class RealtimeDispatcherTest {
     }
 
     @Test
+    void reactionsGoAsIsToTheMembersOfTheGuild() throws IOException {
+        List<String> alice = connect(ALICE, GUILD);
+        List<String> stranger = connect(CAROL, 999L);
+        String payload =
+                "{\"guildId\":\"101\",\"channelId\":\"7\",\"messageId\":\"5\",\"userId\":\"2\",\"emoji\":\"👍\"}";
+
+        dispatcher.onMessageEvent("MessageReactionAdded", payload);
+        dispatcher.onMessageEvent("MessageReactionRemoved", payload);
+
+        assertThat(alice)
+                .containsExactly(
+                        "{\"op\":\"DISPATCH\",\"t\":\"MESSAGE_REACTION_ADD\",\"d\":" + payload + "}",
+                        "{\"op\":\"DISPATCH\",\"t\":\"MESSAGE_REACTION_REMOVE\",\"d\":" + payload + "}");
+        assertThat(stranger).isEmpty();
+    }
+
+    @Test
     void unreadableEventsAreSkipped() throws IOException {
         List<String> alice = connect(ALICE, GUILD);
 

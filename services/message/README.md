@@ -50,6 +50,14 @@ route at `/v3/api-docs` (OpenAPI) and `/swagger-ui.html`, both public. Added sin
 |---|---|---|---|
 | `POST /api/v1/channels/{channelId}/typing` | member | 204; the guild receives `TYPING_START` at most once per 5 s per user and channel | 403 |
 | `GET /api/v1/guilds/{guildId}/presences` | member | 200 `[{userId, status:"online"}]`, by user id; a member not listed is offline | 403 |
+| `PUT /api/v1/channels/{channelId}/messages/{messageId}/reactions/{emoji}/@me` | member | 204, also when the caller had already reacted so | 400 not a single emoji, or a 21st different one; 403; 404 message |
+| `DELETE …/reactions/{emoji}/@me` | member | 204, also when there was nothing to remove | 400, 403, 404 message |
+| `DELETE …/reactions/{emoji}/{userId}` | guild owner | 204, also when there was nothing to remove | 400, 403, 404 message |
+| `GET …/reactions/{emoji}?after=<userId>&limit=<1-100, default 25>` | member | 200 `[{userId}]`, by user id | 400, 403, 404 message |
+
+`{emoji}` is one URL-encoded Unicode emoji. Every message in history carries `reactions: [{emoji, count, me}]`, ordered
+by each emoji's first reaction and empty when there are none; `me` tells whether the reader is among them. Deleting a
+message or a channel deletes its reactions; leaving a guild keeps them.
 
 ## Realtime
 
@@ -67,8 +75,9 @@ The server sends the events of every guild the user belongs to:
 
 | `t` | `d` |
 |---|---|
-| `MESSAGE_CREATE`, `MESSAGE_UPDATE` | the message as history returns it, plus `guildId`; `MESSAGE_CREATE` also the sender's `nonce` |
+| `MESSAGE_CREATE`, `MESSAGE_UPDATE` | the message as history returns it, plus `guildId`; `MESSAGE_CREATE` also the sender's `nonce`. `reactions` is empty on `MESSAGE_CREATE` and absent on `MESSAGE_UPDATE`: an edit does not change them |
 | `MESSAGE_DELETE` | `{guildId, channelId, messageId}` |
+| `MESSAGE_REACTION_ADD`, `MESSAGE_REACTION_REMOVE` | `{guildId, channelId, messageId, userId, emoji}`; only when the reaction was not there before, or was |
 | `GUILD_CREATE` | the guild with its channels: the user created or joined it |
 | `GUILD_UPDATE` | the guild without channels |
 | `GUILD_DELETE` | `{guildId, reason}`: `DELETED`, `LEFT`, `KICKED` or `BANNED`; nothing more of that guild follows |
@@ -82,7 +91,9 @@ Client duties:
 
 - Reconnect with backoff (1 s, 2 s, 4 s … capped at 30 s, with jitter); after `READY`, read each open channel with
   `GET .../messages?after=<newest id seen>` until a page comes back short. Message events are best effort; guild events
-  are not lost.
+  are not lost. Also reload the page each open channel shows: `after=` does not bring reactions to older messages.
+- Reactions: on `MESSAGE_REACTION_ADD` and `_REMOVE` change that emoji's count by one, and `me` when `userId` is the
+  user. On `MESSAGE_UPDATE` keep the reactions already known.
 - Typing: call `POST .../typing` when the user starts typing and every 8 s while they go on. Show someone as typing for
   10 s after their latest `TYPING_START`, and stop at their `MESSAGE_CREATE` in that channel.
 - Presence: read `GET /guilds/{guildId}/presences` when opening a guild, then follow `PRESENCE_UPDATE`. A user is online

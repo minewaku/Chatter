@@ -57,6 +57,8 @@ public class RealtimeDispatcher {
             case "MessageCreated" -> "MESSAGE_CREATE";
             case "MessageEdited" -> "MESSAGE_UPDATE";
             case "MessageDeleted" -> "MESSAGE_DELETE";
+            case "MessageReactionAdded" -> "MESSAGE_REACTION_ADD";
+            case "MessageReactionRemoved" -> "MESSAGE_REACTION_REMOVE";
             case "TypingStarted" -> "TYPING_START";
             default -> null;
         };
