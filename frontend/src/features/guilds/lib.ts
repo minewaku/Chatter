@@ -8,14 +8,14 @@ export function guildIconUrl(guild: Pick<Guild, "id" | "iconId">): string | unde
   return `${storage}/guilds/${guild.id}/icon/${guild.iconId}`;
 }
 
-/** "Chatter Dev Team" → "CDT" (at most three letters), for guilds without an icon. */
+/** "Chatter Dev Team" → "CD" (at most two letters), for guilds without an icon. */
 export function guildInitials(name: string | undefined): string {
   const letters = (name ?? "")
     .split(/\s+/)
     .filter(Boolean)
     .map((word) => [...word][0])
     .join("");
-  return (letters || "?").slice(0, 3).toUpperCase();
+  return (letters || "?").slice(0, 2).toUpperCase();
 }
 
 /** Accepts a bare invite code or a pasted invite link ending in /invite/<code>. */

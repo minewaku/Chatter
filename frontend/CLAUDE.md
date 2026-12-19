@@ -69,4 +69,5 @@ The look is "Ink & Volt" and dark only. `primary` is lime with `ink` text, `dest
 pink text), plus `info`, `warning`, `violet` and `owner`; headings use `font-display` (Space Grotesk), code
 `font-mono` (JetBrains Mono). A user's name is colored with `nameTintFor(userId)` from `shared/lib/tint.ts`, which
 matches their avatar. A custom token in the `text-*`, `radius-*` or `shadow-*` namespaces must also be listed in
-`src/shared/lib/utils.ts`, or tailwind-merge drops classes. Dialog headers take `icon` and `tone`.
+`src/shared/lib/utils.ts`, or tailwind-merge drops classes. Base text is 15px with the font's own
+line height (as in the design boards); only running text gets a `leading-*` class. Dialog headers take `icon` and `tone`.

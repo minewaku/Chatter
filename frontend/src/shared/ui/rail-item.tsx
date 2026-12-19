@@ -4,7 +4,7 @@ import { cn } from "@/shared/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
 const variants = {
-  home: { idle: "bg-muted text-primary hover:bg-accent", active: "bg-primary text-ink" },
+  home: { idle: "bg-primary text-ink -rotate-6 hover:brightness-110", active: "bg-primary text-ink -rotate-6" },
   guild: { idle: "hover:brightness-110", active: "border-2 border-primary" },
   add: { idle: "border-outline-strong border-2 border-dashed text-primary hover:border-primary", active: "" },
 };

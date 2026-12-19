@@ -5,7 +5,7 @@ import { attachmentUrl, formatSize, mediaKind, parseContent } from "../lib";
 /** Message text with ``` blocks, `inline code` and links; everything else stays plain text. */
 export function MessageText({ content }: { content: string }) {
   return (
-    <div className="text-message leading-normal break-words whitespace-pre-wrap">
+    <div className="text-message leading-normal break-words whitespace-pre-wrap has-[pre]:w-full">
       {parseContent(content).map((segment, index) => {
         switch (segment.kind) {
           case "block":

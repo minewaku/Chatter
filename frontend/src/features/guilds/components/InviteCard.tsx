@@ -34,7 +34,7 @@ export function InviteCard({ guild }: { guild: Guild }) {
       <div className="text-[0.8125rem] leading-snug">Share an invite link so people can join this guild.</div>
       <Button
         size="sm"
-        className="bg-ink hover:bg-ink h-8 self-start rounded-md px-3 text-[0.8125rem] font-semibold text-white shadow-none"
+        className="bg-ink hover:bg-ink h-7.5 self-start rounded-md px-3 text-[0.8125rem] font-semibold text-white shadow-none"
         onClick={() => setInviting(true)}
       >
         Invite people

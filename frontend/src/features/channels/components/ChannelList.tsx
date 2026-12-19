@@ -18,14 +18,14 @@ export function ChannelList({ guild }: { guild: Guild }) {
 
   return (
     <>
-      <div className="text-faint-foreground flex min-h-10 items-center pt-2 pr-1 pb-1.5 pl-2 text-[0.6875rem] font-bold tracking-[0.08em] uppercase">
+      <div className="text-faint-foreground flex items-center pt-2 pr-1 pb-1.5 pl-2 text-[0.6875rem] font-bold tracking-[0.08em] uppercase">
         <span className="flex-1">Channels</span>
         {isOwner && (
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
                 size="icon-xs"
-                className="shadow-none"
+                className="size-6.5 shadow-none"
                 aria-label="Create channel"
                 onClick={() => setCreating(true)}
               >

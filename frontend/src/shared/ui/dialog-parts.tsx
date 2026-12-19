@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/shared/lib/utils";
 
 /** What the dialog and the alert dialog share: the header with its tilted icon tile, the title and the close button. */
-export const dialogTitleClass = "text-[1.375rem] leading-tight font-bold tracking-tight";
+export const dialogTitleClass = "text-[1.375rem] font-bold tracking-tight";
 export const dialogDescriptionClass = "text-sm leading-snug text-muted-foreground";
 export const dialogCloseClass =
   "flex size-8.5 shrink-0 items-center justify-center rounded-md bg-muted text-label-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-50";

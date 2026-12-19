@@ -15,7 +15,7 @@ function ChannelStart({ name }: { name: string }) {
         <div className="bg-destructive absolute top-0 right-0 size-9 rotate-14 rounded-xl" />
         <div className="bg-info absolute right-3 bottom-0 size-5.5 rounded-md" />
       </div>
-      <h2 className="text-[2rem] leading-tight font-bold tracking-tight">Welcome to #{name}</h2>
+      <h2 className="text-[2rem] font-bold tracking-tight">Welcome to #{name}</h2>
       <p className="text-muted-foreground text-ui">This is the start of the channel.</p>
     </div>
   );
@@ -67,7 +67,7 @@ export function MessageList({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto" data-testid="message-list">
-      <div className="flex flex-col pt-4 pb-2">
+      <div className="flex flex-col py-4">
         <div ref={top} />
         {history.isPending ? (
           <p className="text-muted-foreground px-5 py-8 text-sm">Loading messages…</p>
@@ -88,7 +88,7 @@ export function MessageList({
             row.kind === "day" ? (
               <li key={row.key} className="flex items-center gap-3 px-5 py-2" aria-label={row.label}>
                 <span className="bg-border h-px flex-1" />
-                <span className="bg-primary text-ink rounded-full px-2.5 py-0.5 text-[0.6875rem] font-bold tracking-[0.06em] uppercase">
+                <span className="bg-primary text-ink rounded-full px-2.5 py-[3px] text-[0.6875rem] font-bold tracking-[0.06em] uppercase">
                   {row.label}
                 </span>
                 <span className="bg-border h-px flex-1" />

@@ -1,8 +1,9 @@
-import { MessagesSquare, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useLocation } from "react-router";
 import { paths } from "@/shared/paths";
 import { AddGuildDialog, GuildRailItems } from "@/features/guilds";
+import { BrandMark } from "@/shared/ui/brand";
 import { RailItem } from "@/shared/ui/rail-item";
 import { Separator } from "@/shared/ui/separator";
 
@@ -16,7 +17,7 @@ export function ServerRail() {
       className="bg-surface-rail w-rail flex shrink-0 flex-col items-center gap-2.5 overflow-y-auto py-3.5"
     >
       <RailItem label="Home" variant="home" to={paths.home} active={pathname === paths.home}>
-        <MessagesSquare className="size-6" aria-hidden />
+        <BrandMark className="size-6.5" />
       </RailItem>
       <Separator className="mx-auto h-0.5! w-8! shrink-0 rounded-full" />
       <GuildRailItems />

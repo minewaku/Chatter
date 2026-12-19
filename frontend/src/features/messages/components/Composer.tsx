@@ -21,26 +21,25 @@ type Upload = {
   attachment?: Attachment;
 };
 
+const floatingClass = "bg-secondary/75 rounded-sm px-2.5 py-0.5 backdrop-blur-xs";
+
 function TypingIndicator({ channelId }: { channelId: string }) {
   const users = useTypingUsers(channelId);
   const first = users[0];
+  if (!first) return null;
   return (
-    <div className="text-muted-foreground flex h-5 items-center gap-2 pl-2.5 text-xs" aria-live="polite">
-      {first && (
-        <>
-          <span className="flex gap-[3px]" aria-hidden>
-            <span className="bg-primary size-[5px] animate-pulse rounded-full" />
-            <span className="bg-primary size-[5px] animate-pulse rounded-full opacity-60 [animation-delay:150ms]" />
-            <span className="bg-primary size-[5px] animate-pulse rounded-full opacity-30 [animation-delay:300ms]" />
-          </span>
-          <span>
-            <strong className="text-foreground">
-              <UserName userId={first} />
-            </strong>
-            {users.length === 1 ? " is typing…" : ` and ${users.length - 1} more are typing…`}
-          </span>
-        </>
-      )}
+    <div className={cn(floatingClass, "text-label-foreground flex min-w-0 items-center gap-2")}>
+      <span className="flex shrink-0 gap-[3px]" aria-hidden>
+        <span className="bg-primary size-[5px] animate-pulse rounded-full" />
+        <span className="bg-primary size-[5px] animate-pulse rounded-full opacity-60 [animation-delay:150ms]" />
+        <span className="bg-primary size-[5px] animate-pulse rounded-full opacity-30 [animation-delay:300ms]" />
+      </span>
+      <span className="truncate">
+        <strong className="text-foreground">
+          <UserName userId={first} />
+        </strong>
+        {users.length === 1 ? " is typing…" : ` and ${users.length - 1} more are typing…`}
+      </span>
     </div>
   );
 }
@@ -200,7 +199,15 @@ export function Composer({
   };
 
   return (
-    <div className="flex shrink-0 flex-col gap-1.5 px-5 pb-3">
+    <div className="relative shrink-0 px-5 pb-6">
+      {/* floats over the end of the messages, so the field never moves; see-through, and clicks pass to what is behind */}
+      <div className="pointer-events-none absolute inset-x-5 bottom-full mb-0.5 flex text-xs" aria-live="polite">
+        {notice ? (
+          <p className={cn(floatingClass, "text-pink-soft truncate")}>{notice}</p>
+        ) : (
+          <TypingIndicator channelId={channelId} />
+        )}
+      </div>
       <div className="bg-secondary border-input focus-within:border-outline-strong flex flex-col rounded-2xl border-[1.5px]">
         {replyTo && (
           <div className="border-input text-muted-foreground flex items-center gap-2 border-b px-3.5 py-2 text-[0.8125rem]">
@@ -244,7 +251,7 @@ export function Composer({
             onKeyDown={onKeyDown}
             placeholder={`Message #${channelName}`}
             aria-label={`Message #${channelName}`}
-            className="placeholder:text-faint-foreground field-sizing-content max-h-[40vh] min-h-9 min-w-0 flex-1 resize-none bg-transparent py-1.5 leading-normal outline-none"
+            className="placeholder:text-faint-foreground field-sizing-content max-h-[40vh] min-h-9 min-w-0 flex-1 resize-none bg-transparent py-1.5 leading-6 outline-none"
           />
           <Button size="sm" className="h-9 rounded-md px-3.5 shadow-none" disabled={!canSend} onClick={send}>
             <SendHorizontal className="size-4" strokeWidth={2.4} />
@@ -252,11 +259,6 @@ export function Composer({
           </Button>
         </div>
       </div>
-      {notice ? (
-        <p className="text-pink-soft h-5 pl-2.5 text-xs">{notice}</p>
-      ) : (
-        <TypingIndicator channelId={channelId} />
-      )}
     </div>
   );
 }

@@ -45,11 +45,23 @@ export function UserPanel({ className }: { className?: string }) {
           {statusText[status]}
         </div>
       </div>
-      <Button variant="ghost" size="icon-sm" aria-label="Settings" onClick={() => setSettingsOpen(true)}>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="size-8 rounded-sm"
+        aria-label="Settings"
+        onClick={() => setSettingsOpen(true)}
+      >
         <SlidersHorizontal className="size-4.5" />
       </Button>
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
-      <Button variant="ghost" size="icon-sm" aria-label="Sign out" onClick={() => void onSignOut()}>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="size-8 rounded-sm"
+        aria-label="Sign out"
+        onClick={() => void onSignOut()}
+      >
         <LogOut className="size-4.5" />
       </Button>
     </div>

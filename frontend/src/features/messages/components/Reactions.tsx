@@ -36,13 +36,13 @@ function ReactionChip({
           data-testid="reaction"
           onClick={() => onToggle(emoji, !me)}
           className={cn(
-            "focus-visible:ring-ring/60 flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs font-bold outline-none focus-visible:ring-[3px]",
+            "focus-visible:ring-ring/60 flex h-6 items-center gap-1.5 rounded-full border-[1.5px] px-2.5 text-[0.8125rem] font-semibold outline-none focus-visible:ring-[3px]",
             me
-              ? "bg-success-surface border-primary text-primary"
-              : "bg-secondary border-input text-label-foreground hover:border-faint-foreground",
+              ? "bg-success-surface border-primary text-foreground"
+              : "bg-muted border-input text-label-foreground hover:border-faint-foreground",
           )}
         >
-          <span className="font-emoji text-base leading-none">{emoji}</span>
+          <span className="font-emoji text-ui leading-none">{emoji}</span>
           {count}
         </button>
       </TooltipTrigger>
@@ -83,7 +83,7 @@ export function Reactions({
 }) {
   const [picking, setPicking] = useState(false);
   return (
-    <div className="flex flex-wrap items-center gap-1.5 pt-0.5" role="group" aria-label="Reactions">
+    <div className="flex flex-wrap items-center gap-1.5 pt-1" role="group" aria-label="Reactions">
       {reactions.map((reaction) => (
         <ReactionChip
           key={reaction.emoji}
@@ -103,9 +103,9 @@ export function Reactions({
         >
           <button
             type="button"
-            className="border-input text-faint-foreground hover:border-faint-foreground hover:text-foreground focus-visible:ring-ring/60 flex h-7 items-center rounded-md border border-dashed px-2 outline-none focus-visible:ring-[3px]"
+            className="border-input text-faint-foreground hover:border-faint-foreground hover:text-foreground focus-visible:ring-ring/60 flex h-6 items-center rounded-full border-[1.5px] border-dashed px-2.5 outline-none focus-visible:ring-[3px]"
           >
-            <SmilePlus className="size-4" />
+            <SmilePlus className="size-3.5" />
           </button>
         </EmojiPicker>
       )}

@@ -20,7 +20,7 @@ export function ProfileAvatar({
   return (
     <Avatar className={cn("rounded-squircle size-8.5", className)}>
       {avatarUrl && <AvatarImage src={avatarUrl} alt="" />}
-      <AvatarFallback className={cn("rounded-squircle font-bold", tintFor(seed))}>
+      <AvatarFallback className={cn("rounded-squircle text-ui font-bold", tintFor(seed))}>
         {name.slice(0, 1).toUpperCase()}
       </AvatarFallback>
     </Avatar>

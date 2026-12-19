@@ -1,5 +1,23 @@
 import { cn } from "@/shared/lib/utils";
 
+/** The "C" of the logo, in the current text color. */
+export function BrandMark({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M17 7.5A6.5 6.5 0 1 0 17 16.5" />
+      <circle cx="18.5" cy="12" r="1.2" fill="currentColor" />
+    </svg>
+  );
+}
+
 /** The "C" mark on a tilted tile and the product name. `inverted` is for the lime panel. */
 export function Brand({
   inverted = false,
@@ -20,19 +38,7 @@ export function Brand({
           markClassName,
         )}
       >
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <path d="M17 7.5A6.5 6.5 0 1 0 17 16.5" />
-          <circle cx="18.5" cy="12" r="1.2" fill="currentColor" />
-        </svg>
+        <BrandMark className="size-6" />
       </span>
       Chatter
     </span>

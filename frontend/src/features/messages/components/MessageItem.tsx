@@ -18,7 +18,7 @@ function ToolButton({ label, onClick, children }: { label: string; onClick: () =
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="ghost" size="icon-sm" className="size-7.5" aria-label={label} onClick={onClick}>
+        <Button variant="ghost" size="icon-sm" className="size-7.5 rounded-sm" aria-label={label} onClick={onClick}>
           {children}
         </Button>
       </TooltipTrigger>
@@ -45,7 +45,7 @@ function ReplyReference({ channelId, messageId }: { channelId: string; messageId
       ) : original ? (
         <>
           <span className="shrink-0">replying to</span>
-          <span className={cn("shrink-0 font-semibold", nameTintFor(original.authorId))}>@{name}</span>
+          <span className={cn("shrink-0", nameTintFor(original.authorId))}>@{name}</span>
           <span className="text-faint-foreground truncate">{original.content || "attachment"}</span>
         </>
       ) : (
@@ -210,7 +210,7 @@ export function MessageItem({
       data-testid="message"
       className={cn(
         "group hover:bg-message-hover focus-within:bg-message-hover relative flex gap-3.5 px-5",
-        continued ? "py-0.5" : "mt-2 py-1.5",
+        continued ? "py-0.5" : "mt-1 py-2",
         message.state === "sending" && "opacity-60",
         editing && "bg-message-hover",
       )}
@@ -226,9 +226,9 @@ export function MessageItem({
         {message.replyTo && <ReplyReference channelId={channelId} messageId={message.replyTo} />}
         {!continued && (
           <div className="flex items-baseline gap-2">
-            <strong className={cn("font-semibold", nameTintFor(message.authorId))}>{name}</strong>
+            <strong className={cn("font-bold", nameTintFor(message.authorId))}>{name}</strong>
             {authorIsOwner && (
-              <span className="bg-owner text-ink rounded-[0.375rem] px-1.5 py-px text-[0.625rem] font-bold">
+              <span className="bg-destructive text-ink rounded-[0.375rem] px-1.5 py-px text-[0.625rem] font-bold">
                 OWNER
               </span>
             )}
@@ -254,7 +254,7 @@ export function MessageItem({
               onPick={pick}
               onPicked={onReacted}
             >
-              <Button variant="ghost" size="icon-sm" className="size-7.5">
+              <Button variant="ghost" size="icon-sm" className="size-7.5 rounded-sm">
                 <SmilePlus className="size-4.5" />
               </Button>
             </EmojiPicker>

@@ -15,7 +15,12 @@ export function NotFoundPage() {
           <span className={`${digitClass} bg-info rotate-8`}>4</span>
         </div>
         <h1 className="mt-3 text-[2.5rem] font-bold tracking-tight">Page not found</h1>
-        <Button asChild variant="outline" size="lg" className="border-outline-strong bg-background font-bold">
+        <Button
+          asChild
+          variant="outline"
+          size="lg"
+          className="border-outline-strong bg-background h-13 px-5.5 font-bold"
+        >
           <Link to="/">Back to Chatter</Link>
         </Button>
       </section>

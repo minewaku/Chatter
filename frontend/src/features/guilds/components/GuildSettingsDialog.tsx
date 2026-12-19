@@ -142,6 +142,7 @@ function OverviewTab({ guild }: { guild: Guild }) {
           <Textarea
             id="settings-guild-description"
             rows={3}
+            className="min-h-23.5"
             aria-invalid={errors.description ? true : undefined}
             {...form.register("description")}
           />

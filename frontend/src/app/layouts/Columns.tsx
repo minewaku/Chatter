@@ -46,7 +46,7 @@ export function EmptyState({ art, title, children }: { art?: ReactNode; title: s
   return (
     <div className="text-muted-foreground flex flex-1 flex-col items-center justify-center gap-4.5 p-8 text-center">
       {art && <div aria-hidden>{art}</div>}
-      <h1 className="text-foreground text-[2.125rem] leading-tight font-bold tracking-tight break-words">{title}</h1>
+      <h1 className="text-foreground text-[2.125rem] font-bold tracking-tight break-words">{title}</h1>
       {children && <div className="text-ui flex max-w-sm flex-col items-center gap-4 leading-normal">{children}</div>}
     </div>
   );

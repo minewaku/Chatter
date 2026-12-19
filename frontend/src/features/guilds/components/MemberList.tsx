@@ -65,7 +65,7 @@ function MemberRow({
         <span
           className={cn(
             "text-ui min-w-0 flex-1 truncate font-semibold",
-            online ? nameTintFor(userId) : "text-faint-foreground font-medium",
+            online ? nameTintFor(userId) : "text-faint-foreground font-normal",
           )}
         >
           {name}
@@ -158,11 +158,11 @@ export function MemberList({ guild }: { guild: Guild }) {
       ) : (
         <div className="flex flex-col gap-3.5" aria-label="Members" role="group">
           {groups.map((group) => (
-            <section key={group.label}>
+            <section key={group.label} className="flex flex-col gap-1">
               <h3 className="text-faint-foreground px-2 pt-1 pb-1.5 font-sans text-[0.6875rem] font-bold tracking-[0.08em] uppercase">
                 {group.label} — {group.members.length}
               </h3>
-              <ul className="grid gap-0.5" aria-label={group.label}>
+              <ul className="grid gap-1" aria-label={group.label}>
                 {group.members.map((member) => (
                   <MemberRow
                     key={member.userId}

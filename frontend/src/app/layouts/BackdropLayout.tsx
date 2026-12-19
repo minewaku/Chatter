@@ -8,7 +8,7 @@ export function BackdropLayout({ children }: { children?: ReactNode }) {
   return (
     <div className="bg-dots relative flex min-h-full items-center justify-center overflow-hidden px-5 py-12">
       <Link to={paths.home} className="absolute top-10 left-12">
-        <Brand className="gap-2.5 text-[1.375rem]" />
+        <Brand className="gap-2.5 text-[1.375rem]" markClassName="size-10" />
       </Link>
       {children ?? <Outlet />}
     </div>
