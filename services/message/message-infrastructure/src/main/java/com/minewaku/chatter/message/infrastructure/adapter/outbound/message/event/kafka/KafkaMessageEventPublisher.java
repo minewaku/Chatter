@@ -29,7 +29,8 @@ import tools.jackson.databind.ObjectMapper;
  * effort: a failure is logged and never fails the request, because the message store is the commit point.
  *
  * <p>The payload is what the realtime fan-out sends to clients as is (research R16): a created or edited message has
- * the shape history returns, plus {@code guildId}, and {@code nonce} when created; a deleted one is {@code guildId},
+ * the shape history returns, plus {@code guildId}, and {@code nonce} when created. An edited one has no
+ * {@code reactions}: the edit did not change them, and {@code me} differs per reader. A deleted one is {@code guildId},
  * {@code channelId} and {@code messageId}. Ids are strings: they do not fit in a JavaScript number.
  */
 @Component
@@ -56,6 +57,7 @@ public class KafkaMessageEventPublisher implements MessageEventPublisher {
     @Override
     public void created(GuildId guildId, Message message, SendNonce nonce) {
         Map<String, Object> body = body(guildId, message);
+        body.put("reactions", List.of()); // nobody can have reacted yet
         body.put("nonce", nonce == null ? null : nonce.value());
         send("MessageCreated", message.channelId(), body);
     }

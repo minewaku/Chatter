@@ -75,6 +75,8 @@ class KafkaMessageEventPublisherTest {
         assertThat(body.path("nonce").asString()).isEqualTo("n1");
         assertThat(body.path("createdAt").asString()).isEqualTo("2026-12-07T10:00:00Z");
         assertThat(body.path("editedAt").isNull()).isTrue();
+        assertThat(body.path("reactions").isArray()).isTrue();
+        assertThat(body.path("reactions")).isEmpty();
         assertThat(body.path("attachments").get(0).path("id").asString()).isEqualTo(FILE.id().value().toString());
         assertThat(body.path("attachments").get(0).path("width").asInt()).isEqualTo(4);
     }
@@ -90,6 +92,7 @@ class KafkaMessageEventPublisherTest {
         JsonNode body = json.readTree(record.value());
         assertThat(body.has("nonce")).isFalse();
         assertThat(body.path("editedAt").asString()).isEqualTo("2026-12-07T10:00:00Z");
+        assertThat(body.has("reactions")).isFalse();
     }
 
     @Test

@@ -41,6 +41,7 @@ public final class StructureRules {
                     "JdbcGuildIconUploadRepository", OUT + ".guild.icon.jdbc"),
             // message context
             row(MESSAGE + ".internal.port.MessageLog", "ScyllaMessageLog", OUT + ".message.write.scylla"),
+            row(MESSAGE + ".internal.port.ReactionLog", "ScyllaReactionLog", OUT + ".message.write.scylla"),
             row(MESSAGE + ".internal.port.MessageIdGenerator",
                     "SnowflakeMessageIdGenerator", OUT + ".message.id.snowflake"),
             row(MESSAGE + ".internal.port.MessageEventPublisher",
