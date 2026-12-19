@@ -242,8 +242,9 @@ export function MessageItem({
       {sent && !editing && (
         <div
           className={cn(
-            "bg-card border-input absolute -top-3.5 right-5 gap-0.5 rounded-xl border p-[3px] group-focus-within:flex group-hover:flex",
-            picking ? "flex" : "hidden", // the open picker hangs on this bar
+            "bg-card border-input absolute -top-3.5 right-5 flex gap-0.5 rounded-xl border p-[3px] group-focus-within:visible group-hover:visible",
+            // the picker hangs on this bar, also while it fades out: without a box it would jump to the corner
+            picking ? "visible" : "invisible",
           )}
         >
           {(reactions.length < MAX_REACTIONS || picking) && (
