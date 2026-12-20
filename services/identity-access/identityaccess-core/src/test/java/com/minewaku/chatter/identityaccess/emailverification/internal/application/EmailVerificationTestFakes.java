@@ -2,9 +2,9 @@ package com.minewaku.chatter.identityaccess.emailverification.internal.applicati
 
 import com.minewaku.chatter.identityaccess.emailverification.internal.model.EmailVerification;
 import com.minewaku.chatter.identityaccess.emailverification.internal.model.VerificationPurpose;
+import com.minewaku.chatter.identityaccess.emailverification.internal.port.ProofTokenGenerator;
 import com.minewaku.chatter.identityaccess.emailverification.internal.port.VerificationNotifier;
 import com.minewaku.chatter.identityaccess.emailverification.internal.port.repository.EmailVerificationRepository;
-import com.minewaku.chatter.identityaccess.shared.port.UniqueStringIdGenerator;
 import com.minewaku.chatter.identityaccess.user.internal.model.Email;
 import com.minewaku.chatter.identityaccess.user.internal.model.UserId;
 import java.time.Instant;
@@ -54,13 +54,13 @@ public final class EmailVerificationTestFakes {
         }
     }
 
-    public static final class Generator implements UniqueStringIdGenerator {
+    public static final class Generator implements ProofTokenGenerator {
         public final List<String> values = new ArrayList<>(List.of("token-1", "token-2", "token-3"));
         public int calls;
         public RuntimeException failure;
 
         @Override
-        public String nextId() {
+        public String generate() {
             calls++;
             if (failure != null) throw failure;
             return values.removeFirst();

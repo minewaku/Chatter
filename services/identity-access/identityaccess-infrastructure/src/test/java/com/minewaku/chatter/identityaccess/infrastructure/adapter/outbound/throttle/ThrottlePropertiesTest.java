@@ -34,6 +34,10 @@ class ThrottlePropertiesTest {
             assertThat(policies.resendHourly()).isEqualTo(new AttemptPolicy("resend-hourly", 5, Duration.ofHours(1)));
             assertThat(policies.emailChangeRequest())
                     .isEqualTo(new AttemptPolicy("email-change-request", 3, Duration.ofHours(1)));
+            assertThat(policies.passwordResetGap())
+                    .isEqualTo(new AttemptPolicy("password-reset-gap", 1, Duration.ofMinutes(1)));
+            assertThat(policies.passwordResetHourly())
+                    .isEqualTo(new AttemptPolicy("password-reset-hourly", 5, Duration.ofHours(1)));
         });
     }
 
@@ -47,7 +51,9 @@ class ThrottlePropertiesTest {
                     p.reconfirmation().name(),
                     p.resendGap().name(),
                     p.resendHourly().name(),
-                    p.emailChangeRequest().name());
+                    p.emailChangeRequest().name(),
+                    p.passwordResetGap().name(),
+                    p.passwordResetHourly().name());
             assertThat(names).doesNotHaveDuplicates();
         });
     }

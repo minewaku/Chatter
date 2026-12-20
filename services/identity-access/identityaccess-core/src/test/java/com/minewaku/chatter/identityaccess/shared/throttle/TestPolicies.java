@@ -13,7 +13,9 @@ public final class TestPolicies {
                 new AttemptPolicy("reconfirmation", 5, Duration.ofMinutes(15)),
                 new AttemptPolicy("resend-gap", 1, Duration.ofMinutes(1)),
                 new AttemptPolicy("resend-hourly", 5, Duration.ofHours(1)),
-                new AttemptPolicy("email-change-request", 3, Duration.ofHours(1)));
+                new AttemptPolicy("email-change-request", 3, Duration.ofHours(1)),
+                new AttemptPolicy("password-reset-gap", 1, Duration.ofMinutes(1)),
+                new AttemptPolicy("password-reset-hourly", 5, Duration.ofHours(1)));
     }
 
     /** Limits so high that a test about something else never reaches them. */
@@ -24,7 +26,9 @@ public final class TestPolicies {
                 named("reconfirmation", any),
                 named("resend-gap", any),
                 named("resend-hourly", any),
-                named("email-change-request", any));
+                named("email-change-request", any),
+                named("password-reset-gap", any),
+                named("password-reset-hourly", any));
     }
 
     private static AttemptPolicy named(String name, AttemptPolicy like) {

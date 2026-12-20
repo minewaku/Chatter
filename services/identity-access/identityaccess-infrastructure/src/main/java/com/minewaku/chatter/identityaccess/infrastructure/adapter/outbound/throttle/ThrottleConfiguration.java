@@ -16,7 +16,9 @@ public class ThrottleConfiguration {
                 policy("reconfirmation", properties.reconfirmation()),
                 policy("resend-gap", properties.resendGap()),
                 policy("resend-hourly", properties.resendHourly()),
-                policy("email-change-request", properties.emailChangeRequest()));
+                policy("email-change-request", properties.emailChangeRequest()),
+                policy("password-reset-gap", properties.passwordResetGap()),
+                policy("password-reset-hourly", properties.passwordResetHourly()));
     }
 
     private static AttemptPolicy policy(String name, ThrottleProperties.Limit limit) {

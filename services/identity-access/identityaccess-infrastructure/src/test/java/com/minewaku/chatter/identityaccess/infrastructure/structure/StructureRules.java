@@ -54,7 +54,12 @@ public final class StructureRules {
                     "emailverification.internal.port.VerificationNotifier",
                     "MailVerificationNotifier",
                     "verification.mail"),
+            row(
+                    "emailverification.internal.port.ProofTokenGenerator",
+                    "SecureRandomProofTokenGenerator",
+                    "verification.token"),
             row("user.internal.port.EmailChangeNotifier", "MailEmailChangeNotifier", "verification.mail"),
+            row("user.internal.port.PasswordResetNotifier", "MailPasswordResetNotifier", "verification.mail"),
             row("user.internal.port.UserAccountEventPublisher", "JdbcUserAccountEventPublisher", "user.event.jdbc"));
 
     private StructureRules() {}

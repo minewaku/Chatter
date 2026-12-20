@@ -10,7 +10,9 @@ public record VerificationMailProperties(
         String publicBaseUrl,
         String confirmPath,
         String emailChangeSubject,
-        String emailChangeConfirmPath) {
+        String emailChangeConfirmPath,
+        String passwordResetSubject,
+        String passwordResetPath) {
 
     public VerificationMailProperties {
         if (from == null || from.isBlank()) {
@@ -30,6 +32,12 @@ public record VerificationMailProperties(
         }
         if (emailChangeConfirmPath == null || emailChangeConfirmPath.isBlank()) {
             emailChangeConfirmPath = "/email-change/confirm";
+        }
+        if (passwordResetSubject == null || passwordResetSubject.isBlank()) {
+            passwordResetSubject = "Reset your Chatter password";
+        }
+        if (passwordResetPath == null || passwordResetPath.isBlank()) {
+            passwordResetPath = "/reset-password";
         }
         URI base = URI.create(publicBaseUrl);
         if (base.getScheme() == null || !base.getScheme().startsWith("http") || base.getHost() == null) {

@@ -11,6 +11,7 @@ public class VerificationLinkFactory {
     private final String base;
     private final String path;
     private final String emailChangePath;
+    private final String passwordResetPath;
 
     VerificationLinkFactory(VerificationMailProperties properties) {
         this.base = stripTrailingSlash(properties.publicBaseUrl());
@@ -19,6 +20,9 @@ public class VerificationLinkFactory {
         this.emailChangePath = properties.emailChangeConfirmPath().startsWith("/")
                 ? properties.emailChangeConfirmPath()
                 : "/" + properties.emailChangeConfirmPath();
+        this.passwordResetPath = properties.passwordResetPath().startsWith("/")
+                ? properties.passwordResetPath()
+                : "/" + properties.passwordResetPath();
     }
 
     public String linkFor(String rawToken) {
@@ -28,6 +32,11 @@ public class VerificationLinkFactory {
     /** The link mailed to a new address to confirm an email change. */
     public String emailChangeLinkFor(String rawToken) {
         return base + emailChangePath + "?token=" + URLEncoder.encode(rawToken, StandardCharsets.UTF_8);
+    }
+
+    /** The link mailed to an account's address to set a new password. */
+    public String passwordResetLinkFor(String rawToken) {
+        return base + passwordResetPath + "?token=" + URLEncoder.encode(rawToken, StandardCharsets.UTF_8);
     }
 
     private static String stripTrailingSlash(String url) {

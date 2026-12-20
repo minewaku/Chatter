@@ -45,6 +45,7 @@ public class RedisEmailVerificationRepository implements EmailVerificationReposi
         return switch (purpose) {
             case REGISTRATION -> keyPrefix + "verification:";
             case EMAIL_CHANGE -> keyPrefix + "email-change:";
+            case PASSWORD_RESET -> keyPrefix + "password-reset:";
         };
     }
 

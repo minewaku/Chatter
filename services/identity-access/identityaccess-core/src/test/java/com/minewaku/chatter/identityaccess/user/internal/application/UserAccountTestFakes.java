@@ -1,7 +1,7 @@
 package com.minewaku.chatter.identityaccess.user.internal.application;
 
+import com.minewaku.chatter.identityaccess.emailverification.internal.port.ProofTokenGenerator;
 import com.minewaku.chatter.identityaccess.shared.port.TimeBasedIdGenerator;
-import com.minewaku.chatter.identityaccess.shared.port.UniqueStringIdGenerator;
 import com.minewaku.chatter.identityaccess.user.api.exception.DuplicateUserAccountException;
 import com.minewaku.chatter.identityaccess.user.api.query.FindUserByEmailUseCase;
 import com.minewaku.chatter.identityaccess.user.api.query.FindUserByIdUseCase;
@@ -13,6 +13,7 @@ import com.minewaku.chatter.identityaccess.user.internal.model.UserId;
 import com.minewaku.chatter.identityaccess.user.internal.model.Username;
 import com.minewaku.chatter.identityaccess.user.internal.port.EmailChangeNotifier;
 import com.minewaku.chatter.identityaccess.user.internal.port.PasswordHasher;
+import com.minewaku.chatter.identityaccess.user.internal.port.PasswordResetNotifier;
 import com.minewaku.chatter.identityaccess.user.internal.port.query.UserAccountQueryRepository;
 import com.minewaku.chatter.identityaccess.user.internal.port.repository.UserAccountRepository;
 import java.time.Instant;
@@ -87,11 +88,26 @@ final class UserAccountTestFakes {
         }
     }
 
-    static final class SequentialTokenGenerator implements UniqueStringIdGenerator {
+    static final class RecordingPasswordResetNotifier implements PasswordResetNotifier {
+        record Delivery(Email email, String token, Instant expiresAt) {}
+
+        final List<Delivery> deliveries = new ArrayList<>();
+        RuntimeException failure;
+
+        @Override
+        public void sendPasswordReset(Email email, String rawToken, Instant expiresAt) {
+            if (failure != null) {
+                throw failure;
+            }
+            deliveries.add(new Delivery(email, rawToken, expiresAt));
+        }
+    }
+
+    static final class SequentialTokenGenerator implements ProofTokenGenerator {
         private int issued;
 
         @Override
-        public String nextId() {
+        public String generate() {
             return "email-change-token-" + (++issued);
         }
     }

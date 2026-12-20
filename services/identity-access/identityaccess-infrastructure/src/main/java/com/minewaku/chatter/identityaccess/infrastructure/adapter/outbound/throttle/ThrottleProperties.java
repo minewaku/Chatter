@@ -9,7 +9,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @ConfigurationProperties("identity-access.throttle")
 public record ThrottleProperties(
-        Limit signIn, Limit reconfirmation, Limit resendGap, Limit resendHourly, Limit emailChangeRequest) {
+        Limit signIn,
+        Limit reconfirmation,
+        Limit resendGap,
+        Limit resendHourly,
+        Limit emailChangeRequest,
+        Limit passwordResetGap,
+        Limit passwordResetHourly) {
 
     public record Limit(Integer maxAttempts, Duration window) {}
 
@@ -19,6 +25,8 @@ public record ThrottleProperties(
         resendGap = checked("resend-gap", resendGap, 1, Duration.ofMinutes(1));
         resendHourly = checked("resend-hourly", resendHourly, 5, Duration.ofHours(1));
         emailChangeRequest = checked("email-change-request", emailChangeRequest, 3, Duration.ofHours(1));
+        passwordResetGap = checked("password-reset-gap", passwordResetGap, 1, Duration.ofMinutes(1));
+        passwordResetHourly = checked("password-reset-hourly", passwordResetHourly, 5, Duration.ofHours(1));
     }
 
     private static Limit checked(String name, Limit configured, int defaultMax, Duration defaultWindow) {

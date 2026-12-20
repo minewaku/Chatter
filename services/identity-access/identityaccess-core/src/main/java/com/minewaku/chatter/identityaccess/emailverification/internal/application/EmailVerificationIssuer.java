@@ -2,8 +2,8 @@ package com.minewaku.chatter.identityaccess.emailverification.internal.applicati
 
 import com.minewaku.chatter.identityaccess.emailverification.internal.model.EmailVerification;
 import com.minewaku.chatter.identityaccess.emailverification.internal.model.VerificationPurpose;
+import com.minewaku.chatter.identityaccess.emailverification.internal.port.ProofTokenGenerator;
 import com.minewaku.chatter.identityaccess.emailverification.internal.port.repository.EmailVerificationRepository;
-import com.minewaku.chatter.identityaccess.shared.port.UniqueStringIdGenerator;
 import com.minewaku.chatter.identityaccess.user.internal.model.Email;
 import com.minewaku.chatter.identityaccess.user.internal.model.UserId;
 import java.time.Clock;
@@ -22,19 +22,19 @@ public class EmailVerificationIssuer {
 
     private final Clock clock;
     private final Duration lifetime;
-    private final UniqueStringIdGenerator tokenGenerator;
+    private final ProofTokenGenerator tokenGenerator;
     private final EmailVerificationRepository verificationRepository;
 
     @Autowired
     public EmailVerificationIssuer(
-            Clock clock, UniqueStringIdGenerator tokenGenerator, EmailVerificationRepository verificationRepository) {
+            Clock clock, ProofTokenGenerator tokenGenerator, EmailVerificationRepository verificationRepository) {
         this(clock, LIFETIME, tokenGenerator, verificationRepository);
     }
 
     public EmailVerificationIssuer(
             Clock clock,
             Duration lifetime,
-            UniqueStringIdGenerator tokenGenerator,
+            ProofTokenGenerator tokenGenerator,
             EmailVerificationRepository verificationRepository) {
         this.clock = Objects.requireNonNull(clock);
         EmailVerification.requirePositive(lifetime);
@@ -44,9 +44,14 @@ public class EmailVerificationIssuer {
     }
 
     public EmailVerification issue(VerificationPurpose purpose, UserId userId, Email email) {
+        return issue(purpose, userId, email, lifetime);
+    }
+
+    /** For a flow whose token must not live as long as the others. */
+    public EmailVerification issue(VerificationPurpose purpose, UserId userId, Email email, Duration lifetime) {
         verificationRepository.invalidateForUser(purpose, userId);
         EmailVerification verification =
-                EmailVerification.issue(purpose, tokenGenerator.nextId(), userId, email, clock, lifetime);
+                EmailVerification.issue(purpose, tokenGenerator.generate(), userId, email, clock, lifetime);
         verificationRepository.save(verification);
         return verification;
     }

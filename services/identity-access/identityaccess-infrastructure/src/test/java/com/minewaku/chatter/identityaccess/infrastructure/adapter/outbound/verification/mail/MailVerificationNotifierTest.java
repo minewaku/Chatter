@@ -83,7 +83,7 @@ class MailVerificationNotifierTest {
                     "https://chatter.test",
                     "/confirm",
                     "Confirm the new address",
-                    "/confirm-email-change");
+                    "/confirm-email-change", null, null);
         }
 
         @Bean

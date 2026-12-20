@@ -55,6 +55,7 @@ class RedisEmailVerificationRepositoryTest extends RedisTestSupport {
         return switch (purpose) {
             case REGISTRATION -> PREFIX + "verification:";
             case EMAIL_CHANGE -> PREFIX + "email-change:";
+            case PASSWORD_RESET -> PREFIX + "password-reset:";
         };
     }
 

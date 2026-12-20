@@ -109,6 +109,8 @@ identity-access:
     resend-gap: { max-attempts: 1, window: PT1M }
     resend-hourly: { max-attempts: 5, window: PT1H }
     email-change-request: { max-attempts: 3, window: PT1H }
+    password-reset-gap: { max-attempts: 1, window: PT1M }
+    password-reset-hourly: { max-attempts: 5, window: PT1H }
   # A breaker opens when minimum-calls of the last window-size calls are recorded and failure-rate-percent failed.
   resilience:
     mail:
@@ -138,6 +140,8 @@ identity-access:
       - /api/v*/auth/logout
       - /api/v*/auth/verification/resend
       - /api/v*/auth/verification/confirm
+      - /api/v*/auth/password-reset/request
+      - /api/v*/auth/password-reset/confirm
       - /api/v*/users/email-change/confirm
       - /swagger-ui/**
       - /swagger-ui.html
@@ -162,3 +166,5 @@ identity-access:
       confirm-path: /verify-email/confirm
       email-change-subject: Confirm your new Chatter email
       email-change-confirm-path: /email-change/confirm
+      password-reset-subject: Reset your Chatter password
+      password-reset-path: /reset-password

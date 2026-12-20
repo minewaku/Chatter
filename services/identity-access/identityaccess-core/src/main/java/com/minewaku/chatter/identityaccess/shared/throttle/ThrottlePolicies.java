@@ -8,7 +8,9 @@ public record ThrottlePolicies(
         AttemptPolicy reconfirmation,
         AttemptPolicy resendGap,
         AttemptPolicy resendHourly,
-        AttemptPolicy emailChangeRequest) {
+        AttemptPolicy emailChangeRequest,
+        AttemptPolicy passwordResetGap,
+        AttemptPolicy passwordResetHourly) {
 
     public ThrottlePolicies {
         Objects.requireNonNull(signIn);
@@ -16,5 +18,7 @@ public record ThrottlePolicies(
         Objects.requireNonNull(resendGap);
         Objects.requireNonNull(resendHourly);
         Objects.requireNonNull(emailChangeRequest);
+        Objects.requireNonNull(passwordResetGap);
+        Objects.requireNonNull(passwordResetHourly);
     }
 }

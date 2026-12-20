@@ -100,11 +100,11 @@ class UserAccountApplicationServiceTest {
                     .handle(new SoftDeleteUserAccountUseCase.Command(userId, CURRENT_PASSWORD))
                     .changed();
     private static final ExistingAccountCommand CHANGE_PASSWORD =
-            (repository, hasher, userId) -> new ChangePasswordService(repository, hasher, SESSION_REVOCATION, guard())
+            (repository, hasher, userId) -> new ChangePasswordService(repository, hasher,NO_PENDING_CHANGES, SESSION_REVOCATION, guard())
                     .handle(new ChangePasswordUseCase.Command(userId, CURRENT_PASSWORD, "NewPassword2@"))
                     .changed();
     private static final ExistingAccountCommand KEEP_PASSWORD =
-            (repository, hasher, userId) -> new ChangePasswordService(repository, hasher, SESSION_REVOCATION, guard())
+            (repository, hasher, userId) -> new ChangePasswordService(repository, hasher,NO_PENDING_CHANGES, SESSION_REVOCATION, guard())
                     .handle(new ChangePasswordUseCase.Command(userId, CURRENT_PASSWORD, CURRENT_PASSWORD))
                     .changed();
     private static final ExistingAccountCommand CHANGE_USERNAME =
@@ -123,7 +123,7 @@ class UserAccountApplicationServiceTest {
         UserAccountTestFakes.InMemoryRepository repository = new UserAccountTestFakes.InMemoryRepository();
         UserAccount account = activeAccount(hasher);
         repository.add(account);
-        ChangePasswordService service = new ChangePasswordService(repository, hasher, SESSION_REVOCATION, guard());
+        ChangePasswordService service = new ChangePasswordService(repository, hasher,NO_PENDING_CHANGES, SESSION_REVOCATION, guard());
 
         ChangePasswordUseCase.Result changed =
                 service.handle(new ChangePasswordUseCase.Command(42, CURRENT_PASSWORD, "NewPassword2@"));
@@ -144,7 +144,7 @@ class UserAccountApplicationServiceTest {
         UserAccount account = activeAccount(hasher);
         repository.add(account);
         ReauthenticationGuard shared = guard();
-        ChangePasswordService passwords = new ChangePasswordService(repository, hasher, SESSION_REVOCATION, shared);
+        ChangePasswordService passwords = new ChangePasswordService(repository, hasher,NO_PENDING_CHANGES, SESSION_REVOCATION, shared);
         SoftDeleteUserAccountService closing =
                 new SoftDeleteUserAccountService(repository, hasher, NO_PENDING_CHANGES, SESSION_REVOCATION, shared, PUBLISHER);
         for (int i = 0; i < 3; i++) {
@@ -175,7 +175,7 @@ class UserAccountApplicationServiceTest {
                 new UserAccountTestFakes.DeterministicPasswordHasher();
         UserAccountTestFakes.InMemoryRepository repository = new UserAccountTestFakes.InMemoryRepository();
         repository.add(activeAccount(hasher));
-        ChangePasswordService passwords = new ChangePasswordService(repository, hasher, SESSION_REVOCATION, guard());
+        ChangePasswordService passwords = new ChangePasswordService(repository, hasher,NO_PENDING_CHANGES, SESSION_REVOCATION, guard());
         for (int i = 0; i < 4; i++) {
             assertThrows(
                     InvalidCredentialsException.class,
@@ -388,7 +388,7 @@ class UserAccountApplicationServiceTest {
                 "raw-1");
         AuthenticationSessionRevocationCoordinator revocation = new AuthenticationSessionRevocationCoordinator(
                 sessions, AuthenticationTestFakes.clockAt(AuthenticationTestFakes.NOW));
-        ChangePasswordService passwords = new ChangePasswordService(repository, hasher, revocation, guard());
+        ChangePasswordService passwords = new ChangePasswordService(repository, hasher, NO_PENDING_CHANGES, revocation, guard());
 
         assertThrows(
                 RuntimeException.class,
@@ -495,7 +495,7 @@ class UserAccountApplicationServiceTest {
                 new UserAccountTestFakes.DeterministicPasswordHasher();
         UserAccountTestFakes.InMemoryRepository repository = new UserAccountTestFakes.InMemoryRepository();
         repository.add(activeAccount(hasher));
-        ChangePasswordService service = new ChangePasswordService(repository, hasher, SESSION_REVOCATION, guard());
+        ChangePasswordService service = new ChangePasswordService(repository, hasher,NO_PENDING_CHANGES, SESSION_REVOCATION, guard());
 
         assertThrows(
                 InvalidCredentialsException.class,
@@ -511,7 +511,7 @@ class UserAccountApplicationServiceTest {
         UserAccount locked = activeAccount(hasher);
         locked.lock();
         repository.add(locked);
-        ChangePasswordService service = new ChangePasswordService(repository, hasher, SESSION_REVOCATION, guard());
+        ChangePasswordService service = new ChangePasswordService(repository, hasher,NO_PENDING_CHANGES, SESSION_REVOCATION, guard());
 
         for (String presented : new String[] {CURRENT_PASSWORD, "WrongPassword3#", "weak"}) {
             assertThrows(

@@ -36,7 +36,9 @@ import org.testcontainers.utility.DockerImageName;
             "identity-access.throttle.reconfirmation.max-attempts=1000",
             "identity-access.throttle.resend-gap.max-attempts=1000",
             "identity-access.throttle.resend-hourly.max-attempts=1000",
-            "identity-access.throttle.email-change-request.max-attempts=1000"
+            "identity-access.throttle.email-change-request.max-attempts=1000",
+            "identity-access.throttle.password-reset-gap.max-attempts=1000",
+            "identity-access.throttle.password-reset-hourly.max-attempts=1000"
         })
 @Import(E2eSupport.MailConfiguration.class)
 public abstract class E2eSupport {

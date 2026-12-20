@@ -51,6 +51,7 @@ public class SliceSecurityConfiguration {
                                 "/api/v*/auth/logout",
                                 "/api/v*/auth/verification/resend",
                                 "/api/v*/auth/verification/confirm",
+                                "/api/v1/auth/password-reset/**",
                                 "/api/v*/users/email-change/confirm")
                         .permitAll()
                         .anyRequest()

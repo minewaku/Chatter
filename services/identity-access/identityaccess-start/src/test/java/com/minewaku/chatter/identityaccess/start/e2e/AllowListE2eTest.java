@@ -9,7 +9,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-/** The public set is exactly the six credential-free operations plus documentation; everything else is protected. */
+/** The public set is exactly the credential-free operations plus documentation; everything else is protected. */
 class AllowListE2eTest extends E2eSupport {
 
     private static final Set<String> EXPECTED_PUBLIC_PATTERNS = Set.of(
@@ -19,6 +19,8 @@ class AllowListE2eTest extends E2eSupport {
             "/api/v*/auth/logout",
             "/api/v*/auth/verification/resend",
             "/api/v*/auth/verification/confirm",
+            "/api/v*/auth/password-reset/request",
+            "/api/v*/auth/password-reset/confirm",
             "/api/v*/users/email-change/confirm",
             "/swagger-ui/**",
             "/swagger-ui.html",

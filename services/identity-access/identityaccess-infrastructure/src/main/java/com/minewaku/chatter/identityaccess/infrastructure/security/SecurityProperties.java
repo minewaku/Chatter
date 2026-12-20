@@ -17,6 +17,8 @@ public record SecurityProperties(List<String> publicEndpoints, Cors cors) {
             "/api/v*/auth/logout",
             "/api/v*/auth/verification/resend",
             "/api/v*/auth/verification/confirm",
+            "/api/v*/auth/password-reset/request",
+            "/api/v*/auth/password-reset/confirm",
             "/api/v*/users/email-change/confirm",
             "/swagger-ui/**",
             "/swagger-ui.html",

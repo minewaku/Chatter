@@ -17,6 +17,8 @@ class OpenApiE2eTest extends E2eSupport {
             "POST /api/v1/auth/verification/resend",
             "GET /api/v1/auth/verification/confirm",
             "GET /api/v1/users/email-change/confirm",
+            "POST /api/v1/auth/password-reset/request",
+            "POST /api/v1/auth/password-reset/confirm",
             "POST /api/v1/auth/refresh",
             "POST /api/v1/auth/logout");
 

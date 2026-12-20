@@ -141,6 +141,13 @@ token's subject.
 | `POST /api/v1/auth/verification/resend` **public** | `{email}` | 202, whether or not the address has an account | 429, 503 `mail_unavailable` |
 | `GET /api/v1/auth/verification/confirm?token=` **public** | — | 200 `{status: "verified" \| "already_verified"}` | 400 `invalid_or_expired_token` |
 
+### Password reset
+
+| Method and path | Body | Success | Notable errors |
+|---|---|---|---|
+| `POST /api/v1/auth/password-reset/request` **public** | `{email}` | 202, whether or not the address has an account | 429 |
+| `POST /api/v1/auth/password-reset/confirm` **public** | `{token, newPassword}` | 204; signs out every session | 400 `invalid_or_expired_token` |
+
 ### Account
 
 | Method and path | Body | Success | Notable errors |
@@ -213,10 +220,22 @@ sequenceDiagram
   `GET /api/v1/users/email-change/confirm`. The password is checked
   before anything else, so a caller who cannot prove it learns nothing about which addresses are taken.
 
+Every mailed token is 256 random bits; Redis keeps only its digest, under a key family of its own per purpose, so a token
+of one purpose never works for another.
+
 Mail is rendered from the Thymeleaf templates in `identityaccess-infrastructure/src/main/resources/templates/`
 (Ink & Volt look; tables and inline styles only, so mail clients keep it). The public base URL must serve the web
-client (which proxies `/api` to the gateway); the page paths are `identity-access.verification.mail.confirm-path` and
-`email-change-confirm-path`, and they must match `frontend/src/shared/paths.ts`.
+client (which proxies `/api` to the gateway); the page paths are `confirm-path`,
+`email-change-confirm-path` and `password-reset-path` under `identity-access.verification.mail`, and they must match `frontend/src/shared/paths.ts`.
+
+## Password reset
+
+- A request mails `{gateway.public-base-url}/reset-password?token=…` to an `ACTIVE` account. Every well-formed address
+  gets the same 202, also when there is no account, when it is pending, locked or suspended, or when the mail fails.
+- The link opens a web client page that asks for the new password and posts it with the token; opening the link alone
+  changes nothing. The token lives 1 hour and works once. A newer request, a password change or an email change makes it
+  useless; a password that breaks the rules does not use it up.
+- A reset signs out every session, drops a pending email change and clears the sign-in throttle of the address.
 
 ## Account closure
 
@@ -241,6 +260,7 @@ Counters live in Redis, per subject (the email address, or the user for signed-i
 | Password re-confirmation (password, email change, close, session revocation) | 5 per 15 minutes |
 | Verification resend | 1 per minute and 5 per hour |
 | Email change request | 3 per hour |
+| Password reset request | 1 per minute and 5 per hour |
 
 ## Resilience
 
@@ -274,7 +294,7 @@ Every error has the same body; `errors` appears only with field details:
 |---|---|---|
 | 400 | `validation_failed` | a field breaks its rule |
 | 400 | `malformed_request` | unreadable body |
-| 400 | `invalid_or_expired_token` | verification or email-change link is wrong, used or expired |
+| 400 | `invalid_or_expired_token` | verification, email-change or password-reset link is wrong, used or expired |
 | 401 | `unauthenticated` | missing, expired or badly signed access token, or one whose session was revoked |
 | 401 | `session_unusable` | `revoke-others` called from a session that is no longer usable |
 | 401 | `authentication_failed` | wrong email or password, an unverified or closed account, an unknown or reused refresh token |
@@ -300,7 +320,7 @@ Messages are fixed and never echo submitted values.
 
 - Unit tests for the models and use cases in `identityaccess-core`
 - Adapter tests against PostgreSQL 17, Redis and Vault in containers (Testcontainers; Docker must be running)
-- End-to-end tests of the running service: registration, sessions and their management, email change, account changes
+- End-to-end tests of the running service: registration, sessions and their management, email change, password reset, account changes
   and the deletion announcement, throttling, mail and Redis outages, token audience, the public-route allow list,
   OpenAPI, and checks that no secret ends up in logs or responses
 - ArchUnit rules for the module and package boundaries

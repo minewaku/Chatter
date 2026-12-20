@@ -118,6 +118,16 @@ public class UserAccount {
         return true;
     }
 
+    /**
+     * Sets a new password without the current one, for an owner who proved the mailbox instead. The new password may
+     * equal the old one: refusing would tell the holder of the link what it was.
+     */
+    public void resetPassword(PlainPassword newPassword, PasswordHasher passwordHasher) {
+        requireAccessible("reset password");
+        passwordHash = passwordHasher.hash(newPassword);
+        markUpdated();
+    }
+
     public boolean changeUsername(Username newUsername) {
         requireAccessible("change username");
         if (username.equals(newUsername)) {
