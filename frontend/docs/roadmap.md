@@ -30,6 +30,9 @@ constraints, owner reviews screenshots at the end of each phase. Each phase is a
 - [x] Playwright: register → verify → sign in → reload keeps session (`e2e/auth.spec.ts`; needs identity-access
       mailing to Mailpit, see `e2e/support/auth.ts`)
 
+- [x] Password reset: "Forgot password?" → mailed link → new password (`specs/019-password-reset`,
+      `e2e/password-reset.spec.ts`)
+
 ## Phase 3 — Guilds and channels
 
 - [x] Guild list in the rail, create or join (dialog, or `/invite/:code` links), guild menu (invite, settings, leave)

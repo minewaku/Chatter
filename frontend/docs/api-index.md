@@ -17,6 +17,9 @@ Request/response shapes: `src/shared/api/schema/<service>.ts`. Errors: `ApiError
 **Email verification**
 - `POST /api/v1/auth/verification/resend` → 202 — Request a verification email (accepted for any well-formed address unless it is asked for too often)
 - `GET /api/v1/auth/verification/confirm` → 200 — Confirm the token from the verification email
+**Password reset**
+- `POST /api/v1/auth/password-reset/request` → 202 — Request a password reset email (accepted for any well-formed address unless it is asked for too often)
+- `POST /api/v1/auth/password-reset/confirm` → 204 — Set a new password with the mailed token and end all of the account's sessions
 **Sessions**
 - `POST /api/v1/sessions/{sessionId}/revoke` 🔒 → 204 — End one of the caller's sessions (requires the current password)
 - `POST /api/v1/sessions/revoke-others` 🔒 → 200 — End every session except the one in use (requires the current password)

@@ -8,7 +8,7 @@ import { ApiRequestError } from "@/shared/api/errors";
 import { Button } from "@/shared/ui/button";
 import { AuthFooter, AuthHeading } from "@/shared/ui/auth-heading";
 import { resendVerification } from "../api";
-import { resendSchema, type ResendValues } from "../schemas";
+import { emailOnlySchema, type EmailOnlyValues } from "../schemas";
 import type { RegisteredState } from "./RegisterForm";
 import { FormAlert } from "@/shared/ui/form-field";
 import { AuthField } from "./AuthField";
@@ -55,8 +55,8 @@ function CheckInbox() {
 }
 
 export function ResendForm({ email = "" }: { email?: string }) {
-  const form = useForm<ResendValues>({ resolver: zodResolver(resendSchema), defaultValues: { email } });
-  const resend = useMutation({ mutationFn: (values: ResendValues) => resendVerification(values.email) });
+  const form = useForm<EmailOnlyValues>({ resolver: zodResolver(emailOnlySchema), defaultValues: { email } });
+  const resend = useMutation({ mutationFn: (values: EmailOnlyValues) => resendVerification(values.email) });
   const tooOften = resend.error instanceof ApiRequestError && resend.error.code === "too_many_attempts";
 
   return (

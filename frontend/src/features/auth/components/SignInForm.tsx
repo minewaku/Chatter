@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { paths } from "@/shared/paths";
 import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
 import { Button } from "@/shared/ui/button";
@@ -55,6 +55,12 @@ export function SignInForm() {
         error={errors.password?.message}
         {...form.register("password")}
       />
+      <Link
+        to={paths.forgotPassword}
+        className="text-pink-soft -mt-2 justify-self-start text-sm font-bold hover:underline"
+      >
+        Forgot password?
+      </Link>
       <Button type="submit" size="xl" className="mt-1 w-full" disabled={signIn.isPending}>
         {signIn.isPending ? "Signing in…" : "Sign in"}
         <ArrowRight className="size-4.5" strokeWidth={2.6} aria-hidden />

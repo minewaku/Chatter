@@ -28,8 +28,8 @@ export const signInSchema = z.object({
 });
 export type SignInValues = z.infer<typeof signInSchema>;
 
-export const resendSchema = z.object({ email: z.email("Enter a valid email address").max(254) });
-export type ResendValues = z.infer<typeof resendSchema>;
+export const emailOnlySchema = z.object({ email: z.email("Enter a valid email address").max(254) });
+export type EmailOnlyValues = z.infer<typeof emailOnlySchema>;
 
 const currentPassword = z.string().min(1, "Enter your current password").max(128);
 
@@ -56,5 +56,13 @@ export const passwordChangeSchema = z
     path: ["repeatPassword"],
     message: "The passwords do not match",
   });
+
+export const newPasswordSchema = z
+  .object({ newPassword: passwordSchema, repeatPassword: z.string() })
+  .refine((values) => values.newPassword === values.repeatPassword, {
+    path: ["repeatPassword"],
+    message: "The passwords do not match",
+  });
+export type NewPasswordValues = z.infer<typeof newPasswordSchema>;
 
 export const currentPasswordSchema = z.object({ currentPassword });

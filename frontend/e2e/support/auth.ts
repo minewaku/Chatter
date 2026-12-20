@@ -10,8 +10,11 @@ export function newUser(): TestUser {
   return { email: `e2e-${id}@example.test`, username: `e2e_${id}`, password: "Passw0rd!e2e" };
 }
 
-/** Waits for the verification mail to `email` and returns the token from its link. */
-export async function verificationToken(request: APIRequestContext, email: string): Promise<string> {
+export const verificationToken = (request: APIRequestContext, email: string) =>
+  mailedToken(request, email, "verify-email/confirm");
+
+/** Waits for the newest mail to `email` to hold a link to `path` and returns the token from it. */
+export async function mailedToken(request: APIRequestContext, email: string, path: string): Promise<string> {
   let token: string | undefined;
   await expect
     .poll(
@@ -20,10 +23,10 @@ export async function verificationToken(request: APIRequestContext, email: strin
         const id = (await search.json()).messages?.[0]?.ID as string | undefined;
         if (!id) return undefined;
         const message = await (await request.get(`${MAILPIT}/api/v1/message/${id}`)).json();
-        token = /verify-email\/confirm\?token=([\w.~%-]+)/.exec(`${message.Text}\n${message.HTML}`)?.[1];
+        token = new RegExp(`${path}\\?token=([\\w.~%-]+)`).exec(`${message.Text}\n${message.HTML}`)?.[1];
         return token;
       },
-      { message: `verification mail to ${email}`, timeout: 20_000 },
+      { message: `mail with a ${path} link to ${email}`, timeout: 20_000 },
     )
     .toBeTruthy();
   return decodeURIComponent(token!);

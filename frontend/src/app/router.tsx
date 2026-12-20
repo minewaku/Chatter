@@ -5,6 +5,7 @@ import { HomePage } from "@/pages/HomePage";
 import { InvitePage } from "@/pages/InvitePage";
 import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { ForgotPasswordPage, ResetPasswordPage } from "@/pages/PasswordResetPages";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { EmailChangeConfirmPage, VerifyEmailConfirmPage } from "@/pages/MailedLinkPages";
 import { VerifyEmailPage } from "@/pages/VerifyEmailPage";
@@ -26,9 +27,12 @@ export const router = createBrowserRouter([
         children: [
           { path: paths.login, element: <LoginPage /> },
           { path: paths.register, element: <RegisterPage /> },
+          { path: paths.forgotPassword, element: <ForgotPasswordPage /> },
         ],
       },
       { path: paths.verifyEmail, element: <VerifyEmailPage /> },
+      // opened from an email, signed in or not
+      { path: paths.resetPassword, element: <ResetPasswordPage /> },
     ],
   },
   {

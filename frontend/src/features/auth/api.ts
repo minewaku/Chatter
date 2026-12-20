@@ -35,3 +35,11 @@ export async function resendVerification(email: string) {
 export async function confirmEmailChange(token: string) {
   return unwrap(await identityApi.GET("/api/v1/users/email-change/confirm", { params: { query: { token } } }));
 }
+
+export async function requestPasswordReset(email: string) {
+  unwrap(await identityApi.POST("/api/v1/auth/password-reset/request", { body: { email } }));
+}
+
+export async function resetPassword(body: Schemas["ResetPasswordRequest"]) {
+  unwrap(await identityApi.POST("/api/v1/auth/password-reset/confirm", { body }));
+}

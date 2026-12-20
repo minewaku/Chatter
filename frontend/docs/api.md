@@ -32,7 +32,7 @@ map it onto form fields. identity-access lists the possible codes per endpoint i
 ## Auth (identity-access)
 
 1. `POST /api/v1/auth/register` → `{userId, verificationMailSent}`; the user must verify the email before signing in.
-2. The email link calls `GET /api/v1/auth/verification/confirm?token=...` (JSON answer). Resend:
+2. The email link's page calls `GET /api/v1/auth/verification/confirm?token=...` (JSON answer). Resend:
    `POST /api/v1/auth/verification/resend`.
 3. `POST /api/v1/auth/authenticate` → `{accessToken}` and sets the refresh cookie `refresh_token`
    (HttpOnly, SameSite=Strict, Path=`/api/v1/auth`, 30 days). Send requests with `credentials: "include"`.
@@ -45,8 +45,13 @@ map it onto form fields. identity-access lists the possible codes per endpoint i
 7. On a `401` from any 🔒 call: refresh once, retry once; if refresh fails, sign out locally.
 8. `POST /api/v1/auth/logout` → 204 always, clears the cookie. Sessions: `GET /api/v1/sessions`, revoke one or others.
 
-The verification and email-change links point at the gateway and answer JSON (decided 2026-12-09, kept as is). The
-frontend's `/verify-email` route shows "check your inbox" with a resend form, and confirms a `?token=` if one is given.
+9. Forgotten password: `POST /api/v1/auth/password-reset/request` `{email}` → always 202 (429 when asked too often). The
+   mail links to `/reset-password?token=...`, whose form calls `POST /api/v1/auth/password-reset/confirm`
+   `{token, newPassword}` → 204 and every session ends; `invalid_or_expired_token` when the link is used or over 1 hour
+   old.
+
+The mailed links open pages of this client (`/verify-email/confirm`, `/email-change/confirm`, `/reset-password`), which
+call the endpoints above. `/verify-email` shows "check your inbox" with a resend form.
 
 ## Uploads (profile images, guild icon, message attachments)
 
