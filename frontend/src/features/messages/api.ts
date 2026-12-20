@@ -12,6 +12,7 @@ import {
   messageKeys,
   type MessagePages,
   patchMessage,
+  type ReactionUserPages,
   removeMessage,
   upsertMessage,
 } from "./cache";
@@ -182,6 +183,54 @@ export function useReactionUsers(channelId: string, messageId: string, emoji: st
       ).flatMap((u) => u.userId ?? []),
     enabled,
     staleTime: Infinity,
+  });
+}
+
+const REACTION_PAGE_SIZE = 25;
+
+/** Everyone who reacted with an emoji, by user id; `fetchNextPage` loads more. */
+export function useReactionUserPages(channelId: string, messageId: string, emoji: string) {
+  return useInfiniteQuery({
+    queryKey: messageKeys.reactionUserPages(channelId, messageId, emoji),
+    queryFn: async ({ pageParam }) => {
+      const userIds = unwrap(
+        await messageApi.GET("/api/v1/channels/{channelId}/messages/{messageId}/reactions/{emoji}", {
+          params: {
+            path: { channelId, messageId, emoji },
+            query: { after: pageParam, limit: String(REACTION_PAGE_SIZE) },
+          },
+        }),
+      ).flatMap((u) => u.userId ?? []);
+      return { userIds, next: userIds.length < REACTION_PAGE_SIZE ? undefined : userIds.at(-1) };
+    },
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next,
+    staleTime: Infinity,
+  });
+}
+
+/**
+ * The guild's owner takes away someone's reaction. Only the list changes here: the chip's count follows the
+ * `MESSAGE_REACTION_REMOVE` that everyone gets, and would move twice if it were changed here too.
+ */
+export function useRemoveReaction(channelId: string, messageId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ emoji, userId }: { emoji: string; userId: string }) =>
+      unwrap(
+        await messageApi.DELETE("/api/v1/channels/{channelId}/messages/{messageId}/reactions/{emoji}/{userId}", {
+          params: { path: { channelId, messageId, emoji, userId } },
+        }),
+      ),
+    onSuccess: (_, { emoji, userId }) =>
+      queryClient.setQueryData<ReactionUserPages>(
+        messageKeys.reactionUserPages(channelId, messageId, emoji),
+        (data) =>
+          data && {
+            ...data,
+            pages: data.pages.map((page) => ({ ...page, userIds: page.userIds.filter((id) => id !== userId) })),
+          },
+      ),
   });
 }
 

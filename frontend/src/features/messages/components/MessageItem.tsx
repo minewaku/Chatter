@@ -1,4 +1,4 @@
-import { CornerUpLeft, Pencil, SmilePlus, Trash2 } from "lucide-react";
+import { CornerUpLeft, Pencil, SmilePlus, Trash2, Users } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { OwnerBadge, ProfilePopover } from "@/features/guilds";
 import { UserAvatar, useDisplayName } from "@/features/profile";
@@ -14,6 +14,7 @@ import { formatTime, messageElementId } from "../lib";
 import { EmojiPicker } from "./EmojiPicker";
 import { Attachments, MessageText } from "./MessageContent";
 import { MAX_REACTIONS, Reactions } from "./Reactions";
+import { ReactionsDialog } from "./ReactionsDialog";
 
 function ToolButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
@@ -114,7 +115,7 @@ function EditBox({ message, channelId, onDone }: { message: Message; channelId: 
 
 /**
  * One message. A "continued" message (same author, a few minutes later) drops the avatar and name. Hovering shows
- * react, reply, and for the author edit and delete; the guild owner may delete any message. Whether it is being edited is
+ * react, who reacted, reply, and for the author edit and delete; the guild owner may delete any message. Whether it is being edited is
  * decided by the channel, so the composer can start an edit too (arrow up).
  */
 export function MessageItem({
@@ -147,6 +148,7 @@ export function MessageItem({
   const article = useRef<HTMLElement>(null);
   const [deleting, setDeleting] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [viewingReactions, setViewingReactions] = useState(false);
   const remove = useDeleteMessage(channelId);
   const react = useReact(channelId, message.id ?? "");
   const sent = !!message.id;
@@ -272,6 +274,11 @@ export function MessageItem({
               </Button>
             </EmojiPicker>
           )}
+          {reactions.length > 0 && (
+            <ToolButton label="View reactions" onClick={() => setViewingReactions(true)}>
+              <Users className="size-4.5" />
+            </ToolButton>
+          )}
           <ToolButton label="Reply" onClick={() => onReply(message)}>
             <CornerUpLeft className="size-4.5" />
           </ToolButton>
@@ -286,6 +293,14 @@ export function MessageItem({
             </ToolButton>
           )}
         </div>
+      )}
+      {viewingReactions && (
+        <ReactionsDialog
+          channelId={channelId}
+          message={message}
+          viewerIsOwner={viewerIsOwner}
+          onClose={() => setViewingReactions(false)}
+        />
       )}
       {deleting && (
         <ConfirmDialog

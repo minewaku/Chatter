@@ -1,7 +1,7 @@
 # 020: UI for what the backend already serves
 
 **Service(s)**: frontend
-**Status**: In progress (design done, profile popover built)
+**Status**: In progress (design done, profile popover and reactions dialog built)
 
 ## Goal
 
@@ -116,12 +116,12 @@ page is not loaded.
 
 - [x] User A sets a bio and banner; user B sees both by clicking A's name in a message and in the member list.
 - [ ] Clicking a reply whose original is several pages back shows the original; "Jump to present" returns to the newest.
-- [ ] The owner removes another user's reaction and everyone sees it go; a member sees no remove button.
+- [x] The owner removes another user's reaction and everyone sees it go; a member sees no remove button.
 - [ ] `npm run typecheck`, `npm run lint` and `npm run build` pass.
 
 ## Tasks
 
 - [x] T1 design: the boards above on the canvas; the owner of the project reviews them.
 - [x] T2 frontend: profile popover.
-- [ ] T3 frontend: reactions dialog.
+- [x] T3 frontend: reactions dialog.
 - [ ] T4 frontend: jump to the original and back.

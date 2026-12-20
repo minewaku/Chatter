@@ -18,6 +18,9 @@ export type Message = components["schemas"]["MessageResponse"] & {
 /** History pages, newest first; each page param is the `before` anchor. */
 export type MessagePages = InfiniteData<Message[], string | undefined>;
 
+/** One page of who reacted; `next` is kept apart from the ids, so removing someone does not look like the last page. */
+export type ReactionUserPages = InfiniteData<{ userIds: string[]; next: string | undefined }, string | undefined>;
+
 /** Query keys of this feature; realtime patches the same keys. */
 export const messageKeys = {
   all: ["messages"] as const,
@@ -25,6 +28,9 @@ export const messageKeys = {
   one: (channelId: string, messageId: string) => ["messages", channelId, "one", messageId] as const,
   reactionUsers: (channelId: string, messageId: string, emoji: string) =>
     ["messages", channelId, "reactions", messageId, emoji] as const,
+  /** The paged list; under `reactionUsers`, so what refreshes that refreshes this too. */
+  reactionUserPages: (channelId: string, messageId: string, emoji: string) =>
+    ["messages", channelId, "reactions", messageId, emoji, "pages"] as const,
 };
 
 /** Newest first, by Snowflake id (ids are strings; pending sends have no id yet and sort as newest). */

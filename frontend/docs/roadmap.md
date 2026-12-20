@@ -57,6 +57,8 @@ Built in the look of the canvas's Concept boards, limited to what the backend se
 - [x] Playwright `e2e/messages.spec.ts` green against the running stack (2026-12-16, full suite 26/26)
 - [x] Reactions: chips with live counts, emoji picker (search, categories, keyboard), who reacted on hover
       (backend: `specs/018-message-reactions`)
+- [x] Reactions dialog: everyone who reacted, per emoji; the guild owner removes a reaction
+      (`specs/020-missing-ui`, `e2e/reactions-dialog.spec.ts`)
 - [ ] Owner reviews `messages.png`, `home.png`, `reactions.png` and `emoji-picker.png`
 
 ## Phase 5 — Profile and settings
