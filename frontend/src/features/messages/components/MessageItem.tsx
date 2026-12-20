@@ -1,5 +1,6 @@
 import { CornerUpLeft, Pencil, SmilePlus, Trash2 } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { OwnerBadge, ProfilePopover } from "@/features/guilds";
 import { UserAvatar, useDisplayName } from "@/features/profile";
 import { useSession } from "@/shared/api/session";
 import { nameTintFor } from "@/shared/lib/tint";
@@ -220,18 +221,29 @@ export function MessageItem({
           {formatTime(message.createdAt)}
         </time>
       ) : (
-        <UserAvatar userId={message.authorId} className="size-10" />
+        <ProfilePopover userId={message.authorId} name={name} side="right">
+          {/* the name next to it is the keyboard's way to the same profile */}
+          <button type="button" tabIndex={-1} aria-label={`Profile of ${name}`} className="self-start">
+            <UserAvatar userId={message.authorId} className="size-10" />
+          </button>
+        </ProfilePopover>
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {message.replyTo && <ReplyReference channelId={channelId} messageId={message.replyTo} />}
         {!continued && (
           <div className="flex items-baseline gap-2">
-            <strong className={cn("font-bold", nameTintFor(message.authorId))}>{name}</strong>
-            {authorIsOwner && (
-              <span className="bg-destructive text-ink rounded-[0.375rem] px-1.5 py-px text-[0.625rem] font-bold">
-                OWNER
-              </span>
-            )}
+            <ProfilePopover userId={message.authorId} name={name} side="right">
+              <button
+                type="button"
+                className={cn(
+                  "text-left font-bold underline-offset-3 hover:underline data-[state=open]:underline",
+                  nameTintFor(message.authorId),
+                )}
+              >
+                {name}
+              </button>
+            </ProfilePopover>
+            {authorIsOwner && <OwnerBadge />}
             <time className="text-faint-foreground text-xs" dateTime={message.createdAt}>
               {formatTime(message.createdAt)}
             </time>

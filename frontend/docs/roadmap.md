@@ -62,6 +62,8 @@ Built in the look of the canvas's Concept boards, limited to what the backend se
 ## Phase 5 — Profile and settings
 
 - [x] Profile, avatar and banner upload
+- [x] Profile popover from a message author or a member row, with the owner's member actions
+      (`specs/020-missing-ui`, `e2e/profile-popover.spec.ts`)
 - [x] Account: email, username, password change, sessions list and revocation, account closure (Settings dialog,
       Account tab; email and "this device" come from the token's `email` and `sid` claims)
 - [x] Playwright `e2e/account.spec.ts` green against the running stack (2026-12-16)

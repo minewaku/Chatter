@@ -1,11 +1,12 @@
 import { Hash, ShieldAlert, Users } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { EmptyState, MainColumn, RightColumn, Sidebar } from "@/app/layouts/Columns";
+import { SettingsDialog } from "@/app/layouts/SettingsDialog";
 import { UserPanel } from "@/app/layouts/UserPanel";
 import { paths } from "@/shared/paths";
 import { ChannelList } from "@/features/channels";
-import { GuildMenu, InviteCard, MemberList, useGuild, useIsGuildOwner } from "@/features/guilds";
+import { GuildMenu, GuildProfilesProvider, InviteCard, MemberList, useGuild, useIsGuildOwner } from "@/features/guilds";
 import { ChannelMessages } from "@/features/messages";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -17,6 +18,8 @@ export function GuildPage() {
   const guild = useGuild(guildId);
   const isOwner = useIsGuildOwner(guild.data);
   const [showMembers, setShowMembers] = useState(true);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const editProfile = useCallback(() => setEditingProfile(true), []);
 
   if (guild.isError) {
     return (
@@ -48,7 +51,7 @@ export function GuildPage() {
   const membersLabel = showMembers ? "Hide member list" : "Show member list";
 
   return (
-    <>
+    <GuildProfilesProvider guild={data} onEditProfile={editProfile}>
       <Sidebar header={data ? <GuildMenu guild={data} /> : "…"} footer={<UserPanel />}>
         {data && (
           <>
@@ -114,6 +117,7 @@ export function GuildPage() {
         )}
       </MainColumn>
       {showMembers && <RightColumn>{data && <MemberList guild={data} />}</RightColumn>}
-    </>
+      <SettingsDialog open={editingProfile} onOpenChange={setEditingProfile} />
+    </GuildProfilesProvider>
   );
 }

@@ -35,7 +35,8 @@ export function RightColumn({ children, className }: { children: ReactNode; clas
   return (
     <aside className={cn("bg-surface-sidebar w-members mt-2 shrink-0", className)}>
       <ScrollArea className="h-full">
-        <div className="px-3 py-4">{children}</div>
+        {/* the scroller grows with its content, so the width is set here or long names would never truncate */}
+        <div className="w-members px-3 py-4">{children}</div>
       </ScrollArea>
     </aside>
   );

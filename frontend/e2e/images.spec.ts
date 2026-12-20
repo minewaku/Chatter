@@ -84,9 +84,9 @@ test("avatar and banner are cropped, zoomed and scaled before upload", async ({ 
   const bannerCrop = page.getByRole("dialog", { name: "Crop your banner" });
   await bannerCrop.getByRole("button", { name: "Apply" }).click();
   await expect(bannerCrop).toHaveCount(0);
-  await expect(page.getByTestId("profile-banner-preview")).toHaveAttribute("style", /url/, { timeout: 20_000 });
+  await expect(page.getByTestId("profile-banner")).toHaveAttribute("style", /url/, { timeout: 20_000 });
   const url = await page
-    .getByTestId("profile-banner-preview")
+    .getByTestId("profile-banner")
     .evaluate((el: HTMLElement) => /url\("(.*)"\)/.exec(el.style.backgroundImage)?.[1] ?? "");
   const banner = await page.evaluate(async (src) => {
     const img = new Image();

@@ -5,8 +5,6 @@ import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
 import { useSession } from "@/shared/api/session";
-import { tintFor } from "@/shared/lib/tint";
-import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { FieldError, FormAlert, FormField } from "@/shared/ui/form-field";
 import { ImageCropDialog } from "@/shared/ui/image-crop-dialog";
@@ -21,7 +19,7 @@ import {
   useSetProfileImage,
 } from "../api";
 import { displayNameOf, profileErrorMessage, visibleLength } from "../lib";
-import { ProfileAvatar } from "./UserAvatar";
+import { ProfileCard } from "./ProfileCard";
 
 const NAME_MAX = 32;
 const BIO_MAX = 190;
@@ -130,25 +128,18 @@ function ImageControls({ slot, hasImage }: { slot: ProfileImageSlot; hasImage: b
   );
 }
 
-/** How others see the profile: the banner with the avatar over its lower edge, then name and bio. */
+/** How others see the profile: the same card, at the same width, as the popover they open. */
 function Preview({ profile, userId, name, bio }: { profile: Profile; userId?: string; name: string; bio: string }) {
   return (
-    <div className="bg-background overflow-hidden rounded-2xl">
-      <div
-        className={cn("aspect-[5/2] bg-cover bg-center", !profile.bannerUrl && tintFor(userId))}
-        style={profile.bannerUrl ? { backgroundImage: `url("${profile.bannerUrl}")` } : undefined}
-        data-testid="profile-banner-preview"
+    <div className="bg-popover border-input rounded-shell mx-auto w-80 overflow-hidden border">
+      <ProfileCard
+        userId={userId}
+        name={name}
+        bio={bio}
+        avatarUrl={profile.avatarUrl}
+        bannerUrl={profile.bannerUrl}
+        online
       />
-      <div className="px-4 pb-4">
-        <ProfileAvatar
-          name={name}
-          avatarUrl={profile.avatarUrl}
-          seed={userId}
-          className="border-background -mt-10 size-20 border-[5px] text-2xl"
-        />
-        <div className="font-display mt-2 truncate text-lg font-bold">{name}</div>
-        {bio && <p className="text-muted-foreground mt-0.5 text-sm break-words">{bio}</p>}
-      </div>
     </div>
   );
 }

@@ -74,13 +74,18 @@ function loadProfile(userId: string): Promise<Profile> {
 /**
  * Another user's profile, e.g. for a member list. Cached for 5 minutes. With `enabled: false` nothing is fetched,
  * but a profile already in the cache is still returned (lists use it to load only the rows that come into view).
+ * With `fresh: true` a cached profile is shown at once and read again, so a new bio or banner is not missed.
  */
-export function useProfile(userId: string | undefined, { enabled = true }: { enabled?: boolean } = {}) {
+export function useProfile(
+  userId: string | undefined,
+  { enabled = true, fresh = false }: { enabled?: boolean; fresh?: boolean } = {},
+) {
   return useQuery({
     queryKey: profileKeys.user(userId ?? ""),
     queryFn: () => loadProfile(userId!),
     enabled: !!userId && enabled,
     staleTime: 5 * 60_000,
+    refetchOnMount: fresh ? "always" : true,
   });
 }
 

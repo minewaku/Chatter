@@ -164,7 +164,7 @@ async function setUpProfile(p: Person, withBanner: boolean) {
       .getByTestId("profile-banner-input")
       .setInputFiles({ name: "banner.png", mimeType: "image/png", buffer: banner });
     await page.getByRole("button", { name: "Apply" }).click();
-    await expect(page.getByTestId("profile-banner-preview")).toHaveAttribute("style", /url/, { timeout: 20_000 });
+    await expect(page.getByTestId("profile-banner")).toHaveAttribute("style", /url/, { timeout: 20_000 });
   }
   await page.getByLabel("Display name").fill(p.name);
   await page.getByLabel("Bio").fill(p.bio);
@@ -319,7 +319,7 @@ test("README screenshots and realtime GIF", async ({ browser }) => {
   await L.keyboard.press("Escape");
 
   await L.getByRole("button", { name: "Settings" }).click();
-  await expect(L.getByTestId("profile-banner-preview")).toHaveAttribute("style", /url/);
+  await expect(L.getByTestId("profile-banner")).toHaveAttribute("style", /url/);
   await save(L, "profile");
   await L.getByRole("tab", { name: "Account" }).click();
   await expect(L.getByTestId("account-session").first()).toBeVisible();
