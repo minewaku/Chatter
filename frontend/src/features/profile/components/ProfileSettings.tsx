@@ -5,6 +5,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
 import { useSession } from "@/shared/api/session";
+import { toast } from "@/shared/lib/toast";
 import { Button } from "@/shared/ui/button";
 import { FieldError, FormAlert, FormField } from "@/shared/ui/form-field";
 import { ImageCropDialog } from "@/shared/ui/image-crop-dialog";
@@ -68,7 +69,7 @@ function useImageSlot(slot: ProfileImageSlot) {
     setCropping(undefined);
     if (cropped.size > rules.maxBytes)
       return setLocalError(`The image must be ${rules.maxBytes / 1024 / 1024} MB or smaller.`);
-    set.mutate(cropped);
+    set.mutate(cropped, { onSuccess: () => toast.success(`${rules.label} updated`) });
   };
   const failure = set.isError ? set.error : remove.isError ? remove.error : undefined;
   const error = localError ?? (failure ? profileErrorMessage(failure) : undefined);
@@ -113,7 +114,15 @@ function ImageControls({ slot, hasImage }: { slot: ProfileImageSlot; hasImage: b
           <ImageUp /> {image.set.isPending ? "Uploading…" : hasImage ? "Change" : "Upload"}
         </Button>
         {hasImage && (
-          <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => image.remove.mutate()}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            onClick={() =>
+              image.remove.mutate(undefined, { onSuccess: () => toast.success(`${image.rules.label} removed`) })
+            }
+          >
             {image.remove.isPending ? "Removing…" : "Remove"}
           </Button>
         )}
@@ -156,7 +165,10 @@ function ProfileForm({ profile }: { profile: Profile }) {
 
   const submit = form.handleSubmit((values) =>
     save.mutate(values, {
-      onSuccess: (saved) => form.reset({ displayName: saved.displayName ?? "", bio: saved.bio ?? "" }),
+      onSuccess: (saved) => {
+        form.reset({ displayName: saved.displayName ?? "", bio: saved.bio ?? "" });
+        toast.success("Profile saved", { description: "Everyone now sees your changes." });
+      },
       onError: (error) =>
         error instanceof ApiRequestError && applyFieldErrors(error, ["displayName", "bio"], form.setError),
     }),

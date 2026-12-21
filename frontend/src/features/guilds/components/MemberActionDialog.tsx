@@ -1,6 +1,7 @@
 import { CircleAlert, Crown } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
+import { toast } from "@/shared/lib/toast";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
 import { useBanMember, useKickMember, useTransferOwnership } from "../api";
@@ -32,10 +33,27 @@ export function MemberActionDialog({
   };
   const confirm = () => {
     if (!action) return;
-    const options = { onSuccess: close };
-    if (action.kind === "kick") kick.mutate(action.userId, options);
-    else if (action.kind === "ban") ban.mutate({ userId: action.userId, reason: reason.trim() }, options);
-    else transfer.mutate(action.userId, options);
+    const done = (show: () => void) => ({
+      onSuccess: () => {
+        show();
+        close();
+      },
+    });
+    if (action.kind === "kick")
+      kick.mutate(
+        action.userId,
+        done(() => toast.success(`${action.name} was kicked`)),
+      );
+    else if (action.kind === "ban")
+      ban.mutate(
+        { userId: action.userId, reason: reason.trim() },
+        done(() => toast.success(`${action.name} was banned`)),
+      );
+    else
+      transfer.mutate(
+        action.userId,
+        done(() => toast.owner("Ownership transferred", { description: `${action.name} is the owner now.` })),
+      );
   };
 
   const copy = {

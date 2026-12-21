@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { type FieldValues, type Path, type UseFormSetError, useForm } from "react-hook-form";
 import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
 import { useSession } from "@/shared/api/session";
+import { toast } from "@/shared/lib/toast";
 import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { FormAlert, FormField } from "@/shared/ui/form-field";
@@ -126,7 +127,10 @@ function UsernameSection() {
   const { errors } = form.formState;
   const submit = form.handleSubmit((values) =>
     change.mutate(values, {
-      onSuccess: () => form.reset(),
+      onSuccess: () => {
+        form.reset();
+        toast.success("Username changed", { description: `Your username is ${values.username} now.` });
+      },
       onError: (error) => showServerError(error, ["username"], form.setError),
     }),
   );
@@ -135,11 +139,6 @@ function UsernameSection() {
       title="Username"
       hint="Letters, digits, _ and . — up to 32 characters. Your display name is set under Profile."
     >
-      {change.isSuccess && (
-        <p role="status" className="text-primary text-sm font-semibold">
-          Username changed.
-        </p>
-      )}
       <form className="grid gap-3.5" noValidate onSubmit={submit}>
         <FormAlert message={formError(change.error)} />
         <div className="flex items-start gap-3">
@@ -171,7 +170,10 @@ function PasswordSection() {
   const submit = form.handleSubmit(({ currentPassword, newPassword }) =>
     change.mutate(
       { currentPassword, newPassword },
-      { onError: (error) => showServerError(error, ["currentPassword", "newPassword"], form.setError) },
+      {
+        onSuccess: () => toast.success("Password changed", { description: "Sign in again with the new password." }),
+        onError: (error) => showServerError(error, ["currentPassword", "newPassword"], form.setError),
+      },
     ),
   );
   return (
@@ -319,7 +321,6 @@ function SessionsSection() {
   const revoke = useRevokeSession();
   const revokeOthers = useRevokeOtherSessions();
   const [target, setTarget] = useState<AccountSession | "others" | null>(null);
-  const [notice, setNotice] = useState<string>();
 
   const close = () => {
     setTarget(null);
@@ -330,11 +331,6 @@ function SessionsSection() {
 
   return (
     <Section title="Sessions" hint="Where your account is signed in.">
-      {notice && (
-        <p role="status" className="text-primary text-sm font-semibold">
-          {notice}
-        </p>
-      )}
       {sessions.isPending ? (
         <p className="text-muted-foreground text-sm">Loading…</p>
       ) : sessions.isError ? (
@@ -382,7 +378,7 @@ function SessionsSection() {
             { sessionId: target.sessionId, currentPassword },
             {
               onSuccess: () => {
-                setNotice("Session signed out.");
+                toast.success("Session signed out");
                 close();
               },
             },
@@ -403,7 +399,7 @@ function SessionsSection() {
             { currentPassword },
             {
               onSuccess: ({ revokedCount }) => {
-                setNotice(`${revokedCount ?? 0} ${revokedCount === 1 ? "session" : "sessions"} signed out.`);
+                toast.success(`${revokedCount ?? 0} ${revokedCount === 1 ? "session" : "sessions"} signed out`);
                 close();
               },
             },
@@ -440,7 +436,9 @@ function CloseAccountSection() {
         icon={<Trash2 />}
         pending={closeAccount.isPending}
         error={closeAccount.error}
-        onConfirm={(currentPassword) => closeAccount.mutate({ currentPassword })}
+        onConfirm={(currentPassword) =>
+          closeAccount.mutate({ currentPassword }, { onSuccess: () => toast.info("Your account is closed") })
+        }
       />
     </section>
   );

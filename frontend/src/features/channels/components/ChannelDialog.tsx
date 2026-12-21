@@ -7,6 +7,7 @@ import { z } from "zod";
 import { paths } from "@/shared/paths";
 import { type Channel, guildErrorMessage } from "@/features/guilds";
 import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
+import { toast } from "@/shared/lib/toast";
 import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -96,6 +97,7 @@ export function CreateChannelDialog({ guildId, open, onOpenChange }: DialogProps
                 { name: values.name, topic: values.topic || undefined },
                 {
                   onSuccess: (channel) => {
+                    toast.success("Channel created", { description: `#${channel.name} is ready.` });
                     onOpenChange(false);
                     if (channel.id) navigate(paths.channel(guildId, channel.id));
                   },
@@ -138,7 +140,10 @@ export function EditChannelDialog({ channel, open, onOpenChange }: DialogProps &
               onSubmit={(values, setFieldErrors) =>
                 // An empty topic clears it.
                 update.mutate(values, {
-                  onSuccess: () => onOpenChange(false),
+                  onSuccess: (channel) => {
+                    toast.success("Channel saved", { description: `#${channel.name}` });
+                    onOpenChange(false);
+                  },
                   onError: (e) => e instanceof ApiRequestError && setFieldErrors(e),
                 })
               }
@@ -163,6 +168,7 @@ export function EditChannelDialog({ channel, open, onOpenChange }: DialogProps &
         onConfirm={() =>
           remove.mutate(undefined, {
             onSuccess: () => {
+              toast.success("Channel deleted");
               setConfirming(false);
               onOpenChange(false);
               navigate(paths.guild(guildId), { replace: true });

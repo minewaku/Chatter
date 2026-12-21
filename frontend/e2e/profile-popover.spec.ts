@@ -77,6 +77,13 @@ test("a profile opens from a message and the member list, with the actions each 
   await settings.getByLabel("Bio").fill(LONG_BIO);
   await settings.getByRole("button", { name: "Save changes" }).click();
   await expect(settings.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  // the toast answers the save; closing it leaves the settings open
+  const toasts = member.getByTestId("toaster");
+  await expect(toasts).toContainText("Profile saved");
+  await member.screenshot(shot("toast-profile-saved"));
+  await toasts.getByRole("button", { name: "Dismiss" }).click();
+  await expect(toasts.getByRole("listitem")).toHaveCount(0);
+  await expect(settings).toBeVisible();
   await member
     .getByTestId("profile-banner-input")
     .setInputFiles({ name: "banner.png", mimeType: "image/png", buffer: await banner(member) });

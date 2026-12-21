@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, LoaderCircle, Smile, X } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react";
 import { UserAvatar, useDisplayName } from "@/features/profile";
 import { nameTintFor } from "@/shared/lib/tint";
+import { toast } from "@/shared/lib/toast";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -149,7 +150,11 @@ function ReactionUsers({
               key={userId}
               userId={userId}
               pending={remove.isPending}
-              onRemove={canRemove ? () => remove.mutate({ emoji, userId }) : undefined}
+              onRemove={
+                canRemove
+                  ? () => remove.mutate({ emoji, userId }, { onSuccess: () => toast.success("Reaction removed") })
+                  : undefined
+              }
             />
           ))}
         {list.isPending || hasNextPage ? (

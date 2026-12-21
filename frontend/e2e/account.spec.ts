@@ -33,7 +33,7 @@ test("sessions: this device is marked, other sessions are signed out with the pa
   await confirm.getByLabel("Current password").fill(user.password);
   await confirm.getByRole("button", { name: "Sign out others" }).click();
   await expect(confirm).toHaveCount(0);
-  await expect(dialog.getByText("1 session signed out.")).toBeVisible();
+  await expect(page.getByTestId("toaster")).toContainText("1 session signed out");
   await expect(dialog.getByTestId("account-session")).toHaveCount(1);
 
   // the other device loses its session at its next refresh
@@ -51,7 +51,7 @@ test("username and email change requests", async ({ page }) => {
   await expect(dialog.getByText("No two dots in a row")).toBeVisible();
   await dialog.getByLabel("New username").fill(`${user.username}_x`);
   await dialog.getByRole("button", { name: "Change", exact: true }).click();
-  await expect(dialog.getByText("Username changed.")).toBeVisible();
+  await expect(page.getByTestId("toaster")).toContainText("Username changed");
 
   const newEmail = user.email.replace("e2e-", "e2e-new-");
   await dialog.getByLabel("New email").fill(newEmail);

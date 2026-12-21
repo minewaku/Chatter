@@ -1,6 +1,7 @@
 import { Check, Copy, Plus, Trash2, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/shared/lib/utils";
+import { toast } from "@/shared/lib/toast";
 import { paths } from "@/shared/paths";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -32,7 +33,13 @@ function isUsable(invite: Invite) {
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
-    await navigator.clipboard.writeText(text);
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      toast.error("Couldn't copy the link", { description: "Your browser did not allow it. Copy it by hand." });
+      return;
+    }
+    toast.info("Invite link copied", { description: text });
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
@@ -68,7 +75,12 @@ function InviteRow({ guildId, invite }: { guildId: string; invite: Invite }) {
         className="bg-muted text-pink-soft hover:text-pink-soft"
         aria-label={`Revoke invite ${code}`}
         disabled={revoke.isPending}
-        onClick={() => revoke.mutate(code)}
+        onClick={() =>
+          revoke.mutate(code, {
+            onSuccess: () => toast.success("Invite revoked", { description: `${code} no longer works.` }),
+            onError: (error) => toast.error("Couldn't revoke the invite", { description: guildErrorMessage(error) }),
+          })
+        }
       >
         <Trash2 className="size-4" />
       </Button>

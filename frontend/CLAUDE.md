@@ -71,3 +71,8 @@ pink text), plus `info`, `warning`, `violet` and `owner`; headings use `font-dis
 matches their avatar. A custom token in the `text-*`, `radius-*` or `shadow-*` namespaces must also be listed in
 `src/shared/lib/utils.ts`, or tailwind-merge drops classes. Base text is 15px with the font's own
 line height (as in the design boards); only running text gets a `leading-*` class. Dialog headers take `icon` and `tone`.
+
+After an action the user starts and waits on (saving, uploads, kick/ban, deletions), answer with a toast:
+`toast.success(title, { description })` from `shared/lib/toast.ts` (also `info`, `owner`, `error`, `warning`, `pending`;
+an `id` replaces a toast in place). Field and form errors stay inline; use `toast.error` only where nothing else shows
+the failure. No toast for sending a message or reacting. `<Toaster />` is mounted once in `App`.

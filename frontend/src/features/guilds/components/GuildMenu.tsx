@@ -2,6 +2,7 @@ import { ChevronDown, LogOut, SlidersHorizontal, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { paths } from "@/shared/paths";
+import { toast } from "@/shared/lib/toast";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import {
   DropdownMenu,
@@ -77,6 +78,7 @@ export function GuildMenu({ guild }: { guild: Guild }) {
         onConfirm={() =>
           leave.mutate(undefined, {
             onSuccess: () => {
+              toast.success(`You left ${guild.name}`);
               setOpen(null);
               navigate(paths.home, { replace: true });
             },

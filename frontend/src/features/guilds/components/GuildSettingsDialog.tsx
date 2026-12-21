@@ -8,6 +8,7 @@ import { UserAvatar, UserName, useDisplayName } from "@/features/profile";
 import { paths } from "@/shared/paths";
 import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
 import { useSession } from "@/shared/api/session";
+import { toast } from "@/shared/lib/toast";
 import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -58,7 +59,7 @@ function IconPicker({ guild }: { guild: Guild }) {
   const upload = (cropped: File) => {
     setCropping(undefined);
     if (cropped.size > ICON_MAX_BYTES) return setLocalError("The image must be 10 MB or smaller.");
-    setIcon.mutate(cropped);
+    setIcon.mutate(cropped, { onSuccess: () => toast.success("Guild icon updated") });
   };
   const error =
     localError ??
@@ -79,7 +80,12 @@ function IconPicker({ guild }: { guild: Guild }) {
             <ImageUp /> {setIcon.isPending ? "Uploading…" : "Upload icon"}
           </Button>
           {guild.iconId && (
-            <Button type="button" variant="ghost" disabled={removeIcon.isPending} onClick={() => removeIcon.mutate()}>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={removeIcon.isPending}
+              onClick={() => removeIcon.mutate(undefined, { onSuccess: () => toast.success("Guild icon removed") })}
+            >
               Remove
             </Button>
           )}
@@ -120,7 +126,10 @@ function OverviewTab({ guild }: { guild: Guild }) {
   });
   const submit = form.handleSubmit((values) =>
     update.mutate(values, {
-      onSuccess: (saved) => form.reset({ name: saved.name ?? "", description: saved.description ?? "" }),
+      onSuccess: (saved) => {
+        form.reset({ name: saved.name ?? "", description: saved.description ?? "" });
+        toast.success("Guild settings saved");
+      },
       onError: (error) =>
         error instanceof ApiRequestError && applyFieldErrors(error, ["name", "description"], form.setError),
     }),
@@ -178,7 +187,21 @@ function BansTab({ guildId }: { guildId: string }) {
             variant="secondary"
             size="sm"
             disabled={unban.isPending}
-            onClick={() => ban.userId && unban.mutate(ban.userId)}
+            onClick={() => {
+              const userId = ban.userId;
+              if (!userId) return;
+              unban.mutate(userId, {
+                onSuccess: () =>
+                  toast.success("Ban lifted", {
+                    description: (
+                      <>
+                        <UserName userId={userId} /> can join again with an invite.
+                      </>
+                    ),
+                  }),
+                onError: (error) => toast.error("Couldn't lift the ban", { description: guildErrorMessage(error) }),
+              });
+            }}
           >
             Lift ban
           </Button>
@@ -254,6 +277,13 @@ function OwnershipTab({ guild, onClose }: { guild: Guild; onClose: () => void })
         onConfirm={() =>
           transfer.mutate(target, {
             onSuccess: () => {
+              toast.owner("Ownership transferred", {
+                description: (
+                  <>
+                    <UserName userId={target} /> now owns {guild.name}.
+                  </>
+                ),
+              });
               setConfirm(null);
               onClose();
             },
@@ -272,6 +302,7 @@ function OwnershipTab({ guild, onClose }: { guild: Guild; onClose: () => void })
         onConfirm={() =>
           remove.mutate(undefined, {
             onSuccess: () => {
+              toast.success(`${guild.name} was deleted`);
               setConfirm(null);
               onClose();
               navigate(paths.home, { replace: true });
