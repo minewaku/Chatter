@@ -1,13 +1,14 @@
-import { FileText, Loader2, Plus, SendHorizontal, X } from "lucide-react";
+import { ArrowDown, FileText, Loader2, Plus, SendHorizontal, X } from "lucide-react";
 import { type ChangeEvent, type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
 import { UserName, useDisplayName } from "@/features/profile";
 import { useTypingAnnouncer, useTypingUsers } from "@/features/realtime";
 import { nameTintFor } from "@/shared/lib/tint";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
-import { newNonce, type SendInput, uploadAttachment } from "../api";
+import { newNonce, type SendInput, uploadAttachment, useJumpToPresent, useMessages } from "../api";
 import type { Attachment, Message } from "../cache";
 import { formatSize, mediaKind } from "../lib";
+import { useHistoryState } from "../store";
 
 const MAX_FILES = 10;
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -41,6 +42,24 @@ function TypingIndicator({ channelId }: { channelId: string }) {
         {users.length === 1 ? " is typing…" : ` and ${users.length - 1} more are typing…`}
       </span>
     </div>
+  );
+}
+
+/** While older history is shown: back to the newest messages, saying when new ones came in meanwhile. */
+function JumpToPresent({ channelId }: { channelId: string }) {
+  const { hasPreviousPage } = useMessages(channelId);
+  const missed = useHistoryState((s) => !!s.missed[channelId]);
+  const jump = useJumpToPresent(channelId);
+  if (!hasPreviousPage) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => void jump()}
+      className="bg-primary text-ink pointer-events-auto ml-auto flex shrink-0 items-center gap-1.5 rounded-sm px-2.5 py-0.5 font-bold hover:brightness-110"
+    >
+      {missed ? "New messages · Jump to present" : "Viewing older messages · Jump to present"}
+      <ArrowDown className="size-3.5" strokeWidth={2.6} aria-hidden />
+    </button>
   );
 }
 
@@ -201,12 +220,15 @@ export function Composer({
   return (
     <div className="relative shrink-0 px-5 pb-6">
       {/* floats over the end of the messages, so the field never moves; see-through, and clicks pass to what is behind */}
-      <div className="pointer-events-none absolute inset-x-5 bottom-full mb-0.5 flex text-xs" aria-live="polite">
-        {notice ? (
-          <p className={cn(floatingClass, "text-pink-soft truncate")}>{notice}</p>
-        ) : (
-          <TypingIndicator channelId={channelId} />
-        )}
+      <div className="pointer-events-none absolute inset-x-5 bottom-full mb-0.5 flex gap-3 text-xs">
+        <div className="flex min-w-0" aria-live="polite">
+          {notice ? (
+            <p className={cn(floatingClass, "text-pink-soft truncate")}>{notice}</p>
+          ) : (
+            <TypingIndicator channelId={channelId} />
+          )}
+        </div>
+        <JumpToPresent channelId={channelId} />
       </div>
       <div className="bg-secondary border-input focus-within:border-outline-strong flex flex-col rounded-2xl border-[1.5px]">
         {replyTo && (

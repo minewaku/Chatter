@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useSession } from "@/shared/api/session";
-import { useMessages, useSendMessage } from "../api";
+import { type SendInput, useJumpToPresent, useMessages, useSendMessage } from "../api";
 import type { Message } from "../cache";
 import { Composer } from "./Composer";
 import { MessageList } from "./MessageList";
@@ -23,6 +23,13 @@ export function ChannelMessages({
   const self = useSession((s) => s.userId);
   const history = useMessages(channelId);
   const send = useSendMessage(channelId);
+  const jumpToPresent = useJumpToPresent(channelId);
+
+  // a message is sent from the newest messages: leave older history first, so it shows where it lands
+  const submit = async (input: SendInput) => {
+    if (history.hasPreviousPage) await jumpToPresent();
+    send.mutate(input);
+  };
 
   // pages hold the newest message first; only a sent message can be edited
   const editLast = () => {
@@ -38,7 +45,7 @@ export function ChannelMessages({
   };
   const retry = (message: Message) =>
     message.nonce &&
-    send.mutate({
+    void submit({
       content: message.content ?? "",
       replyTo: message.replyTo,
       attachments: message.attachments ?? [],
@@ -63,7 +70,7 @@ export function ChannelMessages({
         channelName={channelName}
         replyTo={replyTo}
         onCancelReply={() => setReplyTo(undefined)}
-        onSend={(input) => send.mutate(input)}
+        onSend={(input) => void submit(input)}
         onEditLast={editLast}
         inputRef={composer}
       />

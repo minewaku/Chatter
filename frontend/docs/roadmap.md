@@ -59,6 +59,8 @@ Built in the look of the canvas's Concept boards, limited to what the backend se
       (backend: `specs/018-message-reactions`)
 - [x] Reactions dialog: everyone who reacted, per emoji; the guild owner removes a reaction
       (`specs/020-missing-ui`, `e2e/reactions-dialog.spec.ts`)
+- [x] A reply jumps to its original even when it is pages back (history then pages both ways), "Jump to present"
+      returns (`specs/020-missing-ui`, `e2e/jump-to-message.spec.ts`)
 - [ ] Owner reviews `messages.png`, `home.png`, `reactions.png` and `emoji-picker.png`
 
 ## Phase 5 — Profile and settings

@@ -5,34 +5,119 @@ import { useSession } from "@/shared/api/session";
 import { uploadToTicket } from "@/shared/api/upload";
 import type { components } from "@/shared/api/schema/message";
 import {
+  type Anchor,
   applyReaction,
   type Attachment,
   findMessage,
+  isAtPresent,
   type Message,
   messageKeys,
   type MessagePages,
   patchMessage,
+  setReachesPresent,
   type ReactionUserPages,
   removeMessage,
   upsertMessage,
 } from "./cache";
+import { messageElementId } from "./lib";
+import { useHistoryState } from "./store";
 
 const PAGE_SIZE = 50;
 
-/** The channel's history, newest page first; `fetchNextPage` loads older messages. Realtime keeps it fresh. */
+async function readHistory(channelId: string, anchor: Anchor | undefined): Promise<Message[]> {
+  const page = unwrap(
+    await messageApi.GET("/api/v1/channels/{channelId}/messages", {
+      params: { path: { channelId }, query: { ...anchor, limit: String(PAGE_SIZE) } },
+    }),
+  );
+  // `after` reads up to the newest message when the page is short
+  if (anchor?.after) setReachesPresent(channelId, anchor, page.length < PAGE_SIZE);
+  return page;
+}
+
+/**
+ * The channel's history, newest page first; `fetchNextPage` loads older messages. After a jump to an older message
+ * (`useJumpToMessage`) `fetchPreviousPage` loads newer ones, until `hasPreviousPage` is false. Realtime keeps it fresh.
+ */
 export function useMessages(channelId: string) {
   return useInfiniteQuery({
     queryKey: messageKeys.channel(channelId),
-    queryFn: async ({ pageParam }): Promise<Message[]> =>
-      unwrap(
-        await messageApi.GET("/api/v1/channels/{channelId}/messages", {
-          params: { path: { channelId }, query: { before: pageParam, limit: String(PAGE_SIZE) } },
-        }),
-      ),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (page) => (page.length < PAGE_SIZE ? undefined : page[page.length - 1]?.id),
+    queryFn: ({ pageParam }) => readHistory(channelId, pageParam),
+    initialPageParam: undefined as Anchor | undefined,
+    getNextPageParam: (page): Anchor | undefined => {
+      const oldest = page.at(-1)?.id;
+      return page.length < PAGE_SIZE || !oldest ? undefined : { before: oldest };
+    },
+    getPreviousPageParam: (page, _, anchor, anchors): Anchor | undefined => {
+      if (isAtPresent(channelId, { pageParams: anchors })) return undefined;
+      const newest = page.find((m) => m.id)?.id ?? anchor?.after ?? anchor?.around;
+      return newest ? { after: newest } : undefined;
+    },
     staleTime: Infinity,
   });
+}
+
+/** Scrolls a loaded message to the middle of the list and flashes it. False when it is not on the page. */
+export function revealMessage(messageId: string): boolean {
+  const element = document.getElementById(messageElementId(messageId));
+  if (!element) return false;
+  element.scrollIntoView({ block: "center" });
+  element.animate(
+    [{ backgroundColor: "color-mix(in oklab, var(--primary) 16%, transparent)" }, { backgroundColor: "transparent" }],
+    { duration: 2200, easing: "ease-in" },
+  );
+  return true;
+}
+
+/** Waits until React has drawn a message, for up to about a second. */
+async function revealWhenDrawn(messageId: string) {
+  for (let frame = 0; frame < 60; frame++) {
+    if (revealMessage(messageId)) return;
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+}
+
+/**
+ * Shows a message of the channel: scrolls to it when it is loaded, else replaces the history with the page around it
+ * (older and newer pages then load on scroll). A message that is gone is marked deleted where replies point at it.
+ */
+export function useJumpToMessage(channelId: string) {
+  const queryClient = useQueryClient();
+  const setJumping = useHistoryState((s) => s.setJumping);
+  return async (messageId: string) => {
+    if (revealMessage(messageId)) return;
+    setJumping(channelId, messageId);
+    try {
+      const key = messageKeys.channel(channelId);
+      await queryClient.cancelQueries({ queryKey: key, exact: true });
+      const anchor: Anchor = { around: messageId };
+      const page = await readHistory(channelId, anchor);
+      if (!page.some((m) => m.id === messageId)) {
+        queryClient.setQueryData(messageKeys.one(channelId, messageId), null);
+        return;
+      }
+      // `around` puts up to (limit - 1) / 2 newer messages before it; fewer means it reached the newest
+      const newer = page.findIndex((m) => m.id === messageId);
+      setReachesPresent(channelId, anchor, newer < (PAGE_SIZE - 1) >> 1);
+      queryClient.setQueryData<MessagePages>(key, { pages: [page], pageParams: [anchor] });
+      await revealWhenDrawn(messageId);
+    } catch {
+      // the reply stays where it was; clicking again retries
+    } finally {
+      setJumping(channelId, undefined);
+    }
+  };
+}
+
+/** Leaves older history: reloads the newest page. Resolves once it is loaded. */
+export function useJumpToPresent(channelId: string) {
+  const queryClient = useQueryClient();
+  return async () => {
+    useHistoryState.getState().setMissed(channelId, false);
+    const key = messageKeys.channel(channelId);
+    if (isAtPresent(channelId, queryClient.getQueryData<MessagePages>(key))) return;
+    await queryClient.resetQueries({ queryKey: key, exact: true });
+  };
 }
 
 /**

@@ -1,4 +1,4 @@
-import { CornerUpLeft, Pencil, SmilePlus, Trash2, Users } from "lucide-react";
+import { CornerUpLeft, Loader2, Pencil, SmilePlus, Trash2, Users } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { OwnerBadge, ProfilePopover } from "@/features/guilds";
 import { UserAvatar, useDisplayName } from "@/features/profile";
@@ -8,9 +8,10 @@ import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
-import { useDeleteMessage, useEditMessage, useReact, useReferencedMessage } from "../api";
+import { useDeleteMessage, useEditMessage, useJumpToMessage, useReact, useReferencedMessage } from "../api";
 import type { Message } from "../cache";
 import { formatTime, messageElementId } from "../lib";
+import { useHistoryState } from "../store";
 import { EmojiPicker } from "./EmojiPicker";
 import { Attachments, MessageText } from "./MessageContent";
 import { MAX_REACTIONS, Reactions } from "./Reactions";
@@ -29,26 +30,42 @@ function ToolButton({ label, onClick, children }: { label: string; onClick: () =
   );
 }
 
-/** "↩ replying to @Name  first words…"; clicking it scrolls to the original when it is loaded. */
+/**
+ * "↩ replying to @Name  first words…"; clicking it shows the original, loading the history around it when it is not
+ * loaded. A deleted original is plain text.
+ */
 function ReplyReference({ channelId, messageId }: { channelId: string; messageId: string }) {
   const original = useReferencedMessage(channelId, messageId);
   const name = useDisplayName(original?.authorId);
-  const jump = () =>
-    document.getElementById(messageElementId(messageId))?.scrollIntoView({ block: "center", behavior: "smooth" });
+  const jump = useJumpToMessage(channelId);
+  const loading = useHistoryState((s) => s.jumping[channelId] === messageId);
+  const className = "text-muted-foreground flex max-w-full min-w-0 items-center gap-1.5 text-[0.8125rem]";
+  if (original === null)
+    return (
+      <p className={className}>
+        <CornerUpLeft className="size-3.5 shrink-0" aria-hidden />
+        <span className="italic">Original message was deleted</span>
+      </p>
+    );
   return (
     <button
       type="button"
-      onClick={jump}
-      className="text-muted-foreground flex max-w-full min-w-0 items-center gap-1.5 text-[0.8125rem]"
+      onClick={() => void jump(messageId)}
+      aria-busy={loading}
+      className={cn(className, "hover:text-foreground group/reply")}
     >
-      <CornerUpLeft className="size-3.5 shrink-0" aria-hidden />
-      {original === null ? (
-        <span className="italic">Original message was deleted</span>
-      ) : original ? (
+      {loading ? (
+        <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />
+      ) : (
+        <CornerUpLeft className="size-3.5 shrink-0" aria-hidden />
+      )}
+      {original ? (
         <>
           <span className="shrink-0">replying to</span>
           <span className={cn("shrink-0", nameTintFor(original.authorId))}>@{name}</span>
-          <span className="text-faint-foreground truncate">{original.content || "attachment"}</span>
+          <span className="text-faint-foreground group-hover/reply:text-muted-foreground truncate">
+            {loading ? "Loading the message…" : original.content || "attachment"}
+          </span>
         </>
       ) : (
         <span>replying to a message</span>
