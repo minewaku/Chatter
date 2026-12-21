@@ -37,7 +37,7 @@ export async function register(page: Page, user: TestUser) {
   await page.getByLabel("Email").fill(user.email);
   await page.getByLabel("Username").fill(user.username);
   await page.getByLabel("Birthday").fill("1995-05-05");
-  await page.getByLabel("Password").fill(user.password);
+  await page.getByLabel("Password", { exact: true }).fill(user.password);
   await page.getByRole("button", { name: "Register" }).click();
   // Registration hashes the password and queues mail; a cold service can take several seconds.
   await expect(page).toHaveURL(/\/verify-email$/, { timeout: 20_000 });
@@ -46,7 +46,7 @@ export async function register(page: Page, user: TestUser) {
 export async function signIn(page: Page, user: TestUser) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(user.email);
-  await page.getByLabel("Password").fill(user.password);
+  await page.getByLabel("Password", { exact: true }).fill(user.password);
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 

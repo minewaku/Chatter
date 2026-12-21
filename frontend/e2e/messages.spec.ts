@@ -55,7 +55,7 @@ test("two members chat live: send, typing, reply, edit, delete", async ({ browse
 
   // the owner may delete the member's message
   await reply.hover();
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await reply.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(member.getByTestId("message").filter({ hasText: "Hi back" })).toHaveCount(0);
   await memberContext.close();

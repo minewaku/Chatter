@@ -44,7 +44,7 @@ test("register, verify, sign in, reload keeps the session, sign out", async ({ p
 test("register shows field errors before calling the server", async ({ page }) => {
   await page.goto("/register");
   await page.getByLabel("Email").fill("not-an-email");
-  await page.getByLabel("Password").fill("short");
+  await page.getByLabel("Password", { exact: true }).fill("short");
   await page.getByRole("button", { name: "Register" }).click();
   await expect(page.getByText("Enter a valid email address")).toBeVisible();
   await expect(page.getByText("At least 8 characters")).toBeVisible();
