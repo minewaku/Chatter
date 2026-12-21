@@ -28,7 +28,7 @@ function TypingIndicator({ channelId }: { channelId: string }) {
   const first = users[0];
   if (!first) return null;
   return (
-    <div className={cn(floatingClass, "text-label-foreground flex min-w-0 items-center gap-2")}>
+    <div className={cn(floatingClass, "bg-secondary/55 text-label-foreground flex min-w-0 items-center gap-2")}>
       <span className="flex shrink-0 gap-[3px]" aria-hidden>
         <span className="bg-primary size-[5px] animate-pulse rounded-full" />
         <span className="bg-primary size-[5px] animate-pulse rounded-full opacity-60 [animation-delay:150ms]" />
