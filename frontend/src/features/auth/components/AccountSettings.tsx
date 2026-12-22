@@ -294,15 +294,17 @@ function SessionRow({
     <li className="bg-card flex items-center gap-3 rounded-lg px-3 py-2.5" data-testid="account-session">
       <MonitorSmartphone className="text-muted-foreground size-5 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
-        <div className="text-ui flex items-center gap-2 truncate font-semibold">
-          {session.deviceInfo || "Unknown device"}
+        <div className="text-ui flex items-center gap-2 font-semibold">
+          <span className="truncate" title={session.deviceInfo}>
+            {session.deviceInfo || "Unknown device"}
+          </span>
           {current && (
-            <span className="bg-primary text-primary-foreground rounded-sm px-1.5 py-px text-[0.6875rem] font-bold uppercase">
+            <span className="bg-primary text-primary-foreground shrink-0 rounded-sm px-1.5 py-px text-[0.6875rem] font-bold uppercase">
               This device
             </span>
           )}
         </div>
-        <div className="text-muted-foreground truncate text-xs">
+        <div className="text-muted-foreground text-xs">
           Last used {when(session.lastUsedAt ?? session.issuedAt)} · signed in {when(session.issuedAt)}
         </div>
       </div>
@@ -336,7 +338,7 @@ function SessionsSection() {
       ) : sessions.isError ? (
         <FormAlert message="Could not load your sessions." />
       ) : (
-        <ul className="grid max-h-72 gap-1.5 overflow-y-auto">
+        <ul className="grid max-h-72 grid-cols-1 gap-1.5 overflow-y-auto">
           {[...(sessions.data ?? [])]
             .sort((a, b) => Number(b.sessionId === currentId) - Number(a.sessionId === currentId))
             .map((session) => (

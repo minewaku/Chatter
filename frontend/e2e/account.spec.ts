@@ -42,6 +42,33 @@ test("sessions: this device is marked, other sessions are signed out with the pa
   await otherContext.close();
 });
 
+test("sessions: a long device name is cut off, the list never scrolls sideways", async ({ page }) => {
+  await signedInUser(page);
+  const longName = "Mozilla/5.0 (X11; Linux x86_64) ".repeat(8).trim();
+  await page.route("**/sessions", async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const response = await route.fetch();
+    const [session] = await response.json();
+    await route.fulfill({
+      response,
+      json: [
+        { ...session, deviceInfo: longName },
+        { ...session, sessionId: "00000000-0000-0000-0000-000000000000", deviceInfo: longName },
+      ],
+    });
+  });
+
+  const dialog = await openAccount(page);
+  const rows = dialog.getByTestId("account-session");
+  await expect(rows).toHaveCount(2);
+  await rows.last().scrollIntoViewIfNeeded();
+  await page.screenshot(shot("account-long-session"));
+  const list = dialog.getByRole("list").filter({ has: page.getByTestId("account-session") });
+  expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  await expect(rows.first().getByText("This device")).toBeInViewport({ ratio: 1 });
+  await expect(rows.last().getByRole("button", { name: "Sign out" })).toBeInViewport({ ratio: 1 });
+});
+
 test("username and email change requests", async ({ page }) => {
   const user = await signedInUser(page);
   const dialog = await openAccount(page);
