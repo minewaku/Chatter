@@ -262,7 +262,7 @@ class RedisAuthenticationSessionRepositoryTest extends RedisTestSupport {
         repository.rotate("q3", "raw-q3", "raw-q3b", now.plusSeconds(10), now.plusSeconds(4_000));
         Instant reused = now.plusSeconds(20);
 
-        assertThat(repository.revokeOnReuse("raw-q3", reused)).isTrue();
+        assertThat(repository.revokeByReplacedToken("raw-q3", reused)).isTrue();
 
         assertThat(repository.findBySessionId("q3").orElseThrow().revokedAt()).isEqualTo(reused);
         assertThat(redis.hasKey(revocationKey(31L, "q3"))).isTrue();
@@ -278,30 +278,30 @@ class RedisAuthenticationSessionRepositoryTest extends RedisTestSupport {
     void aSecondPresentationOfTheSameReplacedCredentialChangesNothing() {
         repository.create(session("q5", 32L), "raw-q5");
         repository.rotate("q5", "raw-q5", "raw-q5b", now.plusSeconds(10), now.plusSeconds(4_000));
-        repository.revokeOnReuse("raw-q5", now.plusSeconds(20));
+        repository.revokeByReplacedToken("raw-q5", now.plusSeconds(20));
 
-        assertThat(repository.revokeOnReuse("raw-q5", now.plusSeconds(30))).isFalse();
+        assertThat(repository.revokeByReplacedToken("raw-q5", now.plusSeconds(30))).isFalse();
 
         assertThat(repository.findBySessionId("q5").orElseThrow().revokedAt()).isEqualTo(now.plusSeconds(20));
         assertThat(redis.keys(PREFIX + "access-revoked:*")).hasSize(1);
     }
 
     @Test
-    void revokeOnReuseChangesNothingForCurrentUnknownBlankOrVanishedCases() {
+    void revokeByReplacedTokenChangesNothingForCurrentUnknownBlankOrVanishedCases() {
         repository.create(session("q6", 33L), "raw-q6");
         repository.rotate("q6", "raw-q6", "raw-q6b", now.plusSeconds(10), now.plusSeconds(4_000));
 
-        assertThat(repository.revokeOnReuse("raw-q6b", now.plusSeconds(20))).isFalse();
-        assertThat(repository.revokeOnReuse("never-issued", now.plusSeconds(20)))
+        assertThat(repository.revokeByReplacedToken("raw-q6b", now.plusSeconds(20))).isFalse();
+        assertThat(repository.revokeByReplacedToken("never-issued", now.plusSeconds(20)))
                 .isFalse();
-        assertThat(repository.revokeOnReuse(" ", now.plusSeconds(20))).isFalse();
-        assertThat(repository.revokeOnReuse(null, now.plusSeconds(20))).isFalse();
+        assertThat(repository.revokeByReplacedToken(" ", now.plusSeconds(20))).isFalse();
+        assertThat(repository.revokeByReplacedToken(null, now.plusSeconds(20))).isFalse();
 
         assertThat(repository.findBySessionId("q6").orElseThrow().revokedAt()).isNull();
         assertThat(redis.keys(PREFIX + "access-revoked:*")).isEmpty();
 
         redis.delete(PREFIX + "session:q6");
-        assertThat(repository.revokeOnReuse("raw-q6", now.plusSeconds(30))).isFalse();
+        assertThat(repository.revokeByReplacedToken("raw-q6", now.plusSeconds(30))).isFalse();
         assertThat(redis.keys(PREFIX + "access-revoked:*")).isEmpty();
     }
 
@@ -312,7 +312,7 @@ class RedisAuthenticationSessionRepositoryTest extends RedisTestSupport {
         repository.revokeBySessionId(new UserId(34L), "q7", now.plusSeconds(15));
         redis.delete(revocationKey(34L, "q7"));
 
-        assertThat(repository.revokeOnReuse("raw-q7", now.plusSeconds(20))).isFalse();
+        assertThat(repository.revokeByReplacedToken("raw-q7", now.plusSeconds(20))).isFalse();
 
         assertThat(repository.findBySessionId("q7").orElseThrow().revokedAt()).isEqualTo(now.plusSeconds(15));
         assertThat(redis.hasKey(revocationKey(34L, "q7"))).isFalse();
@@ -320,7 +320,7 @@ class RedisAuthenticationSessionRepositoryTest extends RedisTestSupport {
         repository.create(session("q8", 35L), "raw-q8");
         repository.rotate("q8", "raw-q8", "raw-q8b", now.plusSeconds(10), now.plusSeconds(100));
 
-        assertThat(repository.revokeOnReuse("raw-q8", now.plusSeconds(200))).isFalse();
+        assertThat(repository.revokeByReplacedToken("raw-q8", now.plusSeconds(200))).isFalse();
 
         assertThat(repository.findBySessionId("q8").orElseThrow().revokedAt()).isNull();
         assertThat(redis.hasKey(revocationKey(35L, "q8"))).isFalse();
@@ -335,8 +335,8 @@ class RedisAuthenticationSessionRepositoryTest extends RedisTestSupport {
         repository.create(session("u1", 40L), "raw-u1-secret");
         repository.rotate("u1", "raw-u1-secret", "raw-u1b-secret", now.plusSeconds(10), now.plusSeconds(4_000));
 
-        repository.revokeOnReuse("raw-u1-secret", now.plusSeconds(20));
-        repository.revokeOnReuse("raw-u1-secret", now.plusSeconds(30));
+        repository.revokeByReplacedToken("raw-u1-secret", now.plusSeconds(20));
+        repository.revokeByReplacedToken("raw-u1-secret", now.plusSeconds(30));
 
         String logs = output.getAll();
         assertThat(count(logs, "Refresh reuse detected: session revoked")).isEqualTo(1);
@@ -358,9 +358,9 @@ class RedisAuthenticationSessionRepositoryTest extends RedisTestSupport {
         repository.create(session("u3", 41L), "raw-u3");
         repository.create(session("u4", 41L), "raw-u4");
 
-        repository.revokeOnReuse("raw-u2b", now.plusSeconds(20)); // current credential
-        repository.revokeOnReuse("never-issued", now.plusSeconds(20));
-        repository.revokeOnReuse(" ", now.plusSeconds(20));
+        repository.revokeByReplacedToken("raw-u2b", now.plusSeconds(20)); // current credential
+        repository.revokeByReplacedToken("never-issued", now.plusSeconds(20));
+        repository.revokeByReplacedToken(" ", now.plusSeconds(20));
         repository.revokeBySessionId(new UserId(41L), "u3", now.plusSeconds(21));
         repository.revokeOtherSessions(new UserId(41L), "u2", now.plusSeconds(22));
         repository.revokeAllByUserId(new UserId(41L), now.plusSeconds(23));

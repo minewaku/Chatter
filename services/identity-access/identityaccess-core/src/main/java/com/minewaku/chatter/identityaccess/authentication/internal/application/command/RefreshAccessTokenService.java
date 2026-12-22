@@ -52,7 +52,7 @@ public class RefreshAccessTokenService implements RefreshAccessTokenUseCase {
         Instant now = clock.instant();
         Optional<AuthenticationSession> found = sessions.findByPresentedToken(command.refreshToken());
         if (found.isEmpty()) {
-            sessions.revokeOnReuse(command.refreshToken(), now);
+            sessions.revokeByReplacedToken(command.refreshToken(), now);
             throw new AuthenticationFailedException();
         }
         AuthenticationSession session =

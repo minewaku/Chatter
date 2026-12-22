@@ -160,7 +160,7 @@ class RefreshAccessTokenServiceTest {
 
         refused("refresh-seed", NOW.plusSeconds(120));
 
-        assertEquals(1, sessions.revokeOnReuseCalls);
+        assertEquals(1, sessions.revokeByReplacedTokenCalls);
         assertEquals(NOW.plusSeconds(120), sessions.get(SESSION_ID).revokedAt());
         assertTrue(sessions.findByPresentedToken("refresh-1").isPresent());
         refused("refresh-1", NOW.plusSeconds(180));
@@ -222,7 +222,7 @@ class RefreshAccessTokenServiceTest {
     void a_failing_session_store_during_the_reuse_check_propagates_and_issues_nothing() {
         renew("refresh-seed", NOW.plusSeconds(60));
         int issuedBefore = accessTokens.issueCalls;
-        sessions.failOnRevokeOnReuse = true;
+        sessions.failOnRevokeByReplacedToken = true;
 
         assertThrows(IllegalStateException.class, () -> service(NOW.plusSeconds(120))
                 .handle(new RefreshAccessTokenUseCase.Command("refresh-seed")));
@@ -239,7 +239,7 @@ class RefreshAccessTokenServiceTest {
             credential = renew(credential, NOW.plusSeconds(60L * i));
         }
 
-        assertEquals(0, sessions.revokeOnReuseCalls);
+        assertEquals(0, sessions.revokeByReplacedTokenCalls);
         assertEquals(null, sessions.get(SESSION_ID).revokedAt());
     }
 
@@ -262,7 +262,7 @@ class RefreshAccessTokenServiceTest {
 
         refused("refresh-seed", NOW.plusSeconds(60));
 
-        assertEquals(0, sessions.revokeOnReuseCalls);
+        assertEquals(0, sessions.revokeByReplacedTokenCalls);
         assertEquals(null, sessions.get(SESSION_ID).revokedAt());
         sessions.failRotate = false;
         renew("refresh-seed", NOW.plusSeconds(120));
@@ -276,7 +276,7 @@ class RefreshAccessTokenServiceTest {
 
         refused("refresh-seed", NOW.plusSeconds(60));
 
-        assertEquals(0, sessions.revokeOnReuseCalls);
+        assertEquals(0, sessions.revokeByReplacedTokenCalls);
     }
 
     private RefreshAccessTokenService service(Instant now) {

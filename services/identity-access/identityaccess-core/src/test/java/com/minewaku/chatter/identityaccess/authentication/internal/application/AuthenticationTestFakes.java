@@ -124,9 +124,9 @@ public final class AuthenticationTestFakes {
         public int createCalls;
         public int revokeAllCalls;
         public int rotateCalls;
-        public int revokeOnReuseCalls;
+        public int revokeByReplacedTokenCalls;
         public boolean failRotate;
-        public boolean failOnRevokeOnReuse;
+        public boolean failOnRevokeByReplacedToken;
         public boolean failOnCreate;
         public boolean failOnRevokeAll;
 
@@ -190,9 +190,9 @@ public final class AuthenticationTestFakes {
         }
 
         @Override
-        public boolean revokeOnReuse(String presentedRefreshToken, Instant now) {
-            revokeOnReuseCalls++;
-            if (failOnRevokeOnReuse) {
+        public boolean revokeByReplacedToken(String presentedRefreshToken, Instant now) {
+            revokeByReplacedTokenCalls++;
+            if (failOnRevokeByReplacedToken) {
                 throw new IllegalStateException("session store unavailable");
             }
             if (presentedRefreshToken == null || presentedRefreshToken.isBlank()) {

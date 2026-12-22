@@ -141,7 +141,7 @@ public class RedisAuthenticationSessionRepository implements AuthenticationSessi
     }
 
     @Override
-    public boolean revokeOnReuse(String presentedRefreshToken, Instant now) {
+    public boolean revokeByReplacedToken(String presentedRefreshToken, Instant now) {
         if (presentedRefreshToken == null || presentedRefreshToken.isBlank()) {
             return false;
         }
