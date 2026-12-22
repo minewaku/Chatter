@@ -59,7 +59,8 @@ slice or when a layout bug is suspected; the viewport is fixed at 1440x900. The 
 
 The e2e tests register real users, so they need the stack running and identity-access sending mail to Mailpit (start
 it with `IDENTITY_ACCESS_MAIL_HOST=localhost IDENTITY_ACCESS_MAIL_PORT=1025 IDENTITY_ACCESS_MAIL_AUTH=false
-IDENTITY_ACCESS_MAIL_SSL=false`; container `mailpit-chatter`, UI at `:8025`). `e2e/support/auth.ts` has
+IDENTITY_ACCESS_MAIL_SSL=false`; container `mailpit-chatter`, UI at `:8025`; afterwards restart it without
+these variables, so that it sends through Gmail again). `e2e/support/auth.ts` has
 `signedInUser(page)` for tests behind the sign-in guard.
 
 Pages compose `Sidebar`, `MainColumn`, `RightColumn`, `EmptyState` from `app/layouts/Columns.tsx`; colors and column

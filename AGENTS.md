@@ -29,6 +29,9 @@ Do not modify sibling services unless explicitly required.
   or the Vault start scripts there.
 - Spring services take ports upward from 5000. The frontend uses 5100 (Vite dev server) and 5101 (built app,
   `npm run preview`); Chatter keeps to 5000-5199. Outside traffic goes through the api-gateway.
+- identity-access sends real mail through Gmail: start it with no `IDENTITY_ACCESS_MAIL_*` variables on the command.
+  Point it at Mailpit only while the frontend e2e tests run, then restart it without them. Never copy those variables
+  from a running process.
 
 ## Specs and documentation
 
