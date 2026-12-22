@@ -96,8 +96,6 @@ message:
     # the realtime socket: its handshake carries no token, the client identifies over the socket (research R16)
     # and the API documentation, read by the frontend type generator
     public-endpoints: ["/api/v1/ws", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"]
-    cors:
-      allowed-origins: []
   ids:
     # 0 to 1023, different on every running instance (spec 015 research R8)
     worker-id: ${MESSAGE_WORKER_ID:0}

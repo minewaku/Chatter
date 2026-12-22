@@ -17,32 +17,17 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
  * Stateless resource-server protection: tokens are validated by the framework (see {@link JwtDecoderConfiguration});
  * there is no custom authentication filter and no revoked-token check, as in profile.
+ * CORS is off: the api-gateway is the only CORS check, and origins are judged there.
  */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfiguration {
 
     private static final String HEALTH_ENDPOINTS = "/actuator/health/**";
-
-    @Bean
-    CorsConfigurationSource corsConfigurationSource(SecurityProperties properties) {
-        CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(properties.cors().allowedOrigins());
-        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
-        configuration.setMaxAge(3600L);
-
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", configuration);
-        return source;
-    }
 
     /**
      * {@code entryPoint} and {@code accessDeniedHandler} are optional: the presentation module supplies beans that
@@ -52,7 +37,6 @@ public class SecurityConfiguration {
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             SecurityProperties properties,
-            CorsConfigurationSource corsConfigurationSource,
             ObjectProvider<AuthenticationEntryPoint> entryPoint,
             ObjectProvider<AccessDeniedHandler> accessDeniedHandler)
             throws Exception {
@@ -60,7 +44,7 @@ public class SecurityConfiguration {
         BearerTokenResolver bearerTokenResolver =
                 new PublicEndpointBearerTokenResolver(ignoredBearerEndpoints(properties));
 
-        http.cors(cors -> cors.configurationSource(corsConfigurationSource))
+        http.cors(AbstractHttpConfigurer::disable)
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> {

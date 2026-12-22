@@ -45,6 +45,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
+import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
@@ -125,6 +126,18 @@ class RealtimeSocketTest {
         client.send("{\"op\":\"HEARTBEAT\",\"d\":{}}");
         assertThat(client.next()).isEqualTo("{\"op\":\"HEARTBEAT_ACK\",\"d\":{}}");
         verify(presence, timeout(5000).times(2)).alive(any()); // at READY and at the heartbeat
+    }
+
+    /** The gateway judges the origin and forwards it, so the handshake must not refuse a browser's {@code Origin}. */
+    @Test
+    void aHandshakeFromAnotherOriginIsAccepted() throws Exception {
+        WebSocketHttpHeaders headers = new WebSocketHttpHeaders();
+        headers.setOrigin("https://app.example.com");
+        WebSocketSession session = new StandardWebSocketClient()
+                .execute(new TextWebSocketHandler(), headers, URI.create("ws://localhost:" + port + "/api/v1/ws"))
+                .get(5, TimeUnit.SECONDS);
+        assertThat(session.isOpen()).isTrue();
+        session.close();
     }
 
     @Test

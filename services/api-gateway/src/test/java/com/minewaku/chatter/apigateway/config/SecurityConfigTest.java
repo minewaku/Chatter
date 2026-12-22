@@ -27,7 +27,8 @@ class SecurityConfigTest {
         String publicKey = Base64.getEncoder().encodeToString(generator.generateKeyPair().getPublic().getEncoded());
 
         context = new AnnotationConfigApplicationContext();
-        context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("test", Map.of("public-key", publicKey)));
+        context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("test", Map.of("public-key", publicKey,
+                "app.cors.allowed-origins", "https://app.example.com, http://localhost:*")));
         context.register(VaultJwtProperties.class, SecurityConfig.class);
         context.refresh();
 
@@ -51,6 +52,31 @@ class SecurityConfigTest {
     @Test
     void anUnusableTokenIsLeftForTheServiceToJudge() {
         client.post().uri("/api/v1/auth/refresh").header("Authorization", "Bearer not-a-token").exchange().expectStatus().isNoContent();
+    }
+
+    @Test
+    void aConfiguredOriginIsAccepted() {
+        for (String origin : new String[] {"https://app.example.com", "http://localhost:5100"}) {
+            client.post().uri("http://gateway.test/api/v1/auth/refresh").header("Origin", origin).exchange()
+                    .expectStatus().isNoContent()
+                    .expectHeader().valueEquals("Access-Control-Allow-Origin", origin)
+                    .expectHeader().valueEquals("Access-Control-Allow-Credentials", "true");
+        }
+    }
+
+    @Test
+    void aForeignOriginIsRefused() {
+        client.post().uri("http://gateway.test/api/v1/auth/refresh").header("Origin", "https://evil.example.com").exchange()
+                .expectStatus().isForbidden()
+                .expectHeader().doesNotExist("Access-Control-Allow-Origin");
+    }
+
+    @Test
+    void aPreflightIsAnsweredByTheGateway() {
+        client.options().uri("http://gateway.test/api/v1/guilds").header("Origin", "https://app.example.com")
+                .header("Access-Control-Request-Method", "POST").header("Access-Control-Request-Headers", "Authorization").exchange()
+                .expectStatus().isOk()
+                .expectHeader().valueEquals("Access-Control-Allow-Origin", "https://app.example.com");
     }
 
     @Test

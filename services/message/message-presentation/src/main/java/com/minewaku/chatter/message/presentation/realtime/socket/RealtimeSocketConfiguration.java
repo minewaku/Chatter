@@ -15,9 +15,8 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * The realtime socket at {@code /api/v1/ws}. The path is public in {@code message.security.public-endpoints}: the
- * handshake carries no token, the client sends it in {@code IDENTIFY}. Origins are not checked again here: the gateway
- * checks them and forwards the handshake without its {@code Origin}; a direct call still passes the CORS check of
- * {@code message.security.cors.allowed-origins} first.
+ * handshake carries no token, the client sends it in {@code IDENTIFY}. Any origin is accepted here: the
+ * gateway has already checked it, and without the pattern Spring would accept same-origin handshakes only.
  */
 @Configuration
 @EnableWebSocket

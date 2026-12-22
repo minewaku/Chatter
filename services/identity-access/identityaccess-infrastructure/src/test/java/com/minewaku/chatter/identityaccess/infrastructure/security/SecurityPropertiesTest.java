@@ -8,7 +8,7 @@ class SecurityPropertiesTest {
 
     @Test
     void theEmailChangeConfirmationIsPublicByDefaultBecauseTheTokenIsTheProof() {
-        assertThat(new SecurityProperties(null, null).publicEndpoints())
+        assertThat(new SecurityProperties(null).publicEndpoints())
                 .contains("/api/v*/users/email-change/confirm", "/api/v*/auth/verification/confirm")
                 .doesNotContain("/api/v*/users/@me/email-change", "/api/v*/users/@me/close");
     }

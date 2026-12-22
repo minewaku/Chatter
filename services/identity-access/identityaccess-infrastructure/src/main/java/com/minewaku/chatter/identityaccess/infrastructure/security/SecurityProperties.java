@@ -5,10 +5,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * {@code publicEndpoints} are Ant-style patterns reachable without a credential; everything else needs a valid
- * one. {@code cors.allowedOrigins} is empty by default, which denies cross-origin browser calls.
+ * one.
  */
 @ConfigurationProperties("identity-access.security")
-public record SecurityProperties(List<String> publicEndpoints, Cors cors) {
+public record SecurityProperties(List<String> publicEndpoints) {
 
     public static final List<String> DEFAULT_PUBLIC_ENDPOINTS = List.of(
             "/api/v*/auth/register",
@@ -27,18 +27,6 @@ public record SecurityProperties(List<String> publicEndpoints, Cors cors) {
     public SecurityProperties {
         if (publicEndpoints == null || publicEndpoints.isEmpty()) {
             publicEndpoints = DEFAULT_PUBLIC_ENDPOINTS;
-        }
-        if (cors == null) {
-            cors = new Cors(List.of());
-        }
-    }
-
-    public record Cors(List<String> allowedOrigins) {
-
-        public Cors {
-            if (allowedOrigins == null) {
-                allowedOrigins = List.of();
-            }
         }
     }
 }

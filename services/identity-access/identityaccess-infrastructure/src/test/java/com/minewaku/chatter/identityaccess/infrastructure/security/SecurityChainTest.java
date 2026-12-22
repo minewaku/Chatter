@@ -3,7 +3,6 @@ package com.minewaku.chatter.identityaccess.infrastructure.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -22,8 +21,6 @@ import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -35,11 +32,6 @@ import org.springframework.web.context.WebApplicationContext;
 class SecurityChainTest {
 
     static final KeyPair PAIR = SecurityChainConfig.PAIR;
-
-    @DynamicPropertySource
-    static void properties(DynamicPropertyRegistry registry) {
-        registry.add("identity-access.security.cors.allowed-origins", () -> "https://app.example.com");
-    }
 
     @Autowired
     WebApplicationContext context;
@@ -156,36 +148,12 @@ class SecurityChainTest {
         mvc.perform(get("/api/v1/users/1")).andExpect(status().isUnauthorized());
     }
 
+    /** Origins are judged by the api-gateway, which forwards the header; the service neither refuses nor answers it. */
     @Test
-    void preflightFromAnAllowedOriginIsAnsweredWithoutACredential() throws Exception {
-        mvc.perform(options("/probe/protected")
-                        .header("Origin", "https://app.example.com")
-                        .header("Access-Control-Request-Method", "GET")
-                        .header("Access-Control-Request-Headers", "Authorization"))
-                .andExpect(status().is2xxSuccessful())
-                .andExpect(header().string("Access-Control-Allow-Origin", "https://app.example.com"))
-                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
-        assertThat(probe.invocations.get()).isZero();
-    }
-
-    @Test
-    void aCookieCarryingCallFromAnUnknownOriginIsRejectedBeforeItReachesTheEndpoint() throws Exception {
-        mvc.perform(post("/api/v1/auth/refresh")
-                        .header("Origin", "https://evil.example.com")
-                        .cookie(new jakarta.servlet.http.Cookie("refresh_token", "stolen")))
-                .andExpect(status().isForbidden());
-        assertThat(probe.invocations.get()).isZero();
-    }
-
-    @Test
-    void preflightFromAnUnknownOriginIsDenied() throws Exception {
-        MvcResult result = mvc.perform(options("/probe/protected")
-                        .header("Origin", "https://evil.example.com")
-                        .header("Access-Control-Request-Method", "GET"))
-                .andReturn();
-
-        assertThat(result.getResponse().getHeader("Access-Control-Allow-Origin"))
-                .isNull();
+    void anOriginIsNeitherRefusedNorAnsweredWithCorsHeaders() throws Exception {
+        mvc.perform(post("/api/v1/auth/register").header("Origin", "https://app.example.com"))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
     }
 
     @Test

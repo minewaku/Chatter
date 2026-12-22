@@ -68,6 +68,7 @@ Environment variables:
 | `VAULT_SCHEME`, `VAULT_HOST`, `VAULT_PORT` | `http`, `localhost`, `8200` | Vault address |
 | `EUREKA_DEFAULT_ZONE` | `http://localhost:5000/eureka` | Service registry |
 | `EUREKA_INSTANCE_HOSTNAME`, `PREFERRED_NETWORKS` | `localhost`, `127.0.0.1` | Address registered with Eureka |
+| `CORS_ALLOWED_ORIGINS` | the site and localhost, see [below](#cors) | Origins accepted from browsers, comma separated |
 | `TRUSTED_PROXIES` | empty | Proxies allowed to name the client, see [below](#client-address-behind-a-proxy) |
 | `CLIENT_IP_HEADER` | `CF-Connecting-IP` | Header in which those proxies name the client |
 
@@ -106,8 +107,7 @@ flowchart LR
     c([Client]) --> sec{Security chain<br/>CORS check}
     sec -- foreign Origin --> r403[403]
     sec -- /actuator/** --> r401[401]
-    sec --> drop[DropOriginFilter<br/>remove Origin]
-    drop --> route{Route match}
+    sec --> route{Route match}
     route -- none --> r404[404]
     route --> rl{Rate limit<br/>user or address}
     rl -- bucket empty --> r429[429 + Retry-After]
@@ -127,7 +127,7 @@ the service to refuse. The actuator endpoints are not reachable over HTTP (`/act
 
 ## CORS
 
-The gateway is the only CORS check. Allowed origins:
+The gateway is the only CORS check. Allowed origins come from `CORS_ALLOWED_ORIGINS`; the default is:
 
 - `https://chatter.minewaku.id.vn`
 - `http://localhost:*` and `http://127.0.0.1:*`
@@ -135,11 +135,9 @@ The gateway is the only CORS check. Allowed origins:
 Methods `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`; any request header; credentials allowed (the refresh cookie
 needs it). A request from any other origin answers 403.
 
-The services allow no origin of their own, so `DropOriginFilter` removes `Origin` before a request is forwarded, for
-HTTP routes and the WebSocket handshake alike. Without it a browser request would pass here and then be refused with 403
-by the service.
-
-The allowed origins are set in `config/SecurityConfig.java`.
+The services behind the gateway have CORS turned off: they neither refuse an `Origin` nor add CORS headers, so a new
+frontend address is added here only. The localhost entries are for development; a deployment that serves only the real
+site should set `CORS_ALLOWED_ORIGINS=https://chatter.minewaku.id.vn`.
 
 ## Rate limiting
 
@@ -219,7 +217,7 @@ Log4j2 (`src/main/resources/log4j2.properties`): INFO and above to the console, 
 ./mvnw test
 ```
 
-Unit tests cover the CORS and security chain, Origin removal, the rate-limit filter and its rules, the client address
+Unit tests cover the CORS and security chain, the rate-limit filter and its rules, the client address
 behind trusted proxies, and the error handler.
 
 ## Known gaps

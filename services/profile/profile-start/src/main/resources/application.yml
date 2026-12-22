@@ -72,8 +72,6 @@ profile:
       issuer: identity-access
     # API documentation, read by the frontend type generator
     public-endpoints: ["/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"]
-    cors:
-      allowed-origins: []
   messaging:
     account-topic: identityaccess.user.v1
     # a notice that fails is retried in place with this backoff, then goes to <topic>.profile.dlt

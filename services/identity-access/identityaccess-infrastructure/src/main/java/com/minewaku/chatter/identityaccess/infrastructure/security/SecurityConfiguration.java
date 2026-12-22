@@ -23,35 +23,17 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
  * Stateless resource-server protection, adapted from the message service: tokens are validated by the framework
  * (see {@link JwtDecoderConfiguration}); there is no custom authentication filter.
+ * CORS is off: the api-gateway is the only CORS check, and origins are judged there.
  */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfiguration {
 
     private static final String HEALTH_ENDPOINTS = "/actuator/health/**";
-
-    @Bean
-    CorsConfigurationSource corsConfigurationSource(SecurityProperties properties) {
-        CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(properties.cors().allowedOrigins());
-        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
-        // the refresh credential is a cookie, which browsers only send on cross-origin calls when this is on; it is
-        // safe because the allowed origins are an explicit list, never a wildcard
-        configuration.setAllowCredentials(true);
-        configuration.setMaxAge(3600L);
-
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", configuration);
-        return source;
-    }
 
     /**
      * {@code entryPoint} and {@code accessDeniedHandler} are optional: the presentation module supplies beans that
@@ -61,7 +43,6 @@ public class SecurityConfiguration {
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             SecurityProperties properties,
-            CorsConfigurationSource corsConfigurationSource,
             ObjectProvider<AuthenticationEntryPoint> entryPoint,
             ObjectProvider<AccessDeniedHandler> accessDeniedHandler,
             ObjectProvider<StringRedisTemplate> redis,
@@ -72,7 +53,7 @@ public class SecurityConfiguration {
         BearerTokenResolver bearerTokenResolver =
                 new PublicEndpointBearerTokenResolver(ignoredBearerEndpoints(properties));
 
-        http.cors(cors -> cors.configurationSource(corsConfigurationSource))
+        http.cors(AbstractHttpConfigurer::disable)
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize

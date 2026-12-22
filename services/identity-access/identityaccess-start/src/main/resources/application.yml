@@ -146,8 +146,6 @@ identity-access:
       - /swagger-ui/**
       - /swagger-ui.html
       - /v3/api-docs/**
-    cors:
-      allowed-origins: []
   web:
     refresh-cookie:
       name: refresh_token
