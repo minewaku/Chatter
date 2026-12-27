@@ -64,11 +64,26 @@ public class JdbcGuildEventPublisher implements GuildEventPublisher {
                 .param("id", id)
                 .param("aggregateType", AGGREGATE_TYPE)
                 .param("aggregateId", guildId)
-                .param("eventType", event.type())
+                .param("eventType", eventType(event))
                 .param("payload", json.writeValueAsString(payload))
                 .param("occurredAt", event.occurredAt().atOffset(ZoneOffset.UTC))
                 .update();
         jdbc.sql("DELETE FROM outbox WHERE id = :id").param("id", id).update();
+    }
+
+    /** The name on the wire, in the {@code eventType} header. Consumers match on it, so it does not follow the class name. */
+    private static String eventType(GuildEvent event) {
+        return switch (event) {
+            case GuildCreated ignored -> "GuildCreated";
+            case GuildUpdated ignored -> "GuildUpdated";
+            case GuildDeleted ignored -> "GuildDeleted";
+            case ChannelCreated ignored -> "ChannelCreated";
+            case ChannelUpdated ignored -> "ChannelUpdated";
+            case ChannelDeleted ignored -> "ChannelDeleted";
+            case MemberAdded ignored -> "MemberAdded";
+            case MemberRemoved ignored -> "MemberRemoved";
+            case OwnershipTransferred ignored -> "OwnershipTransferred";
+        };
     }
 
     private static Map<String, Object> body(GuildEvent event) {

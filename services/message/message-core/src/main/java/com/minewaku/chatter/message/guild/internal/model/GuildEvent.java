@@ -18,11 +18,6 @@ public sealed interface GuildEvent {
 
     Instant occurredAt();
 
-    /** The name on the wire, in the {@code eventType} header. */
-    default String type() {
-        return getClass().getSimpleName();
-    }
-
     /** A guild was created; the owner is its only member and {@code channels} its first channels. */
     record GuildCreated(Guild guild, List<Channel> channels, Instant occurredAt) implements GuildEvent {
         public GuildCreated {
