@@ -7,7 +7,7 @@ import com.minewaku.chatter.message.message.internal.model.Emoji;
 import com.minewaku.chatter.message.message.internal.model.MessageId;
 import com.minewaku.chatter.message.message.internal.model.Reaction;
 import com.minewaku.chatter.message.message.internal.model.ReactionSummary;
-import com.minewaku.chatter.message.message.internal.port.ReactionLog;
+import com.minewaku.chatter.message.message.internal.port.repository.ReactionRepository;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.UserId;
 import java.time.Instant;
@@ -30,7 +30,7 @@ import org.springframework.stereotype.Component;
  * change and is announced. They need a keyspace without tablets, which is how {@code scripts/init.sh} creates it.
  */
 @Component
-public class ScyllaReactionLog implements ReactionLog {
+public class ScyllaReactionRepository implements ReactionRepository {
 
     private static final String SCHEMA = """
             CREATE TABLE IF NOT EXISTS message_reaction (
@@ -52,7 +52,7 @@ public class ScyllaReactionLog implements ReactionLog {
     private final PreparedStatement deleteMessage;
     private final PreparedStatement deletePartition;
 
-    ScyllaReactionLog(CqlSession session) {
+    ScyllaReactionRepository(CqlSession session) {
         this.session = session;
         session.execute(SCHEMA);
         session.checkSchemaAgreement();

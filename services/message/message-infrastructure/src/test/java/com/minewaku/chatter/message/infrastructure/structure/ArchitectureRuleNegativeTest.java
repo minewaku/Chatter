@@ -30,10 +30,12 @@ class ArchitectureRuleNegativeTest {
     @Test
     void aPortWithoutItsAdapterIsRejected() {
         List<StructureRules.PortRow> map = List.of(new StructureRules.PortRow(
-                "com.minewaku.chatter.message.message.internal.port.MessageLog", "ScyllaMessageLog", "x"));
+                "com.minewaku.chatter.message.message.internal.port.repository.MessageRepository",
+                "ScyllaMessageRepository",
+                "x"));
 
         assertThatThrownBy(() -> StructureRules.assertPortMap(violating, map))
                 .isInstanceOf(AssertionError.class)
-                .hasMessageContaining("MessageLog");
+                .hasMessageContaining("MessageRepository");
     }
 }

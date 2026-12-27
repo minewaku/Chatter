@@ -9,8 +9,8 @@ import com.minewaku.chatter.message.message.internal.model.MessageId;
 import com.minewaku.chatter.message.message.internal.model.ReactionSummary;
 import com.minewaku.chatter.message.message.internal.port.ChannelMembership;
 import com.minewaku.chatter.message.message.internal.port.MessageIdGenerator;
-import com.minewaku.chatter.message.message.internal.port.MessageLog;
-import com.minewaku.chatter.message.message.internal.port.ReactionLog;
+import com.minewaku.chatter.message.message.internal.port.repository.MessageRepository;
+import com.minewaku.chatter.message.message.internal.port.repository.ReactionRepository;
 import com.minewaku.chatter.message.shared.exception.InvalidValueException;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.UserId;
@@ -29,13 +29,16 @@ import org.springframework.stereotype.Service;
 @Service
 public class ReadHistoryService implements ReadHistoryUseCase {
 
-    private final MessageLog messages;
+    private final MessageRepository messages;
     private final ChannelMembership membership;
     private final MessageIdGenerator messageIds;
-    private final ReactionLog reactions;
+    private final ReactionRepository reactions;
 
     public ReadHistoryService(
-            MessageLog messages, ChannelMembership membership, MessageIdGenerator messageIds, ReactionLog reactions) {
+            MessageRepository messages,
+            ChannelMembership membership,
+            MessageIdGenerator messageIds,
+            ReactionRepository reactions) {
         this.messages = messages;
         this.membership = membership;
         this.messageIds = messageIds;

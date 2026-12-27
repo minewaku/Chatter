@@ -11,10 +11,10 @@ import static org.mockito.Mockito.when;
 import com.minewaku.chatter.message.message.api.command.PurgeDeletedChannelsUseCase;
 import com.minewaku.chatter.message.message.internal.model.ChannelPurge;
 import com.minewaku.chatter.message.message.internal.port.AttachmentStorage;
-import com.minewaku.chatter.message.message.internal.port.MessageLog;
-import com.minewaku.chatter.message.message.internal.port.ReactionLog;
 import com.minewaku.chatter.message.message.internal.port.repository.AttachmentUploadRepository;
 import com.minewaku.chatter.message.message.internal.port.repository.ChannelPurgeRepository;
+import com.minewaku.chatter.message.message.internal.port.repository.MessageRepository;
+import com.minewaku.chatter.message.message.internal.port.repository.ReactionRepository;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import java.time.Clock;
 import java.time.Duration;
@@ -36,8 +36,8 @@ class PurgeDeletedChannelsServiceTest {
     private final ChannelPurgeRepository purges = mock(ChannelPurgeRepository.class);
     private final AttachmentStorage storage = mock(AttachmentStorage.class);
     private final AttachmentUploadRepository uploads = mock(AttachmentUploadRepository.class);
-    private final MessageLog messages = mock(MessageLog.class);
-    private final ReactionLog reactions = mock(ReactionLog.class);
+    private final MessageRepository messages = mock(MessageRepository.class);
+    private final ReactionRepository reactions = mock(ReactionRepository.class);
     private final TransactionTemplate transaction = mock(TransactionTemplate.class);
     private PurgeDeletedChannelsService service;
 

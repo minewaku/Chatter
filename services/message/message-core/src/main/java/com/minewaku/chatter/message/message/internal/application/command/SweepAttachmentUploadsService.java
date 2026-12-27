@@ -3,8 +3,8 @@ package com.minewaku.chatter.message.message.internal.application.command;
 import com.minewaku.chatter.message.message.api.command.SweepAttachmentUploadsUseCase;
 import com.minewaku.chatter.message.message.internal.model.AttachmentUpload;
 import com.minewaku.chatter.message.message.internal.port.AttachmentStorage;
-import com.minewaku.chatter.message.message.internal.port.MessageLog;
 import com.minewaku.chatter.message.message.internal.port.repository.AttachmentUploadRepository;
+import com.minewaku.chatter.message.message.internal.port.repository.MessageRepository;
 import java.time.Clock;
 import java.time.Instant;
 import org.slf4j.Logger;
@@ -38,7 +38,7 @@ public class SweepAttachmentUploadsService implements SweepAttachmentUploadsUseC
 
     private final AttachmentStorage storage;
     private final AttachmentUploadRepository uploads;
-    private final MessageLog messages;
+    private final MessageRepository messages;
     private final SweepPolicy policy;
     private final Clock clock;
     private final TransactionTemplate transaction;
@@ -46,7 +46,7 @@ public class SweepAttachmentUploadsService implements SweepAttachmentUploadsUseC
     public SweepAttachmentUploadsService(
             AttachmentStorage storage,
             AttachmentUploadRepository uploads,
-            MessageLog messages,
+            MessageRepository messages,
             SweepPolicy policy,
             Clock clock,
             TransactionTemplate transaction) {

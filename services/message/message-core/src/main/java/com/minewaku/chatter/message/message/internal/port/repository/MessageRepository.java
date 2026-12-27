@@ -1,4 +1,4 @@
-package com.minewaku.chatter.message.message.internal.port;
+package com.minewaku.chatter.message.message.internal.port.repository;
 
 import com.minewaku.chatter.message.message.internal.model.Message;
 import com.minewaku.chatter.message.message.internal.model.MessageId;
@@ -8,10 +8,10 @@ import java.util.List;
 import java.util.Optional;
 
 /** The store of messages (ScyllaDB). Every call is a single-partition operation addressed by channel and id. */
-public interface MessageLog {
+public interface MessageRepository {
 
     /** Writes the message whole. Writing the same id again replaces it, so a repeated write is harmless. */
-    void append(Message message);
+    void save(Message message);
 
     Optional<Message> find(ChannelId channelId, MessageId messageId);
 

@@ -27,8 +27,8 @@ import com.minewaku.chatter.message.message.internal.port.ChannelAccess;
 import com.minewaku.chatter.message.message.internal.port.ChannelAccess.Role;
 import com.minewaku.chatter.message.message.internal.port.ChannelMembership;
 import com.minewaku.chatter.message.message.internal.port.MessageEventPublisher;
-import com.minewaku.chatter.message.message.internal.port.MessageLog;
-import com.minewaku.chatter.message.message.internal.port.ReactionLog;
+import com.minewaku.chatter.message.message.internal.port.repository.MessageRepository;
+import com.minewaku.chatter.message.message.internal.port.repository.ReactionRepository;
 import com.minewaku.chatter.message.shared.exception.InvalidValueException;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.GuildId;
@@ -57,8 +57,8 @@ class ReactionServicesTest {
     private static final UserId STRANGER = UserId.of(9);
     private static final Emoji THUMBS_UP = Emoji.of("👍");
 
-    private final MessageLog messages = mock(MessageLog.class);
-    private final ReactionLog reactions = mock(ReactionLog.class);
+    private final MessageRepository messages = mock(MessageRepository.class);
+    private final ReactionRepository reactions = mock(ReactionRepository.class);
     private final ChannelMembership membership = mock(ChannelMembership.class);
     private final MessageEventPublisher events = mock(MessageEventPublisher.class);
     private AddReactionService add;

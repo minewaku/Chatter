@@ -11,7 +11,7 @@ import com.minewaku.chatter.message.message.internal.model.AttachmentId;
 import com.minewaku.chatter.message.message.internal.model.Message;
 import com.minewaku.chatter.message.message.internal.model.MessageContent;
 import com.minewaku.chatter.message.message.internal.model.MessageId;
-import com.minewaku.chatter.message.message.internal.port.MessageLog;
+import com.minewaku.chatter.message.message.internal.port.repository.MessageRepository;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.UserId;
 import java.time.Instant;
@@ -33,7 +33,7 @@ import org.springframework.stereotype.Component;
  * one empty read, never a message that history cannot find. A bucket stays indexed after its messages are deleted.
  */
 @Component
-public class ScyllaMessageLog implements MessageLog {
+public class ScyllaMessageRepository implements MessageRepository {
 
     private static final List<String> SCHEMA = List.of(
             """
@@ -80,7 +80,7 @@ public class ScyllaMessageLog implements MessageLog {
     private final PreparedStatement deleteIndex;
     private final Map<Long, Integer> indexedBuckets = new ConcurrentHashMap<>();
 
-    ScyllaMessageLog(CqlSession session) {
+    ScyllaMessageRepository(CqlSession session) {
         this.session = session;
         CqlIdentifier keyspace = session.getKeyspace()
                 .orElseThrow(() -> new IllegalStateException("set spring.cassandra.keyspace-name"));
@@ -110,7 +110,7 @@ public class ScyllaMessageLog implements MessageLog {
     }
 
     @Override
-    public void append(Message message) {
+    public void save(Message message) {
         long channelId = message.channelId().value();
         int bucket = MessageBuckets.of(message.id());
         index(channelId, bucket);
@@ -236,7 +236,7 @@ public class ScyllaMessageLog implements MessageLog {
 
     private static Message toMessage(ChannelId channelId, Row row) {
         List<Attachment> attachments = row.getList("attachments", UdtValue.class).stream()
-                .map(ScyllaMessageLog::toAttachment)
+                .map(ScyllaMessageRepository::toAttachment)
                 .toList();
         long replyTo = row.getLong("reply_to");
         return new Message(

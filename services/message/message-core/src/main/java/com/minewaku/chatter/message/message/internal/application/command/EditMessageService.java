@@ -13,8 +13,8 @@ import com.minewaku.chatter.message.message.internal.model.MessageId;
 import com.minewaku.chatter.message.message.internal.port.ChannelAccess;
 import com.minewaku.chatter.message.message.internal.port.ChannelMembership;
 import com.minewaku.chatter.message.message.internal.port.MessageEventPublisher;
-import com.minewaku.chatter.message.message.internal.port.MessageLog;
 import com.minewaku.chatter.message.message.internal.port.repository.AttachmentUploadRepository;
+import com.minewaku.chatter.message.message.internal.port.repository.MessageRepository;
 import com.minewaku.chatter.message.shared.exception.InvalidValueException;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.UserId;
@@ -39,7 +39,7 @@ public class EditMessageService implements EditMessageUseCase {
 
     private static final Logger log = LoggerFactory.getLogger(EditMessageService.class);
 
-    private final MessageLog messages;
+    private final MessageRepository messages;
     private final AttachmentUploadRepository uploads;
     private final ChannelMembership membership;
     private final MessageEventPublisher events;
@@ -47,7 +47,7 @@ public class EditMessageService implements EditMessageUseCase {
     private final Clock clock;
 
     public EditMessageService(
-            MessageLog messages,
+            MessageRepository messages,
             AttachmentUploadRepository uploads,
             ChannelMembership membership,
             MessageEventPublisher events,
@@ -93,7 +93,7 @@ public class EditMessageService implements EditMessageUseCase {
         if (!dropped.isEmpty()) {
             uploads.release(dropped);
         }
-        messages.append(edited);
+        messages.save(edited);
 
         try {
             events.edited(access.guildId(), edited);

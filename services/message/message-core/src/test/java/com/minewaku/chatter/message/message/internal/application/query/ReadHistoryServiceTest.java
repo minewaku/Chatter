@@ -20,8 +20,8 @@ import com.minewaku.chatter.message.message.internal.model.MessageId;
 import com.minewaku.chatter.message.message.internal.model.ReactionSummary;
 import com.minewaku.chatter.message.message.internal.port.ChannelMembership;
 import com.minewaku.chatter.message.message.internal.port.MessageIdGenerator;
-import com.minewaku.chatter.message.message.internal.port.MessageLog;
-import com.minewaku.chatter.message.message.internal.port.ReactionLog;
+import com.minewaku.chatter.message.message.internal.port.repository.MessageRepository;
+import com.minewaku.chatter.message.message.internal.port.repository.ReactionRepository;
 import com.minewaku.chatter.message.shared.exception.InvalidValueException;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.UserId;
@@ -38,10 +38,10 @@ class ReadHistoryServiceTest {
     private static final ChannelId CHANNEL = ChannelId.of(42);
     private static final UserId READER = UserId.of(7);
 
-    private final MessageLog messages = mock(MessageLog.class);
+    private final MessageRepository messages = mock(MessageRepository.class);
     private final ChannelMembership membership = mock(ChannelMembership.class);
     private final MessageIdGenerator ids = mock(MessageIdGenerator.class);
-    private final ReactionLog reactions = mock(ReactionLog.class);
+    private final ReactionRepository reactions = mock(ReactionRepository.class);
     private ReadHistoryService service;
 
     @BeforeEach

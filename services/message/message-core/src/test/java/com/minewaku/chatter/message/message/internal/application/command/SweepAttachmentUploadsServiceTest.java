@@ -21,8 +21,8 @@ import com.minewaku.chatter.message.message.internal.model.MessageId;
 import com.minewaku.chatter.message.message.internal.model.StoredAttachment;
 import com.minewaku.chatter.message.message.internal.model.UploadState;
 import com.minewaku.chatter.message.message.internal.port.AttachmentStorage;
-import com.minewaku.chatter.message.message.internal.port.MessageLog;
 import com.minewaku.chatter.message.message.internal.port.repository.AttachmentUploadRepository;
+import com.minewaku.chatter.message.message.internal.port.repository.MessageRepository;
 import com.minewaku.chatter.message.shared.exception.StorageUnavailableException;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.UserId;
@@ -53,7 +53,7 @@ class SweepAttachmentUploadsServiceTest {
 
     private final AttachmentStorage storage = mock(AttachmentStorage.class);
     private final AttachmentUploadRepository uploads = mock(AttachmentUploadRepository.class);
-    private final MessageLog messages = mock(MessageLog.class);
+    private final MessageRepository messages = mock(MessageRepository.class);
     private final TransactionTemplate transaction = mock(TransactionTemplate.class);
     private SweepAttachmentUploadsService service;
 

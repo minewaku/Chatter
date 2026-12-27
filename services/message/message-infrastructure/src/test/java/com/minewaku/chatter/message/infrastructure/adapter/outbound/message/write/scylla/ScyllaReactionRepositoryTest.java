@@ -28,7 +28,7 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 
 /** Conditional writes, summaries over several buckets, and deletion, against a real Scylla. */
-class ScyllaReactionLogTest {
+class ScyllaReactionRepositoryTest {
 
     private static final Instant FIRST = Instant.parse("2026-02-01T00:00:00Z");
     private static final Emoji THUMB = Emoji.of("👍");
@@ -40,7 +40,7 @@ class ScyllaReactionLogTest {
 
     private static GenericContainer<?> scylla;
     private static CqlSession session;
-    private static ScyllaReactionLog log;
+    private static ScyllaReactionRepository repository;
 
     private final ChannelId channel = ChannelId.of(CHANNELS.incrementAndGet()); // its own for every test
 
@@ -65,7 +65,7 @@ class ScyllaReactionLogTest {
                 .withLocalDatacenter("datacenter1")
                 .withKeyspace("message")
                 .build());
-        log = new ScyllaReactionLog(session);
+        repository = new ScyllaReactionRepository(session);
     }
 
     @AfterAll
@@ -80,12 +80,12 @@ class ScyllaReactionLogTest {
 
         assertThat(add(id, THUMB, ALICE, 0)).isTrue();
         assertThat(add(id, THUMB, ALICE, 5)).isFalse();
-        assertThat(log.summaries(channel, List.of(id), ALICE).get(id))
+        assertThat(repository.summaries(channel, List.of(id), ALICE).get(id))
                 .containsExactly(new ReactionSummary(THUMB, 1, true));
 
-        assertThat(log.remove(channel, id, THUMB, ALICE)).isTrue();
-        assertThat(log.remove(channel, id, THUMB, ALICE)).isFalse();
-        assertThat(log.summaries(channel, List.of(id), ALICE)).isEmpty();
+        assertThat(repository.remove(channel, id, THUMB, ALICE)).isTrue();
+        assertThat(repository.remove(channel, id, THUMB, ALICE)).isFalse();
+        assertThat(repository.summaries(channel, List.of(id), ALICE)).isEmpty();
     }
 
     @Test
@@ -95,7 +95,7 @@ class ScyllaReactionLogTest {
         add(id, FIRE, CAROL, 3);
         add(id, THUMB, BOB, 1);
 
-        assertThat(log.summaries(channel, List.of(id), ALICE).get(id))
+        assertThat(repository.summaries(channel, List.of(id), ALICE).get(id))
                 .containsExactly(new ReactionSummary(THUMB, 2, true), new ReactionSummary(FIRE, 1, false));
     }
 
@@ -110,7 +110,7 @@ class ScyllaReactionLogTest {
         add(newer, FIRE, BOB, 0);
         clearInvocations(session);
 
-        var summaries = log.summaries(channel, List.of(newer, olderToo, older), BOB);
+        var summaries = repository.summaries(channel, List.of(newer, olderToo, older), BOB);
 
         assertThat(summaries).containsOnlyKeys(older, newer); // one was not asked for, one has no reactions
         assertThat(summaries.get(older)).containsExactly(new ReactionSummary(THUMB, 1, false));
@@ -126,7 +126,7 @@ class ScyllaReactionLogTest {
         add(id, FIRE, BOB, 0);
         add(MessageId.of(id.value() + 1), Emoji.of("❤"), BOB, 0);
 
-        assertThat(log.emojiOf(channel, id)).containsExactlyInAnyOrder(THUMB, FIRE);
+        assertThat(repository.emojiOf(channel, id)).containsExactlyInAnyOrder(THUMB, FIRE);
     }
 
     @Test
@@ -137,8 +137,8 @@ class ScyllaReactionLogTest {
         add(id, THUMB, BOB, 2);
         add(id, FIRE, UserId.of(4), 3);
 
-        assertThat(log.users(channel, id, THUMB, null, 2)).containsExactly(ALICE, BOB);
-        assertThat(log.users(channel, id, THUMB, BOB, 2)).containsExactly(CAROL);
+        assertThat(repository.users(channel, id, THUMB, null, 2)).containsExactly(ALICE, BOB);
+        assertThat(repository.users(channel, id, THUMB, BOB, 2)).containsExactly(CAROL);
     }
 
     @Test
@@ -148,9 +148,9 @@ class ScyllaReactionLogTest {
         add(doomed, THUMB, ALICE, 0);
         add(kept, THUMB, ALICE, 0);
 
-        log.deleteFor(channel, doomed);
+        repository.deleteFor(channel, doomed);
 
-        assertThat(log.summaries(channel, List.of(doomed, kept), ALICE)).containsOnlyKeys(kept);
+        assertThat(repository.summaries(channel, List.of(doomed, kept), ALICE)).containsOnlyKeys(kept);
     }
 
     @Test
@@ -160,13 +160,13 @@ class ScyllaReactionLogTest {
         add(older, THUMB, ALICE, 0);
         add(newer, FIRE, BOB, 0);
 
-        log.deleteAllIn(channel, FIRST, FIRST.plus(Duration.ofDays(60)));
+        repository.deleteAllIn(channel, FIRST, FIRST.plus(Duration.ofDays(60)));
 
-        assertThat(log.summaries(channel, List.of(older, newer), ALICE)).isEmpty();
+        assertThat(repository.summaries(channel, List.of(older, newer), ALICE)).isEmpty();
     }
 
     private boolean add(MessageId id, Emoji emoji, UserId user, int second) {
-        return log.add(new Reaction(channel, id, emoji, user, FIRST.plusSeconds(second)));
+        return repository.add(new Reaction(channel, id, emoji, user, FIRST.plusSeconds(second)));
     }
 
     private static MessageId idAt(int day) {

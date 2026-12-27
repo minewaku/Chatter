@@ -15,9 +15,9 @@ import com.minewaku.chatter.message.message.internal.port.ChannelAccess;
 import com.minewaku.chatter.message.message.internal.port.ChannelMembership;
 import com.minewaku.chatter.message.message.internal.port.MessageEventPublisher;
 import com.minewaku.chatter.message.message.internal.port.MessageIdGenerator;
-import com.minewaku.chatter.message.message.internal.port.MessageLog;
 import com.minewaku.chatter.message.message.internal.port.SendDeduplication;
 import com.minewaku.chatter.message.message.internal.port.repository.AttachmentUploadRepository;
+import com.minewaku.chatter.message.message.internal.port.repository.MessageRepository;
 import com.minewaku.chatter.message.shared.exception.InvalidValueException;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.UserId;
@@ -55,7 +55,7 @@ public class SendMessageService implements SendMessageUseCase {
 
     private static final Logger log = LoggerFactory.getLogger(SendMessageService.class);
 
-    private final MessageLog messages;
+    private final MessageRepository messages;
     private final AttachmentUploadRepository uploads;
     private final ChannelMembership membership;
     private final SendDeduplication deduplication;
@@ -66,7 +66,7 @@ public class SendMessageService implements SendMessageUseCase {
     private final TransactionTemplate transaction;
 
     public SendMessageService(
-            MessageLog messages,
+            MessageRepository messages,
             AttachmentUploadRepository uploads,
             ChannelMembership membership,
             SendDeduplication deduplication,
@@ -128,7 +128,7 @@ public class SendMessageService implements SendMessageUseCase {
         });
 
         // 4. the commit point
-        messages.append(message);
+        messages.save(message);
 
         // 5. and 6. best effort, see the class comment
         if (!attachmentIds.isEmpty()) {

@@ -1,4 +1,4 @@
-package com.minewaku.chatter.message.message.internal.port;
+package com.minewaku.chatter.message.message.internal.port.repository;
 
 import com.minewaku.chatter.message.message.internal.model.Emoji;
 import com.minewaku.chatter.message.message.internal.model.MessageId;
@@ -16,7 +16,7 @@ import java.util.Map;
  * history reads its reactions in one go. It does not check that the message exists: callers do, and reactions are
  * only ever read for messages that were found.
  */
-public interface ReactionLog {
+public interface ReactionRepository {
 
     /** Records the reaction. True when it was not there before, false when the user had already reacted so. */
     boolean add(Reaction reaction);

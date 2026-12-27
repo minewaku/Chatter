@@ -29,9 +29,9 @@ import com.minewaku.chatter.message.message.internal.port.ChannelAccess.Role;
 import com.minewaku.chatter.message.message.internal.port.ChannelMembership;
 import com.minewaku.chatter.message.message.internal.port.MessageEventPublisher;
 import com.minewaku.chatter.message.message.internal.port.MessageIdGenerator;
-import com.minewaku.chatter.message.message.internal.port.MessageLog;
 import com.minewaku.chatter.message.message.internal.port.SendDeduplication;
 import com.minewaku.chatter.message.message.internal.port.repository.AttachmentUploadRepository;
+import com.minewaku.chatter.message.message.internal.port.repository.MessageRepository;
 import com.minewaku.chatter.message.shared.exception.InvalidValueException;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.GuildId;
@@ -65,7 +65,7 @@ class SendMessageServiceTest {
     private static final AttachmentId FIRST = AttachmentId.of("0193a000-0000-7000-8000-000000000001");
     private static final AttachmentId SECOND = AttachmentId.of("0193a000-0000-7000-8000-000000000002");
 
-    private final MessageLog messages = mock(MessageLog.class);
+    private final MessageRepository messages = mock(MessageRepository.class);
     private final AttachmentUploadRepository uploads = mock(AttachmentUploadRepository.class);
     private final ChannelMembership membership = mock(ChannelMembership.class);
     private final SendDeduplication deduplication = mock(SendDeduplication.class);
@@ -114,7 +114,7 @@ class SendMessageServiceTest {
         assertThatThrownBy(() -> send("hello", null, null))
                 .isInstanceOfSatisfying(MessageAccessDeniedException.class,
                         e -> assertThat(e.reason()).isEqualTo(MessageAccessDeniedException.Reason.NOT_A_MEMBER));
-        verify(messages, never()).append(any());
+        verify(messages, never()).save(any());
     }
 
     @Test
@@ -169,7 +169,7 @@ class SendMessageServiceTest {
         assertThat(written.attachments()).extracting(Attachment::id).containsExactly(FIRST, SECOND);
         InOrder order = inOrder(uploads, messages, events);
         order.verify(uploads).claim(AUTHOR, CHANNEL, Set.of(FIRST, SECOND), NEXT, NOW, NOW.plus(GRACE));
-        order.verify(messages).append(written);
+        order.verify(messages).save(written);
         order.verify(uploads).deleteClaimed(NEXT, Set.of(FIRST, SECOND), NOW);
         order.verify(events).created(GUILD, written, SendNonce.of("n1"));
     }
@@ -181,7 +181,7 @@ class SendMessageServiceTest {
         assertThatThrownBy(() -> send("", List.of(FIRST.value().toString(), SECOND.value().toString()), "n1"))
                 .isInstanceOfSatisfying(AttachmentUploadRejectedException.class,
                         e -> assertThat(e.reason()).isEqualTo(Reason.ATTACHMENT_NOT_USABLE));
-        verify(messages, never()).append(any());
+        verify(messages, never()).save(any());
         verify(uploads, never()).deleteClaimed(any(), anySet(), any());
         verifyNoInteractions(events);
     }
@@ -193,7 +193,7 @@ class SendMessageServiceTest {
         when(messages.find(CHANNEL, first)).thenReturn(Optional.of(mock(Message.class)));
 
         assertThat(send("hello", null, "n1")).isEqualTo(new SendMessageUseCase.Result(first.value(), true));
-        verify(messages, never()).append(any());
+        verify(messages, never()).save(any());
         verifyNoInteractions(events);
     }
 
@@ -217,7 +217,7 @@ class SendMessageServiceTest {
         doThrow(new IllegalStateException("kafka")).when(events).created(any(), any(), any());
 
         assertThat(send("", List.of(FIRST.value().toString()), "n1").messageId()).isEqualTo(NEXT.value());
-        verify(messages).append(any());
+        verify(messages).save(any());
     }
 
     private void claimable(AttachmentId... ids) {
@@ -236,7 +236,7 @@ class SendMessageServiceTest {
 
     private Message written() {
         ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-        verify(messages).append(captor.capture());
+        verify(messages).save(captor.capture());
         return captor.getValue();
     }
 

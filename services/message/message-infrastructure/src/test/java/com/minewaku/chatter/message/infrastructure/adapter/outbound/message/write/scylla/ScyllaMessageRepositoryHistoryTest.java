@@ -24,7 +24,7 @@ import org.testcontainers.containers.wait.strategy.Wait;
  * History paging over the bucket index. The messages sit fifteen days apart, so every one is in its own bucket with
  * an empty bucket between most of them, and there are more buckets than one index read returns.
  */
-class ScyllaMessageLogHistoryTest {
+class ScyllaMessageRepositoryHistoryTest {
 
     private static final ChannelId CHANNEL = ChannelId.of(42);
     private static final ChannelId OTHER = ChannelId.of(43);
@@ -33,7 +33,7 @@ class ScyllaMessageLogHistoryTest {
 
     private static GenericContainer<?> scylla;
     private static CqlSession session;
-    private static ScyllaMessageLog log;
+    private static ScyllaMessageRepository repository;
     private static final List<MessageId> IDS = new ArrayList<>(); // oldest first
 
     @BeforeAll
@@ -57,13 +57,13 @@ class ScyllaMessageLogHistoryTest {
                 .withLocalDatacenter("datacenter1")
                 .withKeyspace("message")
                 .build();
-        log = new ScyllaMessageLog(session);
+        repository = new ScyllaMessageRepository(session);
         for (int i = 0; i < COUNT; i++) {
             MessageId id = idAt(FIRST.plus(Duration.ofDays(15L * i)));
             IDS.add(id);
-            log.append(message(CHANNEL, id));
+            repository.save(message(CHANNEL, id));
         }
-        log.append(message(OTHER, idAt(FIRST.plus(Duration.ofDays(1)))));
+        repository.save(message(OTHER, idAt(FIRST.plus(Duration.ofDays(1)))));
     }
 
     @AfterAll
@@ -74,7 +74,7 @@ class ScyllaMessageLogHistoryTest {
 
     @Test
     void newestPageWalksBackAcrossBuckets() {
-        assertThat(ids(log.readBefore(CHANNEL, null, 12))).containsExactlyElementsOf(newestFirst(8, 20));
+        assertThat(ids(repository.readBefore(CHANNEL, null, 12))).containsExactlyElementsOf(newestFirst(8, 20));
     }
 
     @Test
@@ -82,7 +82,7 @@ class ScyllaMessageLogHistoryTest {
         List<MessageId> seen = new ArrayList<>();
         MessageId before = null;
         while (true) {
-            List<Message> page = log.readBefore(CHANNEL, before, 3);
+            List<Message> page = repository.readBefore(CHANNEL, before, 3);
             seen.addAll(ids(page));
             if (page.size() < 3) {
                 break;
@@ -94,35 +94,35 @@ class ScyllaMessageLogHistoryTest {
 
     @Test
     void afterReturnsTheRunRightAfterTheAnchorNewestFirst() {
-        assertThat(ids(log.readAfter(CHANNEL, IDS.get(2), 10))).containsExactlyElementsOf(newestFirst(3, 13));
+        assertThat(ids(repository.readAfter(CHANNEL, IDS.get(2), 10))).containsExactlyElementsOf(newestFirst(3, 13));
     }
 
     @Test
     void afterTheNewestIsEmpty() {
-        assertThat(log.readAfter(CHANNEL, IDS.getLast(), 10)).isEmpty();
+        assertThat(repository.readAfter(CHANNEL, IDS.getLast(), 10)).isEmpty();
     }
 
     @Test
     void beforeAnIdInsideABucketExcludesIt() {
         MessageId anchor = IDS.get(5);
-        assertThat(ids(log.readBefore(CHANNEL, anchor, 2))).containsExactly(IDS.get(4), IDS.get(3));
+        assertThat(ids(repository.readBefore(CHANNEL, anchor, 2))).containsExactly(IDS.get(4), IDS.get(3));
     }
 
     @Test
     void anotherChannelIsNotMixedIn() {
-        assertThat(log.readBefore(OTHER, null, 50)).hasSize(1);
+        assertThat(repository.readBefore(OTHER, null, 50)).hasSize(1);
     }
 
     @Test
     void purgeRemovesTheMessagesAndTheIndex() {
         ChannelId doomed = ChannelId.of(44);
         Instant created = FIRST;
-        log.append(message(doomed, idAt(created.plus(Duration.ofDays(3)))));
-        log.append(message(doomed, idAt(created.plus(Duration.ofDays(40)))));
+        repository.save(message(doomed, idAt(created.plus(Duration.ofDays(3)))));
+        repository.save(message(doomed, idAt(created.plus(Duration.ofDays(40)))));
 
-        log.deleteAllIn(doomed, created, created.plus(Duration.ofDays(60)));
+        repository.deleteAllIn(doomed, created, created.plus(Duration.ofDays(60)));
 
-        assertThat(log.readBefore(doomed, null, 50)).isEmpty();
+        assertThat(repository.readBefore(doomed, null, 50)).isEmpty();
         assertThat(session.execute("SELECT bucket FROM channel_bucket WHERE channel_id = 44").all())
                 .isEmpty();
     }

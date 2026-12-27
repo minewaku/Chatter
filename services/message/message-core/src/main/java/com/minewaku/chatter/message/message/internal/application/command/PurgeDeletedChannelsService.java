@@ -3,10 +3,10 @@ package com.minewaku.chatter.message.message.internal.application.command;
 import com.minewaku.chatter.message.message.api.command.PurgeDeletedChannelsUseCase;
 import com.minewaku.chatter.message.message.internal.model.ChannelPurge;
 import com.minewaku.chatter.message.message.internal.port.AttachmentStorage;
-import com.minewaku.chatter.message.message.internal.port.MessageLog;
-import com.minewaku.chatter.message.message.internal.port.ReactionLog;
 import com.minewaku.chatter.message.message.internal.port.repository.AttachmentUploadRepository;
 import com.minewaku.chatter.message.message.internal.port.repository.ChannelPurgeRepository;
+import com.minewaku.chatter.message.message.internal.port.repository.MessageRepository;
+import com.minewaku.chatter.message.message.internal.port.repository.ReactionRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
@@ -39,8 +39,8 @@ public class PurgeDeletedChannelsService implements PurgeDeletedChannelsUseCase 
     private final ChannelPurgeRepository purges;
     private final AttachmentStorage storage;
     private final AttachmentUploadRepository uploads;
-    private final MessageLog messages;
-    private final ReactionLog reactions;
+    private final MessageRepository messages;
+    private final ReactionRepository reactions;
     private final SweepPolicy policy;
     private final Clock clock;
     private final TransactionTemplate transaction;
@@ -49,8 +49,8 @@ public class PurgeDeletedChannelsService implements PurgeDeletedChannelsUseCase 
             ChannelPurgeRepository purges,
             AttachmentStorage storage,
             AttachmentUploadRepository uploads,
-            MessageLog messages,
-            ReactionLog reactions,
+            MessageRepository messages,
+            ReactionRepository reactions,
             SweepPolicy policy,
             Clock clock,
             TransactionTemplate transaction) {

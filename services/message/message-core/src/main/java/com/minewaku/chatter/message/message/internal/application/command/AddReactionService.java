@@ -11,8 +11,8 @@ import com.minewaku.chatter.message.message.internal.model.ReactionSummary;
 import com.minewaku.chatter.message.message.internal.port.ChannelAccess;
 import com.minewaku.chatter.message.message.internal.port.ChannelMembership;
 import com.minewaku.chatter.message.message.internal.port.MessageEventPublisher;
-import com.minewaku.chatter.message.message.internal.port.MessageLog;
-import com.minewaku.chatter.message.message.internal.port.ReactionLog;
+import com.minewaku.chatter.message.message.internal.port.repository.MessageRepository;
+import com.minewaku.chatter.message.message.internal.port.repository.ReactionRepository;
 import com.minewaku.chatter.message.shared.exception.InvalidValueException;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.UserId;
@@ -31,15 +31,15 @@ public class AddReactionService implements AddReactionUseCase {
 
     private static final Logger log = LoggerFactory.getLogger(AddReactionService.class);
 
-    private final MessageLog messages;
-    private final ReactionLog reactions;
+    private final MessageRepository messages;
+    private final ReactionRepository reactions;
     private final ChannelMembership membership;
     private final MessageEventPublisher events;
     private final Clock clock;
 
     public AddReactionService(
-            MessageLog messages,
-            ReactionLog reactions,
+            MessageRepository messages,
+            ReactionRepository reactions,
             ChannelMembership membership,
             MessageEventPublisher events,
             Clock clock) {

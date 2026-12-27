@@ -7,8 +7,8 @@ import com.minewaku.chatter.message.message.api.query.ListReactionUsersUseCase;
 import com.minewaku.chatter.message.message.internal.model.Emoji;
 import com.minewaku.chatter.message.message.internal.model.MessageId;
 import com.minewaku.chatter.message.message.internal.port.ChannelMembership;
-import com.minewaku.chatter.message.message.internal.port.MessageLog;
-import com.minewaku.chatter.message.message.internal.port.ReactionLog;
+import com.minewaku.chatter.message.message.internal.port.repository.MessageRepository;
+import com.minewaku.chatter.message.message.internal.port.repository.ReactionRepository;
 import com.minewaku.chatter.message.shared.exception.InvalidValueException;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.UserId;
@@ -17,11 +17,12 @@ import org.springframework.stereotype.Service;
 @Service
 public class ListReactionUsersService implements ListReactionUsersUseCase {
 
-    private final MessageLog messages;
-    private final ReactionLog reactions;
+    private final MessageRepository messages;
+    private final ReactionRepository reactions;
     private final ChannelMembership membership;
 
-    public ListReactionUsersService(MessageLog messages, ReactionLog reactions, ChannelMembership membership) {
+    public ListReactionUsersService(
+            MessageRepository messages, ReactionRepository reactions, ChannelMembership membership) {
         this.messages = messages;
         this.reactions = reactions;
         this.membership = membership;

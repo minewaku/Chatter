@@ -26,8 +26,8 @@ import com.minewaku.chatter.message.message.internal.port.ChannelAccess;
 import com.minewaku.chatter.message.message.internal.port.ChannelAccess.Role;
 import com.minewaku.chatter.message.message.internal.port.ChannelMembership;
 import com.minewaku.chatter.message.message.internal.port.MessageEventPublisher;
-import com.minewaku.chatter.message.message.internal.port.MessageLog;
 import com.minewaku.chatter.message.message.internal.port.repository.AttachmentUploadRepository;
+import com.minewaku.chatter.message.message.internal.port.repository.MessageRepository;
 import com.minewaku.chatter.message.shared.exception.InvalidValueException;
 import com.minewaku.chatter.message.shared.model.ChannelId;
 import com.minewaku.chatter.message.shared.model.GuildId;
@@ -60,7 +60,7 @@ class EditMessageServiceTest {
     private static final Message ORIGINAL =
             new Message(MESSAGE, CHANNEL, AUTHOR, MessageContent.of("hi"), null, List.of(FIRST, SECOND), null);
 
-    private final MessageLog messages = mock(MessageLog.class);
+    private final MessageRepository messages = mock(MessageRepository.class);
     private final AttachmentUploadRepository uploads = mock(AttachmentUploadRepository.class);
     private final ChannelMembership membership = mock(ChannelMembership.class);
     private final MessageEventPublisher events = mock(MessageEventPublisher.class);
@@ -97,7 +97,7 @@ class EditMessageServiceTest {
         assertThatThrownBy(() -> edit(OWNER, "hello", null))
                 .isInstanceOfSatisfying(MessageAccessDeniedException.class,
                         e -> assertThat(e.reason()).isEqualTo(Reason.NOT_THE_AUTHOR));
-        verify(messages, never()).append(any());
+        verify(messages, never()).save(any());
     }
 
     @Test
@@ -121,7 +121,7 @@ class EditMessageServiceTest {
     void askingForWhatItAlreadyIsChangesNothing() {
         assertThat(edit(AUTHOR, "hi", List.of(id(FIRST), id(SECOND))).changed()).isFalse();
 
-        verify(messages, never()).append(any());
+        verify(messages, never()).save(any());
         verifyNoInteractions(events, uploads);
     }
 
@@ -133,7 +133,7 @@ class EditMessageServiceTest {
                 AttachmentUpload.releasing(CHANNEL, AUTHOR, FIRST, MESSAGE, NOW, GRACE);
         InOrder order = inOrder(uploads, messages);
         order.verify(uploads).release(List.of(releasing));
-        order.verify(messages).append(any());
+        order.verify(messages).save(any());
         assertThat(releasing.state()).isEqualTo(UploadState.RELEASING);
         assertThat(written().attachments()).containsExactly(SECOND);
         assertThat(written().content().value()).isEqualTo("hi");
@@ -146,7 +146,7 @@ class EditMessageServiceTest {
                         e -> assertThat(e.rule()).isEqualTo("attachment_not_in_message"));
         assertThatThrownBy(() -> edit(AUTHOR, null, List.of(id(FIRST), id(FIRST))))
                 .isInstanceOf(InvalidValueException.class);
-        verify(messages, never()).append(any());
+        verify(messages, never()).save(any());
     }
 
     @Test
@@ -173,7 +173,7 @@ class EditMessageServiceTest {
 
     private Message written() {
         ArgumentCaptor<Message> captor = ArgumentCaptor.forClass(Message.class);
-        verify(messages).append(captor.capture());
+        verify(messages).save(captor.capture());
         return captor.getValue();
     }
 
