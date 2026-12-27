@@ -1,9 +1,7 @@
 package com.minewaku.chatter.identityaccess.user.internal.application;
 
 import com.minewaku.chatter.identityaccess.shared.exception.DependencyUnavailableException;
-import com.minewaku.chatter.identityaccess.shared.exception.TooManyAttemptsException;
 import com.minewaku.chatter.identityaccess.shared.port.AttemptLimiter;
-import com.minewaku.chatter.identityaccess.shared.throttle.AttemptOutcome;
 import com.minewaku.chatter.identityaccess.shared.throttle.AttemptPolicy;
 import com.minewaku.chatter.identityaccess.shared.throttle.ThrottlePolicies;
 import com.minewaku.chatter.identityaccess.user.api.exception.InvalidCredentialsException;
@@ -30,33 +28,35 @@ public class ReauthenticationGuard {
     }
 
     public <R> R confirm(long userId, Supplier<R> action) {
-        String subject = Long.toString(userId);
-        AttemptOutcome outcome = attempts.hit(policy, subject);
-        if (!outcome.allowed()) {
-            throw new TooManyAttemptsException(outcome.retryAfter());
-        }
+        attempts.hitOrThrow(policy, subject(userId));
         R result;
         try {
             result = action.get();
         } catch (InvalidCredentialsException wrongPassword) {
             throw wrongPassword;
         } catch (RuntimeException accepted) {
-            forget(subject);
+            forget(userId);
             throw accepted;
         }
-        forget(subject);
+        forget(userId);
         return result;
     }
 
     /**
-     * A count that could not be cleared only makes the person wait a little longer; failing here would undo an action
+     * Forgets the person's failed confirmations, also when a password reset has made the old guesses meaningless.
+     *
+     * <p>A count that could not be cleared only makes the person wait a little longer; failing here would undo an action
      * whose password was already accepted.
      */
-    private void forget(String subject) {
+    public void forget(long userId) {
         try {
-            attempts.clear(policy, subject);
+            attempts.clear(policy, subject(userId));
         } catch (DependencyUnavailableException ignored) {
             // the count expires with its window
         }
+    }
+
+    private static String subject(long userId) {
+        return Long.toString(userId);
     }
 }

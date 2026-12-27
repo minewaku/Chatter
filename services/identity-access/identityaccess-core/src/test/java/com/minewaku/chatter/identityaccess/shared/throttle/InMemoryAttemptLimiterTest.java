@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.minewaku.chatter.identityaccess.shared.exception.DependencyUnavailableException;
+import com.minewaku.chatter.identityaccess.shared.exception.TooManyAttemptsException;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 
@@ -26,6 +27,18 @@ class InMemoryAttemptLimiterTest {
         assertFalse(refused.allowed());
         assertTrue(refused.retryAfter().compareTo(Duration.ZERO) > 0);
         assertTrue(refused.retryAfter().compareTo(THREE.window()) <= 0);
+    }
+
+    @Test
+    void hitOrThrowCountsLikeHitAndThrowsWithTheWaitOnceOverTheMaximum() {
+        for (int i = 0; i < 3; i++) {
+            limiter.hitOrThrow(THREE, "a");
+        }
+
+        TooManyAttemptsException refused =
+                assertThrows(TooManyAttemptsException.class, () -> limiter.hitOrThrow(THREE, "a"));
+
+        assertEquals(THREE.window(), refused.retryAfter());
     }
 
     @Test

@@ -4,10 +4,7 @@ import com.minewaku.chatter.identityaccess.emailverification.internal.applicatio
 import com.minewaku.chatter.identityaccess.emailverification.internal.model.EmailVerification;
 import com.minewaku.chatter.identityaccess.emailverification.internal.model.VerificationPurpose;
 import com.minewaku.chatter.identityaccess.shared.exception.MailDeliveryException;
-import com.minewaku.chatter.identityaccess.shared.exception.TooManyAttemptsException;
 import com.minewaku.chatter.identityaccess.shared.port.AttemptLimiter;
-import com.minewaku.chatter.identityaccess.shared.throttle.AttemptOutcome;
-import com.minewaku.chatter.identityaccess.shared.throttle.AttemptPolicy;
 import com.minewaku.chatter.identityaccess.shared.throttle.ThrottlePolicies;
 import com.minewaku.chatter.identityaccess.user.api.command.RequestPasswordResetUseCase;
 import com.minewaku.chatter.identityaccess.user.internal.model.Email;
@@ -45,8 +42,8 @@ public class RequestPasswordResetService implements RequestPasswordResetUseCase 
         Email email = new Email(command.email());
         // Counted whether or not the address has an account, so a refusal reveals nothing. The gap is checked first: a
         // request it refuses never uses up the hourly allowance.
-        refuseIfOver(policies.passwordResetGap(), email);
-        refuseIfOver(policies.passwordResetHourly(), email);
+        attempts.hitOrThrow(policies.passwordResetGap(), email.value());
+        attempts.hitOrThrow(policies.passwordResetHourly(), email.value());
         userRepository.findByEmail(email).filter(UserAccount::isAccessible).ifPresent(this::mailLink);
         return new Accepted();
     }
@@ -58,13 +55,6 @@ public class RequestPasswordResetService implements RequestPasswordResetUseCase 
             notifier.sendPasswordReset(account.email(), reset.rawToken(), reset.expiresAt());
         } catch (MailDeliveryException e) {
             // accepted all the same
-        }
-    }
-
-    private void refuseIfOver(AttemptPolicy policy, Email email) {
-        AttemptOutcome outcome = attempts.hit(policy, email.value());
-        if (!outcome.allowed()) {
-            throw new TooManyAttemptsException(outcome.retryAfter());
         }
     }
 }

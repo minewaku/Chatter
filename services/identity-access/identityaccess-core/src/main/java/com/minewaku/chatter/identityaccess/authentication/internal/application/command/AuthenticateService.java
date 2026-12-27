@@ -6,10 +6,8 @@ import com.minewaku.chatter.identityaccess.authentication.internal.model.Authent
 import com.minewaku.chatter.identityaccess.authentication.internal.port.AccessTokenIssuer;
 import com.minewaku.chatter.identityaccess.authentication.internal.port.RefreshTokenGenerator;
 import com.minewaku.chatter.identityaccess.authentication.internal.port.repository.AuthenticationSessionRepository;
-import com.minewaku.chatter.identityaccess.shared.exception.TooManyAttemptsException;
 import com.minewaku.chatter.identityaccess.shared.port.AttemptLimiter;
 import com.minewaku.chatter.identityaccess.shared.port.UniqueStringIdGenerator;
-import com.minewaku.chatter.identityaccess.shared.throttle.AttemptOutcome;
 import com.minewaku.chatter.identityaccess.shared.throttle.ThrottlePolicies;
 import com.minewaku.chatter.identityaccess.user.internal.model.Email;
 import com.minewaku.chatter.identityaccess.user.internal.model.PlainPassword;
@@ -75,10 +73,7 @@ public class AuthenticateService implements AuthenticateUseCase {
         }
         // Counted before anything is checked, so concurrent attempts cannot all slip under the limit. Redis is not part
         // of the database transaction, so a count recorded for a failed sign-in survives the rollback.
-        AttemptOutcome outcome = attempts.hit(policies.signIn(), normalizedEmail.value());
-        if (!outcome.allowed()) {
-            throw new TooManyAttemptsException(outcome.retryAfter());
-        }
+        attempts.hitOrThrow(policies.signIn(), normalizedEmail.value());
         UserAccount account =
                 userRepository.findByEmail(normalizedEmail).orElseThrow(AuthenticationFailedException::new);
         if (!account.isAccessible() || !passwordHasher.matches(plainPassword, account.passwordHash())) {

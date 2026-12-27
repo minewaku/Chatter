@@ -3,9 +3,7 @@ package com.minewaku.chatter.identityaccess.user.internal.application.command;
 import com.minewaku.chatter.identityaccess.emailverification.internal.application.EmailVerificationIssuer;
 import com.minewaku.chatter.identityaccess.emailverification.internal.model.EmailVerification;
 import com.minewaku.chatter.identityaccess.emailverification.internal.model.VerificationPurpose;
-import com.minewaku.chatter.identityaccess.shared.exception.TooManyAttemptsException;
 import com.minewaku.chatter.identityaccess.shared.port.AttemptLimiter;
-import com.minewaku.chatter.identityaccess.shared.throttle.AttemptOutcome;
 import com.minewaku.chatter.identityaccess.shared.throttle.AttemptPolicy;
 import com.minewaku.chatter.identityaccess.shared.throttle.ThrottlePolicies;
 import com.minewaku.chatter.identityaccess.user.api.command.RequestEmailChangeUseCase;
@@ -66,11 +64,7 @@ public class RequestEmailChangeService extends UserAccountCommandService impleme
             throw new DuplicateUserAccountException("User account already exists");
         }
         // Counted only now, so a wrong password, an unchanged address, or a taken address never uses up the allowance.
-        AttemptOutcome outcome =
-                attempts.hit(requestPolicy, Long.toString(account.id().value()));
-        if (!outcome.allowed()) {
-            throw new TooManyAttemptsException(outcome.retryAfter());
-        }
+        attempts.hitOrThrow(requestPolicy, Long.toString(account.id().value()));
         EmailVerification change = issuer.issue(VerificationPurpose.EMAIL_CHANGE, account.id(), newEmail);
         notifier.sendEmailChange(newEmail, change.rawToken(), change.expiresAt());
         return new Result(true);

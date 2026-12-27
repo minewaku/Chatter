@@ -10,16 +10,16 @@ import org.springframework.stereotype.Service;
 
 /** Issues a registration proof and mails it. */
 @Service
-public class EmailVerificationIssuanceCoordinator {
+public class RegistrationVerificationSender {
     private final EmailVerificationIssuer issuer;
     private final VerificationNotifier notifier;
 
-    public EmailVerificationIssuanceCoordinator(EmailVerificationIssuer issuer, VerificationNotifier notifier) {
+    public RegistrationVerificationSender(EmailVerificationIssuer issuer, VerificationNotifier notifier) {
         this.issuer = Objects.requireNonNull(issuer);
         this.notifier = Objects.requireNonNull(notifier);
     }
 
-    public void issue(UserId userId, Email email) {
+    public void send(UserId userId, Email email) {
         EmailVerification verification = issuer.issue(VerificationPurpose.REGISTRATION, userId, email);
         notifier.sendVerification(email, verification.rawToken(), verification.expiresAt());
     }

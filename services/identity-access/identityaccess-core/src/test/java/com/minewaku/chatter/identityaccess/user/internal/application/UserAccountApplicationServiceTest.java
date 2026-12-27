@@ -8,9 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.minewaku.chatter.identityaccess.authentication.internal.application.AuthenticationSessionRevocationCoordinator;
 import com.minewaku.chatter.identityaccess.authentication.internal.application.AuthenticationTestFakes;
-import com.minewaku.chatter.identityaccess.emailverification.internal.application.EmailVerificationIssuanceCoordinator;
 import com.minewaku.chatter.identityaccess.emailverification.internal.application.EmailVerificationIssuer;
 import com.minewaku.chatter.identityaccess.emailverification.internal.application.EmailVerificationTestFakes;
+import com.minewaku.chatter.identityaccess.emailverification.internal.application.RegistrationVerificationSender;
 import com.minewaku.chatter.identityaccess.emailverification.internal.model.EmailVerification;
 import com.minewaku.chatter.identityaccess.emailverification.internal.model.VerificationPurpose;
 import com.minewaku.chatter.identityaccess.emailverification.internal.port.repository.EmailVerificationRepository;
@@ -235,7 +235,7 @@ class UserAccountApplicationServiceTest {
         UserAccountTestFakes.SequentialUserIdGenerator ids = new UserAccountTestFakes.SequentialUserIdGenerator(100);
         UserAccountTestFakes.InMemoryRepository repository = new UserAccountTestFakes.InMemoryRepository();
         List<String> deliveries = new ArrayList<>();
-        EmailVerificationIssuanceCoordinator issuance = new EmailVerificationIssuanceCoordinator(
+        RegistrationVerificationSender verificationSender = new RegistrationVerificationSender(
                 new EmailVerificationIssuer(
                         Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC),
                         () -> "registration-token",
@@ -243,7 +243,7 @@ class UserAccountApplicationServiceTest {
                 (email, token, expiresAt) -> deliveries.add(token));
 
         RegisterUserUseCase.Result registered =
-                new RegisterUserService(repository, ids, hasher, issuance).handle(registrationCommand());
+                new RegisterUserService(repository, ids, hasher, verificationSender).handle(registrationCommand());
 
         assertEquals(new RegisterUserUseCase.Registered(100, true), registered);
         assertEquals(1, repository.findByEmailCalls);
@@ -258,7 +258,7 @@ class UserAccountApplicationServiceTest {
                 new UserAccountTestFakes.DeterministicPasswordHasher();
         UserAccountTestFakes.SequentialUserIdGenerator ids = new UserAccountTestFakes.SequentialUserIdGenerator(100);
         UserAccountTestFakes.InMemoryRepository repository = new UserAccountTestFakes.InMemoryRepository();
-        EmailVerificationIssuanceCoordinator failingMail = new EmailVerificationIssuanceCoordinator(
+        RegistrationVerificationSender failingMail = new RegistrationVerificationSender(
                 new EmailVerificationIssuer(
                         Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC),
                         () -> "registration-token",
@@ -282,7 +282,7 @@ class UserAccountApplicationServiceTest {
         UserAccountTestFakes.DeterministicPasswordHasher hasher =
                 new UserAccountTestFakes.DeterministicPasswordHasher();
         UserAccountTestFakes.SequentialUserIdGenerator ids = new UserAccountTestFakes.SequentialUserIdGenerator(100);
-        EmailVerificationIssuanceCoordinator broken = new EmailVerificationIssuanceCoordinator(
+        RegistrationVerificationSender broken = new RegistrationVerificationSender(
                 new EmailVerificationIssuer(
                         Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC),
                         () -> "registration-token",
@@ -306,7 +306,7 @@ class UserAccountApplicationServiceTest {
         repository.add(account(status, hasher));
 
         RegisterUserUseCase.Result result =
-                new RegisterUserService(repository, ids, hasher, issuance()).handle(registrationCommand());
+                new RegisterUserService(repository, ids, hasher, verificationSender()).handle(registrationCommand());
 
         assertRegistrationClassification(status, result);
         assertEquals(1, repository.findByEmailCalls);
@@ -323,7 +323,7 @@ class UserAccountApplicationServiceTest {
         UserAccountTestFakes.InMemoryRepository repository = new UserAccountTestFakes.InMemoryRepository();
         repository.duplicateOnNextSave = true;
         repository.accountToExposeAfterDuplicate = account(status, hasher);
-        RegisterUserService service = new RegisterUserService(repository, ids, hasher, issuance());
+        RegisterUserService service = new RegisterUserService(repository, ids, hasher, verificationSender());
 
         assertThrows(DuplicateUserAccountException.class, () -> service.handle(registrationCommand()));
         RegisterUserUseCase.Result result = service.handle(registrationCommand());
@@ -741,8 +741,8 @@ class UserAccountApplicationServiceTest {
                 " PERSON@Example.com ", "person_42", LocalDate.of(1990, 1, 1), CURRENT_PASSWORD);
     }
 
-    private EmailVerificationIssuanceCoordinator issuance() {
-        return new EmailVerificationIssuanceCoordinator(
+    private RegistrationVerificationSender verificationSender() {
+        return new RegistrationVerificationSender(
                 new EmailVerificationIssuer(
                         Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), java.time.ZoneOffset.UTC),
                         () -> "test-token",

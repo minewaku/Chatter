@@ -235,7 +235,8 @@ client (which proxies `/api` to the gateway); the page paths are `confirm-path`,
 - The link opens a web client page that asks for the new password and posts it with the token; opening the link alone
   changes nothing. The token lives 1 hour and works once. A newer request, a password change or an email change makes it
   useless; a password that breaks the rules does not use it up.
-- A reset signs out every session, drops a pending email change and clears the sign-in throttle of the address.
+- A reset signs out every session, drops a pending email change and clears the sign-in throttle of the address
+  and the password-confirmation throttle of the account.
 
 ## Account closure
 

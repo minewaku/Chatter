@@ -19,6 +19,7 @@ import com.minewaku.chatter.identityaccess.shared.throttle.ThrottlePolicies;
 import com.minewaku.chatter.identityaccess.user.api.command.ChangePasswordUseCase;
 import com.minewaku.chatter.identityaccess.user.api.command.RequestPasswordResetUseCase;
 import com.minewaku.chatter.identityaccess.user.api.command.ResetPasswordUseCase;
+import com.minewaku.chatter.identityaccess.user.api.exception.InvalidCredentialsException;
 import com.minewaku.chatter.identityaccess.user.internal.application.command.ChangePasswordService;
 import com.minewaku.chatter.identityaccess.user.internal.application.command.RequestPasswordResetService;
 import com.minewaku.chatter.identityaccess.user.internal.application.command.ResetPasswordService;
@@ -93,9 +94,9 @@ class PasswordResetApplicationServiceTest {
         var revocation = new AuthenticationSessionRevocationCoordinator(sessions, clock);
         var issuer = new EmailVerificationIssuer(clock, new UserAccountTestFakes.SequentialTokenGenerator(), proofs);
         request = new RequestPasswordResetService(accounts, issuer, notifier, limiter, policies);
-        reset = new ResetPasswordService(proofs, accounts, hasher, revocation, limiter, policies, clock);
-        change = new ChangePasswordService(
-                accounts, hasher, proofs, revocation, new ReauthenticationGuard(limiter, policies));
+        var guard = new ReauthenticationGuard(limiter, policies);
+        reset = new ResetPasswordService(proofs, accounts, hasher, revocation, limiter, policies, guard, clock);
+        change = new ChangePasswordService(accounts, hasher, proofs, revocation, guard);
         accounts.add(account(AccountStatus.ACTIVE));
     }
 
@@ -261,5 +262,24 @@ class PasswordResetApplicationServiceTest {
 
         assertTrue(proofs.outstandingFor(VerificationPurpose.EMAIL_CHANGE, 42).isEmpty());
         assertEquals(0, limiter.count(policies.signIn(), EMAIL));
+    }
+
+    @Test
+    void after_a_reset_a_person_locked_out_of_confirming_their_password_can_confirm_it_again() {
+        for (int i = 0; i < policies.reconfirmation().maxAttempts(); i++) {
+            assertThrows(InvalidCredentialsException.class, () -> changeFrom("WrongPassword9!"));
+        }
+        assertThrows(TooManyAttemptsException.class, () -> changeFrom(OLD));
+        // asked for directly: askForToken() would expire the count this test is about
+        request.handle(new RequestPasswordResetUseCase.Command(EMAIL));
+
+        assertTrue(confirm(notifier.deliveries.getLast().token()));
+
+        changeFrom(NEW);
+        assertTrue(passwordIs("ThirdPassword3#"));
+    }
+
+    private void changeFrom(String currentPassword) {
+        change.handle(new ChangePasswordUseCase.Command(42, currentPassword, "ThirdPassword3#"));
     }
 }

@@ -1,6 +1,6 @@
 package com.minewaku.chatter.identityaccess.user.internal.application.command;
 
-import com.minewaku.chatter.identityaccess.emailverification.internal.application.EmailVerificationIssuanceCoordinator;
+import com.minewaku.chatter.identityaccess.emailverification.internal.application.RegistrationVerificationSender;
 import com.minewaku.chatter.identityaccess.shared.exception.MailDeliveryException;
 import com.minewaku.chatter.identityaccess.shared.port.TimeBasedIdGenerator;
 import com.minewaku.chatter.identityaccess.user.api.command.RegisterUserUseCase;
@@ -24,7 +24,7 @@ public class RegisterUserService implements RegisterUserUseCase {
     private final UserAccountRepository repository;
     private final TimeBasedIdGenerator userIdGenerator;
     private final PasswordHasher passwordHasher;
-    private final EmailVerificationIssuanceCoordinator verificationIssuance;
+    private final RegistrationVerificationSender verificationSender;
 
     @Override
     @Transactional
@@ -45,7 +45,7 @@ public class RegisterUserService implements RegisterUserUseCase {
         // resend, so a delivery failure must not undo the account (it is caught here, inside the transaction).
         boolean mailSent = true;
         try {
-            verificationIssuance.issue(account.id(), account.email());
+            verificationSender.send(account.id(), account.email());
         } catch (MailDeliveryException e) {
             mailSent = false;
         }

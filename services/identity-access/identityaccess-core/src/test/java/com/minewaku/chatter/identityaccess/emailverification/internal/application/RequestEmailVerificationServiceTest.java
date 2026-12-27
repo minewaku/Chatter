@@ -36,7 +36,7 @@ class RequestEmailVerificationServiceTest {
         var tokens = new EmailVerificationTestFakes.Generator();
         var verificationRepository = new EmailVerificationTestFakes.Repository();
         var notifier = new EmailVerificationTestFakes.Notifier();
-        var coordinator = new EmailVerificationIssuanceCoordinator(
+        var sender = new RegistrationVerificationSender(
                 new EmailVerificationIssuer(
                         Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC),
                         tokens,
@@ -45,7 +45,7 @@ class RequestEmailVerificationServiceTest {
         var accounts = new Accounts();
         accounts.account = account(AccountStatus.PENDING_VERIFICATION);
         var service = new RequestEmailVerificationService(
-                accounts, coordinator, new InMemoryAttemptLimiter(), TestPolicies.generous());
+                accounts, sender, new InMemoryAttemptLimiter(), TestPolicies.generous());
 
         assertEquals(
                 new RequestEmailVerificationUseCase.Accepted(),
@@ -80,7 +80,7 @@ class RequestEmailVerificationServiceTest {
     void a_resend_leaves_an_email_change_proof_of_the_same_user_untouched() {
         var tokens = new EmailVerificationTestFakes.Generator();
         var verificationRepository = new EmailVerificationTestFakes.Repository();
-        var coordinator = new EmailVerificationIssuanceCoordinator(
+        var sender = new RegistrationVerificationSender(
                 new EmailVerificationIssuer(
                         Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC),
                         tokens,
@@ -89,7 +89,7 @@ class RequestEmailVerificationServiceTest {
         var accounts = new Accounts();
         accounts.account = account(AccountStatus.PENDING_VERIFICATION);
         var service = new RequestEmailVerificationService(
-                accounts, coordinator, new InMemoryAttemptLimiter(), TestPolicies.generous());
+                accounts, sender, new InMemoryAttemptLimiter(), TestPolicies.generous());
         verificationRepository.save(EmailVerification.issue(
                 VerificationPurpose.EMAIL_CHANGE,
                 "change-token",
@@ -123,7 +123,7 @@ class RequestEmailVerificationServiceTest {
             accounts.account = account(AccountStatus.PENDING_VERIFICATION);
             service = new RequestEmailVerificationService(
                     accounts,
-                    new EmailVerificationIssuanceCoordinator(
+                    new RegistrationVerificationSender(
                             new EmailVerificationIssuer(
                                     Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC),
                                     tokens,

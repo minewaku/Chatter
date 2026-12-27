@@ -8,6 +8,7 @@ import com.minewaku.chatter.identityaccess.shared.exception.DependencyUnavailabl
 import com.minewaku.chatter.identityaccess.shared.port.AttemptLimiter;
 import com.minewaku.chatter.identityaccess.shared.throttle.ThrottlePolicies;
 import com.minewaku.chatter.identityaccess.user.api.command.ResetPasswordUseCase;
+import com.minewaku.chatter.identityaccess.user.internal.application.ReauthenticationGuard;
 import com.minewaku.chatter.identityaccess.user.internal.model.Email;
 import com.minewaku.chatter.identityaccess.user.internal.model.PlainPassword;
 import com.minewaku.chatter.identityaccess.user.internal.model.UserAccount;
@@ -40,6 +41,8 @@ public class ResetPasswordService implements ResetPasswordUseCase {
 
     @NonNull private final ThrottlePolicies policies;
 
+    @NonNull private final ReauthenticationGuard guard;
+
     @NonNull private final Clock clock;
 
     @Override
@@ -67,6 +70,7 @@ public class ResetPasswordService implements ResetPasswordUseCase {
         reset.verify(now);
         verifications.save(reset);
         forgetFailedSignIns(account.email());
+        guard.forget(account.id().value());
         return new Result(true);
     }
 
