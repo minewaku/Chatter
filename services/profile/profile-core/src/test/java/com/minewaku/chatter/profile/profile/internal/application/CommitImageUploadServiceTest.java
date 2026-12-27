@@ -78,7 +78,7 @@ class CommitImageUploadServiceTest {
     // ---- the happy path
 
     @Test
-    void aCommittedUploadBecomesTheSlotsImageAndLeavesTheLedger() {
+    void aCommittedUploadBecomesTheSlotsImageAndItsRowStaysUntilTheTicketCloses() {
         OwnedImage image = uploadedPng(ImageSlot.AVATAR, 512);
 
         Result result = commitService().handle(commit(image));
@@ -86,12 +86,14 @@ class CommitImageUploadServiceTest {
         assertThat(result.outcome()).isEqualTo(Outcome.APPLIED);
         assertThat(result.path()).isEqualTo("profiles/7/avatar/" + image.imageId().value());
         assertThat(profiles.getOrDefault(USER).imageIn(ImageSlot.AVATAR)).isEqualTo(image.imageId());
-        assertThat(ledger.rows).isEmpty();
+        PendingUpload row = ledger.rows.get(image.imageId());
+        assertThat(row.isPending()).isFalse();
+        assertThat(row.deleteAfter()).isEqualTo(row.ticketClosedAt());
         assertThat(storage.objects).containsKey(image);
     }
 
     @Test
-    void replacingAnImageLeavesTheOldKeyDueInTheLedgerForTheSweeper() {
+    void replacingAnImageLeavesTheOldKeyDueOnceItsTicketCloses() {
         OwnedImage first = uploadedPng(ImageSlot.AVATAR, 512);
         commitService().handle(commit(first));
         OwnedImage second = uploadedPng(ImageSlot.AVATAR, 256);
@@ -99,10 +101,10 @@ class CommitImageUploadServiceTest {
         commitService().handle(commit(second));
 
         assertThat(profiles.getOrDefault(USER).imageIn(ImageSlot.AVATAR)).isEqualTo(second.imageId());
-        assertThat(ledger.rows).containsOnlyKeys(first.imageId());
         PendingUpload retired = ledger.rows.get(first.imageId());
         assertThat(retired.isPending()).isFalse();
-        assertThat(retired.isDueAt(clock.instant())).isTrue();
+        assertThat(retired.isDueAt(clock.instant())).isFalse();
+        assertThat(retired.isDueAt(clock.instant().plus(Duration.ofMinutes(15)))).isTrue();
         assertThat(storage.calls).noneMatch(call -> call.startsWith("delete:"));
     }
 
@@ -118,7 +120,6 @@ class CommitImageUploadServiceTest {
         PendingUpload retired = ledger.rows.get(other.imageId());
         assertThat(retired.isPending()).isFalse();
         assertThat(retired.deleteAfter()).isEqualTo(otherSweep);
-        assertThat(ledger.rows).doesNotContainKey(chosen.imageId());
         assertThat(ledger.rows.get(banner.imageId()).isPending()).isTrue();
     }
 
@@ -222,7 +223,8 @@ class CommitImageUploadServiceTest {
 
         PendingUpload row = ledger.rows.get(image.imageId());
         assertThat(row.isPending()).isFalse();
-        assertThat(row.isDueAt(clock.instant())).isTrue();
+        assertThat(row.isDueAt(clock.instant())).isFalse(); // the signed address still works
+        assertThat(row.isDueAt(clock.instant().plus(Duration.ofMinutes(15)))).isTrue();
         assertThat(profiles.getOrDefault(USER).imageIn(ImageSlot.AVATAR)).isNull();
         assertThat(storage.calls).noneMatch(call -> call.startsWith("delete:"));
     }

@@ -14,7 +14,7 @@ class ImageMaintenanceSchedulerTest {
         AtomicInteger calls = new AtomicInteger();
         var scheduler = new ImageMaintenanceScheduler(command -> {
             calls.incrementAndGet();
-            return new SweepPendingUploadsUseCase.Result(3, 0);
+            return new SweepPendingUploadsUseCase.Result(3, 0, 0);
         });
 
         scheduler.sweepPendingUploads();
@@ -29,7 +29,7 @@ class ImageMaintenanceSchedulerTest {
             if (calls.incrementAndGet() == 1) {
                 throw new IllegalStateException("database is down");
             }
-            return new SweepPendingUploadsUseCase.Result(2, 0);
+            return new SweepPendingUploadsUseCase.Result(2, 0, 0);
         };
         var scheduler = new ImageMaintenanceScheduler(failing);
 

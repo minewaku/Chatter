@@ -17,7 +17,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Empties an image slot. The pointer change and the ledger row for the old key are one transaction; deleting the key
- * comes after and is best-effort, because the ledger row guarantees the sweeper will.
+ * comes after, so the image is gone at once, and is best-effort: the ledger row stays, and the sweeper deletes the key
+ * (again) once its ticket is closed, when no repeated upload can bring it back.
  */
 @Service
 public class RemoveImageService implements RemoveImageUseCase {
@@ -51,14 +52,13 @@ public class RemoveImageService implements RemoveImageUseCase {
 
         Optional<OwnedImage> removed = transaction.execute(status -> profiles.clearImage(userId, slot, now).map(id -> {
             OwnedImage image = new OwnedImage(userId, slot, id);
-            pending.discard(image, now);
+            pending.retire(image, now);
             return image;
         }));
 
         removed.ifPresent(image -> {
             try {
                 storage.delete(image);
-                pending.delete(image.imageId());
             } catch (RuntimeException e) {
                 log.warn("image delete postponed to the sweeper userId={} slot={}", userId.value(), slot, e);
             }

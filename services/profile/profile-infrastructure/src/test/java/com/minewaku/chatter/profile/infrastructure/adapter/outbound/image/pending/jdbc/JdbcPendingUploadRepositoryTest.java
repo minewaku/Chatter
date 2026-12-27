@@ -94,17 +94,17 @@ class JdbcPendingUploadRepositoryTest extends PostgreSqlTestSupport {
 
         assertThat(ledger.findPending(freshUser(), ticket.image().imageId())).isEmpty();
 
-        ledger.discard(ticket.image(), NOW);
+        ledger.discard(ticket.image().imageId());
         assertThat(ledger.findPending(user, ticket.image().imageId())).isEmpty();
     }
 
     @Test
-    void discardingATicketKeepsItsRowAndTurnsItIntoADiscard() {
+    void discardingATicketEndsItAndKeepsItsRowUntilTheTicketCloses() {
         UserId user = freshUser();
         PendingUpload old = ticket(image(user, ImageSlot.AVATAR), NOW);
         ledger.insert(old);
 
-        ledger.discard(old.image(), old.deleteAfter());
+        ledger.discard(old.image().imageId());
 
         assertThat(rows(user)).isEqualTo(1);
         assertThat(isPending(old.image().imageId())).isFalse();
@@ -112,11 +112,42 @@ class JdbcPendingUploadRepositoryTest extends PostgreSqlTestSupport {
     }
 
     @Test
-    void discardingAnImageWithNoRowAddsOne() {
+    void aCurrentImageIsNoLongerPendingAndItsRowStaysUntilTheTicketCloses() {
+        UserId user = freshUser();
+        PendingUpload ticket = ticket(image(user, ImageSlot.AVATAR), NOW);
+        ledger.insert(ticket);
+
+        ledger.markCurrent(ticket.image().imageId());
+
+        assertThat(isPending(ticket.image().imageId())).isFalse();
+        assertThat(deleteAfter(ticket.image().imageId())).isEqualTo(ticket.ticketClosedAt());
+    }
+
+    @Test
+    void retiringOrPostponingNeverMakesARowDueBeforeItsTicketIsClosed() {
+        UserId user = freshUser();
+        PendingUpload ticket = ticket(image(user, ImageSlot.AVATAR), NOW);
+        ledger.insert(ticket);
+        ImageId id = ticket.image().imageId();
+
+        ledger.retire(ticket.image(), NOW);
+        assertThat(isPending(id)).isFalse();
+        assertThat(deleteAfter(id)).isEqualTo(ticket.ticketClosedAt());
+
+        ledger.postpone(id, NOW);
+        assertThat(deleteAfter(id)).isEqualTo(ticket.ticketClosedAt());
+
+        Instant later = ticket.ticketClosedAt().plusSeconds(60);
+        ledger.retire(ticket.image(), later);
+        assertThat(deleteAfter(id)).isEqualTo(later);
+    }
+
+    @Test
+    void retiringAnImageWithNoRowAddsOne() {
         UserId user = freshUser();
         OwnedImage replaced = image(user, ImageSlot.BANNER);
 
-        ledger.discard(replaced, NOW);
+        ledger.retire(replaced, NOW);
 
         assertThat(isPending(replaced.imageId())).isFalse();
         assertThat(deleteAfter(replaced.imageId())).isEqualTo(NOW);
@@ -178,8 +209,8 @@ class JdbcPendingUploadRepositoryTest extends PostgreSqlTestSupport {
         UserId user = freshUser();
         OwnedImage soon = image(user, ImageSlot.AVATAR);
         OwnedImage later = image(user, ImageSlot.BANNER);
-        ledger.discard(later, NOW.plusSeconds(60));
-        ledger.discard(soon, NOW.plusSeconds(10));
+        ledger.retire(later, NOW.plusSeconds(60));
+        ledger.retire(soon, NOW.plusSeconds(10));
 
         transaction.executeWithoutResult(status -> {
             assertThat(ledger.lockNextDue(NOW.plusSeconds(5))).isEmpty();
@@ -191,7 +222,7 @@ class JdbcPendingUploadRepositoryTest extends PostgreSqlTestSupport {
     void aLockedRowIsSkippedByAnotherWorker() throws Exception {
         UserId user = freshUser();
         OwnedImage only = image(user, ImageSlot.AVATAR);
-        ledger.discard(only, NOW);
+        ledger.retire(only, NOW);
 
         transaction.executeWithoutResult(status -> {
             assertThat(ledger.lockNextDue(NOW).map(PendingUpload::image)).contains(only);
@@ -206,7 +237,7 @@ class JdbcPendingUploadRepositoryTest extends PostgreSqlTestSupport {
     void postponingMovesTheSweepTimeForward() {
         UserId user = freshUser();
         OwnedImage image = image(user, ImageSlot.AVATAR);
-        ledger.discard(image, NOW);
+        ledger.retire(image, NOW);
 
         ledger.postpone(image.imageId(), NOW.plus(Duration.ofMinutes(5)));
 

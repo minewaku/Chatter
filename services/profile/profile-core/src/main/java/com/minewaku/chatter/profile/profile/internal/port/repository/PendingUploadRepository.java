@@ -9,12 +9,13 @@ import java.time.Instant;
 import java.util.Optional;
 
 /**
- * The upload ledger: every key the service authorized or retired and that is not the current image of a profile. Rows are
- * written in the same transaction as the change that creates them, and always before the storage call they announce.
+ * The upload ledger: every key the service authorized or retired, until it is deleted or is a profile's image with a
+ * closed ticket. Rows are written in the same transaction as the change that creates them, and always before the storage
+ * call they announce. No write ever makes a row due before its {@code ticketClosedAt}.
  */
 public interface PendingUploadRepository {
 
-    /** The pending (not discarded) ticket of this user with this image id, if any. */
+    /** The pending ticket of this user with this image id, if any. */
     Optional<PendingUpload> findPending(UserId userId, ImageId imageId);
 
     /**
@@ -27,10 +28,19 @@ public interface PendingUploadRepository {
     void insert(PendingUpload upload);
 
     /**
-     * Makes the image a key to delete once {@code deleteAfter} has passed: updates its row when there is one, adds one
-     * otherwise.
+     * The file became the profile's image: the row stops being pending and stays until its ticket is closed, when the
+     * sweeper finds the profile holding it and removes only the row.
      */
-    void discard(OwnedImage image, Instant deleteAfter);
+    void markCurrent(ImageId imageId);
+
+    /** A refused file: no longer pending; deleted once its ticket is closed. */
+    void discard(ImageId imageId);
+
+    /**
+     * A profile's former image: due at {@code now}, or when its ticket closes if that is later. Writes a row when there
+     * is none (the ticket was closed then).
+     */
+    void retire(OwnedImage image, Instant now);
 
     /** Turns every pending ticket of the user into a discard row, keeping its {@code deleteAfter}. */
     void discardAllPending(UserId userId);
@@ -41,7 +51,7 @@ public interface PendingUploadRepository {
      */
     void discardPending(UserId userId, ImageSlot slot);
 
-    /** Removes the row of an image: it became current, or its key is gone. No-op when there is none. */
+    /** Removes the row of an image: its key is gone, or its ticket is closed and a profile holds it. No-op when there is none. */
     void delete(ImageId imageId);
 
     /**
@@ -50,6 +60,6 @@ public interface PendingUploadRepository {
      */
     Optional<PendingUpload> lockNextDue(Instant now);
 
-    /** Moves a row's {@code deleteAfter} forward, after a failed delete, so it does not block the rows behind it. */
+    /** Moves a row's {@code deleteAfter} forward after a failed sweep, so it does not block the rows behind it. */
     void postpone(ImageId imageId, Instant deleteAfter);
 }

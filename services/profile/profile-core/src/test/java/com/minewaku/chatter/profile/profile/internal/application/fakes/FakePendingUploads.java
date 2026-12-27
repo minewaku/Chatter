@@ -35,15 +35,35 @@ public class FakePendingUploads implements PendingUploadRepository {
     }
 
     @Override
-    public void discard(OwnedImage image, Instant deleteAfter) {
-        rows.put(image.imageId(), PendingUpload.discard(image, deleteAfter));
+    public void markCurrent(ImageId imageId) {
+        rows.computeIfPresent(imageId, (id, upload) -> ended(upload));
+    }
+
+    @Override
+    public void discard(ImageId imageId) {
+        rows.computeIfPresent(imageId, (id, upload) -> ended(upload));
+    }
+
+    @Override
+    public void retire(OwnedImage image, Instant now) {
+        PendingUpload row = rows.get(image.imageId());
+        Instant closed = row == null ? null : row.ticketClosedAt();
+        rows.put(image.imageId(), new PendingUpload(image, null, closed, notBefore(closed, now)));
+    }
+
+    private static PendingUpload ended(PendingUpload upload) {
+        return new PendingUpload(upload.image(), null, upload.ticketClosedAt(), upload.deleteAfter());
+    }
+
+    private static Instant notBefore(Instant closed, Instant time) {
+        return closed != null && closed.isAfter(time) ? closed : time;
     }
 
     @Override
     public void discardAllPending(UserId userId) {
         for (PendingUpload upload : java.util.List.copyOf(rows.values())) {
             if (upload.isPending() && upload.image().userId().equals(userId)) {
-                rows.put(upload.image().imageId(), PendingUpload.discard(upload.image(), upload.deleteAfter()));
+                rows.put(upload.image().imageId(), ended(upload));
             }
         }
     }
@@ -52,7 +72,7 @@ public class FakePendingUploads implements PendingUploadRepository {
     public void discardPending(UserId userId, ImageSlot slot) {
         for (PendingUpload upload : java.util.List.copyOf(rows.values())) {
             if (upload.isPending() && upload.image().userId().equals(userId) && upload.image().slot() == slot) {
-                rows.put(upload.image().imageId(), PendingUpload.discard(upload.image(), upload.deleteAfter()));
+                rows.put(upload.image().imageId(), ended(upload));
             }
         }
     }
@@ -72,6 +92,6 @@ public class FakePendingUploads implements PendingUploadRepository {
     @Override
     public void postpone(ImageId imageId, Instant deleteAfter) {
         PendingUpload row = rows.get(imageId);
-        rows.put(imageId, new PendingUpload(row.image(), row.expiresAt(), deleteAfter));
+        rows.put(imageId, new PendingUpload(row.image(), row.expiresAt(), row.ticketClosedAt(), notBefore(row.ticketClosedAt(), deleteAfter)));
     }
 }

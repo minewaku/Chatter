@@ -32,8 +32,12 @@ class ImageFlowE2eTest extends ImageE2eSupport {
                 .contains("\"outcome\":\"applied\"")
                 .contains("\"imageUrl\":\"" + addressOf(user, "avatar", imageId) + "\"");
         assertThat(profileOf(user)).contains("\"avatarUrl\":\"" + addressOf(user, "avatar", imageId) + "\"");
+        assertThat(ledgerRows(user)).isEqualTo(1); // until the ticket closes
+
+        closeTickets(user);
+
+        await().atMost(PATIENCE).until(() -> ledgerRows(user) == 0);
         assertThat(storedKeys(user)).containsExactly(keyOf(user, "avatar", imageId));
-        assertThat(ledgerRows(user)).isZero();
     }
 
     @Test
@@ -61,6 +65,7 @@ class ImageFlowE2eTest extends ImageE2eSupport {
         String second = setImage(user, "avatar", 256);
 
         assertThat(profileOf(user)).contains(addressOf(user, "avatar", second)).doesNotContain(first);
+        closeTickets(user);
         await().atMost(PATIENCE).untilAsserted(() -> {
             assertThat(storedKeys(user)).containsExactly(keyOf(user, "avatar", second));
             assertThat(ledgerRows(user)).isZero();
@@ -164,6 +169,7 @@ class ImageFlowE2eTest extends ImageE2eSupport {
         assertThat(refused.statusCode()).isEqualTo(422);
         assertThat(refused.body()).contains("\"code\":\"image_rejected\"");
         assertThat(profileOf(user)).contains("\"avatarUrl\":null");
+        closeTickets(user);
         await().atMost(PATIENCE).untilAsserted(() -> {
             assertThat(storedKeys(user)).isEmpty();
             assertThat(ledgerRows(user)).isZero();
@@ -228,10 +234,10 @@ class ImageFlowE2eTest extends ImageE2eSupport {
         assertThat(remove(user, "avatar").statusCode()).isEqualTo(204);
 
         assertThat(profileOf(user)).contains("\"avatarUrl\":null");
-        await().atMost(PATIENCE).untilAsserted(() -> {
-            assertThat(storedKeys(user)).isEmpty();
-            assertThat(ledgerRows(user)).isZero();
-        });
+        assertThat(storedKeys(user)).isEmpty(); // gone at once; the row waits for the ticket to close
+        assertThat(ledgerRows(user)).isEqualTo(1);
+        closeTickets(user);
+        await().atMost(PATIENCE).until(() -> ledgerRows(user) == 0);
         assertThat(remove(user, "avatar").statusCode()).isEqualTo(204);
     }
 
@@ -240,16 +246,14 @@ class ImageFlowE2eTest extends ImageE2eSupport {
     @Test
     void anUploadThatWasNeverCommittedIsSweptOnceItsTicketAndGraceHavePassed() throws Exception {
         long user = newUser();
-        String imageId = upload(user, "avatar", "image/png", ImageFixtures.png(512, 512));
+        upload(user, "avatar", "image/png", ImageFixtures.png(512, 512));
         assertThat(storedKeys(user)).hasSize(1);
 
         // not yet due: the sweeper leaves it alone
         Thread.sleep(1500);
         assertThat(storedKeys(user)).hasSize(1);
 
-        jdbc.sql("UPDATE pending_upload SET delete_after = now() - interval '1 second' WHERE image_id = :id")
-                .param("id", java.util.UUID.fromString(imageId))
-                .update();
+        closeTickets(user);
 
         await().atMost(PATIENCE).untilAsserted(() -> {
             assertThat(storedKeys(user)).isEmpty();
@@ -266,8 +270,9 @@ class ImageFlowE2eTest extends ImageE2eSupport {
         String second = setImage(user, "avatar", 256);
 
         assertThat(profileOf(user)).contains(addressOf(user, "avatar", second));
+        closeTickets(user);
+        await().atMost(PATIENCE).until(() -> ledgerRows(user) == 1); // the current image's row is dropped
         assertThat(storedKeys(user)).contains(keyOf(user, "avatar", first));
-        assertThat(ledgerRows(user)).isEqualTo(1);
 
         STORAGE.failingDeletes = false;
 

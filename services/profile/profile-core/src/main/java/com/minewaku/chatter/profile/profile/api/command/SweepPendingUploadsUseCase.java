@@ -8,6 +8,9 @@ public interface SweepPendingUploadsUseCase
 
     record Command() {}
 
-    /** {@code deleted}: keys removed in this run. {@code failed}: keys whose delete failed and was postponed. */
-    record Result(int deleted, int failed) {}
+    /**
+     * {@code deleted}: keys removed in this run. {@code kept}: rows dropped because a profile holds the image.
+     * {@code failed}: rows whose handling failed and was postponed.
+     */
+    record Result(int deleted, int kept, int failed) {}
 }

@@ -20,6 +20,7 @@ class AccountDeletionE2eTest extends ImageE2eSupport {
                 .isEqualTo(204);
         setImage(user, "avatar", 512);
         setImage(user, "banner", 256);
+        closeTickets(user);
         return user;
     }
 
@@ -92,9 +93,7 @@ class AccountDeletionE2eTest extends ImageE2eSupport {
         assertThat(storedKeys(user)).hasSize(1);
 
         // its sweep time was kept, so once that has passed the file goes too
-        jdbc.sql("UPDATE pending_upload SET delete_after = now() - interval '1 second' WHERE user_id = :id")
-                .param("id", user)
-                .update();
+        closeTickets(user);
         await().atMost(PATIENCE).untilAsserted(() -> {
             assertThat(storedKeys(user)).isEmpty();
             assertThat(ledgerRows(user)).isZero();

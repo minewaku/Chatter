@@ -19,6 +19,7 @@ class PendingUploadTest {
     void aTicketExpiresAfterItsLifetimeAndIsSweptAfterTheGraceOnTop() {
         assertThat(ticket.isPending()).isTrue();
         assertThat(ticket.expiresAt()).isEqualTo(NOW.plus(Duration.ofMinutes(5)));
+        assertThat(ticket.ticketClosedAt()).isEqualTo(ticket.deleteAfter());
         assertThat(ticket.deleteAfter()).isEqualTo(NOW.plus(Duration.ofMinutes(15)));
     }
 
@@ -30,7 +31,7 @@ class PendingUploadTest {
 
     @Test
     void aDiscardedKeyNeverExpiresAndIsDueAtItsSweepTime() {
-        PendingUpload discarded = PendingUpload.discard(IMAGE, NOW);
+        PendingUpload discarded = new PendingUpload(IMAGE, null, null, NOW);
 
         assertThat(discarded.isPending()).isFalse();
         assertThat(discarded.isExpiredAt(NOW.plus(Duration.ofDays(1)))).isFalse();
@@ -40,6 +41,13 @@ class PendingUploadTest {
 
     @Test
     void aDeleteTimeIsRequired() {
-        assertThatThrownBy(() -> new PendingUpload(IMAGE, null, null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new PendingUpload(IMAGE, null, null, null))
+                .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void aRowIsNeverDueBeforeItsTicketIsClosed() {
+        assertThatThrownBy(() -> new PendingUpload(IMAGE, null, NOW, NOW.minusMillis(1)))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

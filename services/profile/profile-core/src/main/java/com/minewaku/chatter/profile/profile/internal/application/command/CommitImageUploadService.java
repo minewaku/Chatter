@@ -30,7 +30,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p>This service never deletes from storage. The only storage call is the read of the file's first bytes, before the
  * final transaction, so a failure there changes nothing and the client can repeat the call. Every key that stops being
  * wanted, a refused file or the image a commit replaces, is recorded in the ledger as due for deletion and the sweeper
- * deletes it. The transaction is the commit point: it removes the ledger row (the key is now current), retires the
+ * deletes it once its ticket is closed. The transaction is the commit point: it marks the ticket current, retires the
  * user's other tickets for the slot, flips the profile pointer, and records the replaced key for deletion, all or
  * nothing.
  *
@@ -97,9 +97,9 @@ public class CommitImageUploadService implements CommitImageUploadUseCase {
         // 3. what the file's own bytes say it is, whatever the provider did on upload. The length is not judged
         // here: the ticket carried it and the storage holds the upload to it.
         SniffedImage sniffed = ImageSniffer.sniff(firstBytes)
-                .orElseThrow(() -> discardAndRefuse(image, Reason.UNREADABLE_IMAGE, now));
+                .orElseThrow(() -> discardAndRefuse(imageId, Reason.UNREADABLE_IMAGE));
         policy.checkContent(slot, sniffed).ifPresent(reason -> {
-            throw discardAndRefuse(image, reason, now);
+            throw discardAndRefuse(imageId, reason);
         });
 
         // 4. the commit point. Replacing the image comes first: it locks the profile row, so of two commits of one
@@ -111,9 +111,9 @@ public class CommitImageUploadService implements CommitImageUploadUseCase {
             }
             pending.lockPending(userId, imageId)
                     .orElseThrow(() -> new ImageUploadRejectedException(Reason.UPLOAD_NOT_FOUND));
-            pending.delete(imageId);
+            pending.markCurrent(imageId); // the row stays until the ticket closes: its upload may be repeated
             pending.discardPending(userId, slot); // the tickets that lost: their uploads may still arrive
-            replaced.ifPresent(old -> pending.discard(new OwnedImage(userId, slot, old), now));
+            replaced.ifPresent(old -> pending.retire(new OwnedImage(userId, slot, old), now));
             return replaced;
         });
         if (previous.filter(imageId::equals).isPresent()) {
@@ -130,12 +130,12 @@ public class CommitImageUploadService implements CommitImageUploadUseCase {
     }
 
     /**
-     * Retires the rejected file: records in the ledger that its key is due for deletion, which the sweeper carries out,
-     * and returns the refusal for the caller to throw. The ledger write happens here, before the throw, so call it only
+     * Retires the rejected file: its ticket can no longer be committed and the sweeper deletes the key once the ticket is
+     * closed. Returns the refusal for the caller to throw. The ledger write happens here, before the throw, so call it only
      * on the way out.
      */
-    private ImageUploadRejectedException discardAndRefuse(OwnedImage image, Reason reason, Instant now) {
-        pending.discard(image, now);
+    private ImageUploadRejectedException discardAndRefuse(ImageId imageId, Reason reason) {
+        pending.discard(imageId);
         return new ImageUploadRejectedException(reason);
     }
 

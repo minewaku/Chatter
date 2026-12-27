@@ -7,6 +7,7 @@ import com.minewaku.chatter.profile.profile.internal.application.command.SweepPe
 import com.minewaku.chatter.profile.profile.internal.application.command.SweepPolicy;
 import com.minewaku.chatter.profile.profile.internal.application.fakes.FakeImageStorage;
 import com.minewaku.chatter.profile.profile.internal.application.fakes.FakePendingUploads;
+import com.minewaku.chatter.profile.profile.internal.application.fakes.FakeProfileStore;
 import com.minewaku.chatter.profile.profile.internal.application.fakes.ImageIds;
 import com.minewaku.chatter.profile.profile.internal.application.fakes.RecordingTransactionManager;
 import com.minewaku.chatter.profile.profile.internal.application.fakes.TestClock;
@@ -24,29 +25,30 @@ class SweepPendingUploadsServiceTest {
 
     private final TestClock clock = TestClock.at("2026-11-04T10:00:00Z");
     private final FakeImageStorage storage = new FakeImageStorage();
+    private final FakeProfileStore profiles = new FakeProfileStore();
     private final FakePendingUploads ledger = new FakePendingUploads();
     private final RecordingTransactionManager transactions = new RecordingTransactionManager();
 
     private SweepPendingUploadsService service(int batchSize) {
         return new SweepPendingUploadsService(
-                storage, ledger, new SweepPolicy(batchSize, Duration.ofMinutes(5)), clock, transactions.template());
+                storage, profiles, ledger, new SweepPolicy(batchSize, Duration.ofMinutes(5)), clock, transactions.template());
     }
 
     private OwnedImage image(int n, ImageSlot slot) {
         return new OwnedImage(USER, slot, ImageIds.at(n));
     }
 
-    private void discard(int n, Instant deleteAfter) {
+    private void retired(int n, Instant deleteAfter) {
         OwnedImage image = image(n, ImageSlot.AVATAR);
         storage.upload(image, new byte[10], "image/png");
-        ledger.discard(image, deleteAfter);
+        ledger.retire(image, deleteAfter);
     }
 
     @Test
     void deletesDueKeysAndTheirRowsAndLeavesTheOthers() {
-        discard(1, clock.instant().minusSeconds(60));
-        discard(2, clock.instant());
-        discard(3, clock.instant().plusSeconds(60));
+        retired(1, clock.instant().minusSeconds(60));
+        retired(2, clock.instant());
+        retired(3, clock.instant().plusSeconds(60));
 
         var result = service(10).handle(new Command());
 
@@ -74,8 +76,41 @@ class SweepPendingUploadsServiceTest {
     }
 
     @Test
+    void anImageItsProfileHoldsKeepsItsFileAndLosesOnlyItsRow() {
+        OwnedImage image = image(1, ImageSlot.AVATAR);
+        storage.upload(image, new byte[10], "image/png");
+        ledger.insert(PendingUpload.issue(image, clock.instant(), Duration.ofMinutes(5), Duration.ofMinutes(10)));
+        ledger.markCurrent(image.imageId());
+        profiles.replaceImage(USER, ImageSlot.AVATAR, image.imageId(), clock.instant());
+        clock.advance(Duration.ofMinutes(15));
+
+        var result = service(10).handle(new Command());
+
+        assertThat(result.kept()).isEqualTo(1);
+        assertThat(result.deleted()).isZero();
+        assertThat(storage.objects).containsKey(image);
+        assertThat(ledger.rows).isEmpty();
+    }
+
+    @Test
+    void aFileSentAgainThroughAnOpenTicketAfterItsImageWasRetiredIsStillDeleted() {
+        OwnedImage image = image(1, ImageSlot.AVATAR);
+        ledger.insert(PendingUpload.issue(image, clock.instant(), Duration.ofMinutes(5), Duration.ofMinutes(10)));
+        ledger.markCurrent(image.imageId());
+        ledger.retire(image, clock.instant());
+
+        service(10).handle(new Command());
+        storage.upload(image, new byte[10], "image/png"); // the signed address still works
+        clock.advance(Duration.ofMinutes(15));
+        service(10).handle(new Command());
+
+        assertThat(storage.objects).isEmpty();
+        assertThat(ledger.rows).isEmpty();
+    }
+
+    @Test
     void aKeyThatIsAlreadyGoneStillClearsItsRow() {
-        ledger.discard(image(1, ImageSlot.AVATAR), clock.instant());
+        ledger.retire(image(1, ImageSlot.AVATAR), clock.instant());
 
         var result = service(10).handle(new Command());
 
@@ -87,8 +122,8 @@ class SweepPendingUploadsServiceTest {
     void aFailingDeleteIsPostponedAndDoesNotHoldUpTheRowsBehindIt() {
         OwnedImage stubborn = image(1, ImageSlot.AVATAR);
         storage.upload(stubborn, new byte[10], "image/png");
-        ledger.discard(stubborn, clock.instant().minusSeconds(120));
-        discard(2, clock.instant().minusSeconds(60));
+        ledger.retire(stubborn, clock.instant().minusSeconds(120));
+        retired(2, clock.instant().minusSeconds(60));
         FakeImageStorage flaky = new FakeImageStorage() {
             @Override
             public void delete(OwnedImage image) {
@@ -101,6 +136,7 @@ class SweepPendingUploadsServiceTest {
 
         var result = new SweepPendingUploadsService(
                         flaky,
+                        profiles,
                         ledger,
                         new SweepPolicy(10, Duration.ofMinutes(5)),
                         clock,
@@ -118,7 +154,7 @@ class SweepPendingUploadsServiceTest {
     void aPostponedKeyIsRetriedOnceItsNewTimeComes() {
         OwnedImage stubborn = image(1, ImageSlot.AVATAR);
         storage.upload(stubborn, new byte[10], "image/png");
-        ledger.discard(stubborn, clock.instant());
+        ledger.retire(stubborn, clock.instant());
         storage.failDeletes = true;
         service(10).handle(new Command());
         storage.failDeletes = false;
@@ -132,9 +168,9 @@ class SweepPendingUploadsServiceTest {
 
     @Test
     void aRunHandlesNoMoreThanTheBatchSize() {
-        discard(1, clock.instant());
-        discard(2, clock.instant());
-        discard(3, clock.instant());
+        retired(1, clock.instant());
+        retired(2, clock.instant());
+        retired(3, clock.instant());
 
         var result = service(2).handle(new Command());
 

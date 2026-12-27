@@ -173,7 +173,7 @@ sequenceDiagram
 |---|---|---|
 | 409 `upload_incomplete` | The file has not arrived | Finish the upload, then commit again |
 | 410 `upload_expired` | The ticket expired | Ask for a new ticket |
-| 422 `image_rejected` | The file is not acceptable; it is deleted and the ticket is gone | Choose another file |
+| 422 `image_rejected` | The file is not acceptable; the ticket is gone and the file is deleted once the ticket would have closed | Choose another file |
 | 404 `not_found` | No such ticket for this caller | Ask for a new ticket |
 | 503 `service_unavailable` | Storage could not be reached; nothing changed | Commit again later |
 
@@ -210,12 +210,17 @@ Tables in the `profile` schema:
 | Table | Holds |
 |---|---|
 | `profile` | one row per user who saved something: display name, bio, `avatar_image_id`, `banner_image_id` |
-| `pending_upload` | every key the service authorized or retired that is not a profile's current image |
+| `pending_upload` | every key the service authorized or retired, until it is deleted or is a profile's image with a closed ticket |
 
-The commit path never deletes from storage. A key that stops being wanted (a refused file, a replaced or removed image,
+The commit path never deletes from storage; only the sweeper and an image removal do. A key that stops being wanted (a refused file, a replaced or removed image,
 an abandoned ticket) gets a `delete_after` time in `pending_upload`, and the sweeper, every minute, deletes due keys in
 batches and retries a failed delete 5 minutes later. The grace period keeps a slow upload from being deleted while it
 is still under way.
+
+A signed upload address cannot be revoked, so a file deleted early could be sent again and never be found. No row is
+therefore due before `ticket_closed_at`, the ticket's expiry plus the grace (15 minutes after it was issued by default).
+The row of a committed image stays until then too; the sweeper finds the profile holding the image and removes only the
+row. `DELETE /@me/images/{slot}` still deletes the file at once, and the sweeper deletes it again after the close.
 
 ## Errors
 

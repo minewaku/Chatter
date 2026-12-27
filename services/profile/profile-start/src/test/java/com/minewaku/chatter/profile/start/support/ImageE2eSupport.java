@@ -107,6 +107,17 @@ public abstract class ImageE2eSupport extends StartTestSupport {
                 .single();
     }
 
+    /** Makes every ticket of the user long closed, so the sweeper may handle their rows now. */
+    protected void closeTickets(long user) {
+        jdbc.sql("""
+                        UPDATE pending_upload
+                        SET ticket_closed_at = now() - interval '1 second', delete_after = now() - interval '1 second'
+                        WHERE user_id = :id
+                        """)
+                .param("id", user)
+                .update();
+    }
+
     private static String notice(String eventId, long userId) {
         return "{\"eventId\":\"" + eventId + "\",\"userId\":\"" + userId + "\",\"occurredAt\":\"2026-10-29T08:15:30Z\"}";
     }

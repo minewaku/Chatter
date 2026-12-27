@@ -17,14 +17,14 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * The upload ledger in PostgreSQL. A row with an expiry is a pending ticket and one without is a key waiting to be
- * deleted; there is no limit on pending tickets per user. {@code lockNextDue} skips rows another worker holds, so sweepers on
+ * The upload ledger in PostgreSQL. A row with an expiry is a pending ticket and one without only waits for the
+ * sweeper. Every statement keeps {@code delete_after >= ticket_closed_at}. There is no limit on pending tickets per user. {@code lockNextDue} skips rows another worker holds, so sweepers on
  * several instances never share a row.
  */
 @Component
 public class JdbcPendingUploadRepository implements PendingUploadRepository {
 
-    private static final String COLUMNS = "image_id, user_id, slot, expires_at, delete_after";
+    private static final String COLUMNS = "image_id, user_id, slot, expires_at, ticket_closed_at, delete_after";
 
     private final JdbcClient jdbc;
 
@@ -57,29 +57,50 @@ public class JdbcPendingUploadRepository implements PendingUploadRepository {
     @Override
     public void insert(PendingUpload upload) {
         jdbc.sql("""
-                        INSERT INTO pending_upload (image_id, user_id, slot, expires_at, delete_after, created_at)
-                        VALUES (:imageId, :userId, :slot, :expiresAt, :deleteAfter, now())
+                        INSERT INTO pending_upload
+                            (image_id, user_id, slot, expires_at, ticket_closed_at, delete_after, created_at)
+                        VALUES (:imageId, :userId, :slot, :expiresAt, :ticketClosedAt, :deleteAfter, now())
                         """)
                 .param("imageId", upload.image().imageId().value())
                 .param("userId", upload.image().userId().value())
                 .param("slot", upload.image().slot().name())
                 .param("expiresAt", at(upload.expiresAt()))
+                .param("ticketClosedAt", at(upload.ticketClosedAt()))
                 .param("deleteAfter", at(upload.deleteAfter()))
                 .update();
     }
 
     @Override
-    public void discard(OwnedImage image, Instant deleteAfter) {
+    public void markCurrent(ImageId imageId) {
+        endTicket(imageId);
+    }
+
+    @Override
+    public void discard(ImageId imageId) {
+        endTicket(imageId);
+    }
+
+    /** No longer pending; still due when its ticket closes. What the sweeper does then depends on the profile. */
+    private void endTicket(ImageId imageId) {
+        jdbc.sql("UPDATE pending_upload SET expires_at = NULL WHERE image_id = :imageId")
+                .param("imageId", imageId.value())
+                .update();
+    }
+
+    @Override
+    public void retire(OwnedImage image, Instant now) {
         jdbc.sql("""
-                        INSERT INTO pending_upload (image_id, user_id, slot, expires_at, delete_after, created_at)
-                        VALUES (:imageId, :userId, :slot, NULL, :deleteAfter, now())
+                        INSERT INTO pending_upload
+                            (image_id, user_id, slot, expires_at, ticket_closed_at, delete_after, created_at)
+                        VALUES (:imageId, :userId, :slot, NULL, NULL, :now, :now)
                         ON CONFLICT (image_id) DO UPDATE
-                        SET expires_at = NULL, delete_after = :deleteAfter
+                        SET expires_at = NULL,
+                            delete_after = GREATEST(:now, COALESCE(pending_upload.ticket_closed_at, :now))
                         """)
                 .param("imageId", image.imageId().value())
                 .param("userId", image.userId().value())
                 .param("slot", image.slot().name())
-                .param("deleteAfter", at(deleteAfter))
+                .param("now", at(now))
                 .update();
     }
 
@@ -121,7 +142,11 @@ public class JdbcPendingUploadRepository implements PendingUploadRepository {
 
     @Override
     public void postpone(ImageId imageId, Instant deleteAfter) {
-        jdbc.sql("UPDATE pending_upload SET delete_after = :deleteAfter WHERE image_id = :imageId")
+        jdbc.sql("""
+                        UPDATE pending_upload
+                        SET delete_after = GREATEST(:deleteAfter, COALESCE(ticket_closed_at, :deleteAfter))
+                        WHERE image_id = :imageId
+                        """)
                 .param("deleteAfter", at(deleteAfter))
                 .param("imageId", imageId.value())
                 .update();
@@ -132,10 +157,15 @@ public class JdbcPendingUploadRepository implements PendingUploadRepository {
                 UserId.of(rs.getLong("user_id")),
                 ImageSlot.valueOf(rs.getString("slot")),
                 new ImageId(rs.getObject("image_id", UUID.class)));
-        OffsetDateTime expiresAt = rs.getObject("expires_at", OffsetDateTime.class);
         return new PendingUpload(
                 image,
-                expiresAt == null ? null : expiresAt.toInstant(),
-                rs.getObject("delete_after", OffsetDateTime.class).toInstant());
+                read(rs, "expires_at"),
+                read(rs, "ticket_closed_at"),
+                read(rs, "delete_after"));
+    }
+
+    private static Instant read(ResultSet rs, String column) throws SQLException {
+        OffsetDateTime value = rs.getObject(column, OffsetDateTime.class);
+        return value == null ? null : value.toInstant();
     }
 }

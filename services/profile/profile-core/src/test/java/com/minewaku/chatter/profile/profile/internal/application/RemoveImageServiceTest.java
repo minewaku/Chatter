@@ -14,6 +14,7 @@ import com.minewaku.chatter.profile.profile.internal.model.ImageSlot;
 import com.minewaku.chatter.profile.profile.internal.model.OwnedImage;
 import com.minewaku.chatter.profile.profile.internal.model.PendingUpload;
 import com.minewaku.chatter.profile.profile.internal.model.UserId;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 
 class RemoveImageServiceTest {
@@ -36,7 +37,7 @@ class RemoveImageServiceTest {
     }
 
     @Test
-    void removingEmptiesTheSlotAndDeletesTheKey() {
+    void removingEmptiesTheSlotAndDeletesTheKeyAndLeavesTheRowToTheSweeper() {
         holdAvatar();
 
         var result = service().handle(new Command(7, "AVATAR"));
@@ -44,7 +45,21 @@ class RemoveImageServiceTest {
         assertThat(result.removed()).isTrue();
         assertThat(profiles.getOrDefault(USER).imageIn(ImageSlot.AVATAR)).isNull();
         assertThat(storage.objects).isEmpty();
-        assertThat(ledger.rows).isEmpty();
+        assertThat(ledger.rows.get(AVATAR.imageId()).isDueAt(clock.instant())).isTrue();
+    }
+
+    @Test
+    void anImageRemovedWhileItsTicketIsOpenIsNotDueBeforeTheTicketCloses() {
+        holdAvatar();
+        PendingUpload ticket =
+                PendingUpload.issue(AVATAR, clock.instant(), Duration.ofMinutes(5), Duration.ofMinutes(10));
+        ledger.insert(ticket);
+        ledger.markCurrent(AVATAR.imageId());
+
+        service().handle(new Command(7, "AVATAR"));
+
+        assertThat(storage.objects).isEmpty();
+        assertThat(ledger.rows.get(AVATAR.imageId()).deleteAfter()).isEqualTo(ticket.ticketClosedAt());
     }
 
     @Test

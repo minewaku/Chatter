@@ -51,7 +51,7 @@ public class DeleteProfileService implements DeleteProfileUseCase {
 
     private void retire(UserId userId, ImageSlot slot, ImageId imageId, Instant now) {
         if (imageId != null) {
-            pending.discard(new OwnedImage(userId, slot, imageId), now);
+            pending.retire(new OwnedImage(userId, slot, imageId), now);
         }
     }
 }

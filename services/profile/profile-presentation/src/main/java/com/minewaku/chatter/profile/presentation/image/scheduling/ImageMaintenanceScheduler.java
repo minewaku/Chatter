@@ -25,8 +25,9 @@ public class ImageMaintenanceScheduler {
     public void sweepPendingUploads() {
         try {
             var result = sweep.handle(new SweepPendingUploadsUseCase.Command());
-            if (result.deleted() + result.failed() > 0) {
-                log.info("image sweep deleted={} failed={}", result.deleted(), result.failed());
+            if (result.deleted() + result.kept() + result.failed() > 0) {
+                log.info(
+                        "image sweep deleted={} kept={} failed={}", result.deleted(), result.kept(), result.failed());
             }
         } catch (Exception e) {
             log.error("image sweep failed", e);
