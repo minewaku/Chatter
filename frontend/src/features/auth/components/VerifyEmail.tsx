@@ -20,7 +20,7 @@ export function VerifyEmail() {
 
 function InboxTile() {
   return (
-    <span className="bg-info text-ink flex size-16 -rotate-6 items-center justify-center rounded-[1.25rem]">
+    <span className="bg-info text-ink flex size-16 -rotate-6 items-center justify-center rounded-[1.25rem] max-md:size-14 max-md:rounded-[1.125rem]">
       <Mail className="size-7.5" strokeWidth={2.2} aria-hidden />
     </span>
   );
@@ -83,7 +83,13 @@ export function ResendForm({ email = "" }: { email?: string }) {
         error={form.formState.errors.email?.message}
         {...form.register("email")}
       />
-      <Button type="submit" variant="info-outline" size="lg" className="w-full" disabled={resend.isPending}>
+      <Button
+        type="submit"
+        variant="info-outline"
+        size="lg"
+        className="w-full max-md:h-12.5"
+        disabled={resend.isPending}
+      >
         Send a new link
       </Button>
     </form>

@@ -12,7 +12,8 @@ import { resetPassword, signOut } from "../api";
 import { newPasswordSchema, type NewPasswordValues } from "../schemas";
 import { AuthField } from "./AuthField";
 
-const tileClass = "flex size-16 -rotate-6 items-center justify-center rounded-[1.25rem]";
+const tileClass =
+  "flex size-16 -rotate-6 items-center justify-center rounded-[1.25rem] max-md:size-14 max-md:rounded-[1.125rem]";
 
 /** `/reset-password?token=`: where the reset mail's button lands. Nothing happens until the form is sent. */
 export function ResetPassword() {
@@ -44,7 +45,11 @@ export function ResetPassword() {
   return (
     <>
       <AuthHeading title="Choose a new password">You will be signed out everywhere and sign in with it.</AuthHeading>
-      <form className="grid gap-5" noValidate onSubmit={form.handleSubmit((values) => reset.mutate(values))}>
+      <form
+        className="grid gap-5 max-md:gap-4.5"
+        noValidate
+        onSubmit={form.handleSubmit((values) => reset.mutate(values))}
+      >
         <FormAlert
           message={reset.isError && code !== "validation_failed" ? "Something went wrong. Try again." : undefined}
         />
@@ -64,7 +69,7 @@ export function ResetPassword() {
           error={errors.repeatPassword?.message}
           {...form.register("repeatPassword")}
         />
-        <Button type="submit" size="xl" className="mt-1 w-full" disabled={reset.isPending}>
+        <Button type="submit" size="xl" className="mt-1 w-full max-md:mt-0" disabled={reset.isPending}>
           {reset.isPending ? "Saving…" : "Set new password"}
           <ArrowRight className="size-4.5" strokeWidth={2.6} aria-hidden />
         </Button>
@@ -82,7 +87,7 @@ function PasswordChanged() {
       <div role="status">
         <AuthHeading title="Password changed">Sign in with your new password.</AuthHeading>
       </div>
-      <Button asChild size="lg" className="mt-1.5 w-full">
+      <Button asChild size="lg" className="mt-1.5 w-full max-md:h-12.5">
         <Link to={paths.login}>Sign in</Link>
       </Button>
     </>
@@ -98,7 +103,7 @@ function DeadLink() {
       <div role="status">
         <AuthHeading title="This link no longer works">Reset links work once and last 1 hour.</AuthHeading>
       </div>
-      <Button asChild size="lg" className="mt-1.5 w-full">
+      <Button asChild size="lg" className="mt-1.5 w-full max-md:h-12.5">
         <Link to={paths.forgotPassword}>Get a new link</Link>
       </Button>
       <AuthFooter question="Remembered it?" to={paths.login} action="Sign in" />

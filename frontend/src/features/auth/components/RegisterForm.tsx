@@ -88,7 +88,7 @@ export function RegisterForm() {
         error={errors.password?.message}
         {...form.register("password")}
       />
-      <Button type="submit" size="xl" className="mt-1 w-full" disabled={submit.isPending}>
+      <Button type="submit" size="xl" className="mt-1 w-full max-md:mt-0" disabled={submit.isPending}>
         {submit.isPending ? "Creating account…" : "Register"}
       </Button>
     </form>

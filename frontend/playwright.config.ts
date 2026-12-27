@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Desktop only, one fixed viewport so screenshots are comparable between runs.
+// One fixed desktop viewport so screenshots are comparable between runs; phone.spec.ts sets its own.
 export default defineConfig({
   testDir: "e2e",
   // the README screenshots run on their own: npm run screenshots

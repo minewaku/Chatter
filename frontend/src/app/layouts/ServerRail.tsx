@@ -14,7 +14,7 @@ export function ServerRail() {
   return (
     <nav
       aria-label="Guilds"
-      className="bg-surface-rail w-rail flex shrink-0 flex-col items-center gap-2.5 overflow-y-auto py-3.5"
+      className="bg-surface-rail w-rail flex shrink-0 flex-col items-center gap-2.5 overflow-y-auto py-3.5 max-md:w-18 max-md:py-3"
     >
       <RailItem label="Home" variant="home" to={paths.home} active={pathname === paths.home}>
         <BrandMark className="size-6.5" />

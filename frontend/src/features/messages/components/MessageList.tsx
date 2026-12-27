@@ -1,6 +1,7 @@
 import { Hash } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useDiscardFailed, useMessages } from "../api";
+import { cn } from "@/shared/lib/utils";
 import type { Message } from "../cache";
 import { toRows } from "../lib";
 import { useHistoryState } from "../store";
@@ -8,7 +9,7 @@ import { MessageItem } from "./MessageItem";
 
 function ChannelStart({ name }: { name: string }) {
   return (
-    <div className="flex flex-col gap-3 px-5 pt-8 pb-4">
+    <div className="flex flex-col gap-3 px-5 pt-8 pb-4 max-md:px-4">
       <div className="relative h-24 w-28" aria-hidden>
         <div className="bg-primary text-ink absolute top-3 left-0 flex size-19 -rotate-10 items-center justify-center rounded-3xl">
           <Hash className="size-10" strokeWidth={2.6} />
@@ -16,7 +17,7 @@ function ChannelStart({ name }: { name: string }) {
         <div className="bg-destructive absolute top-0 right-0 size-9 rotate-14 rounded-xl" />
         <div className="bg-info absolute right-3 bottom-0 size-5.5 rounded-md" />
       </div>
-      <h2 className="text-[2rem] font-bold tracking-tight">Welcome to #{name}</h2>
+      <h2 className="text-[2rem] font-bold tracking-tight break-words max-md:text-[1.75rem]">Welcome to #{name}</h2>
       <p className="text-muted-foreground text-ui">This is the start of the channel.</p>
     </div>
   );
@@ -128,7 +129,8 @@ export function MessageList({
       className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto"
       data-testid="message-list"
     >
-      <div className="flex flex-col py-4">
+      {/* on a phone the typing line, or the taller button back to the present, floats over the end */}
+      <div className={cn("flex flex-col py-4", hasPreviousPage ? "max-md:pb-19" : "max-md:pb-8.5")}>
         <div ref={top} />
         {history.isPending ? (
           <p className="text-muted-foreground px-5 py-8 text-sm">Loading messages…</p>
@@ -147,7 +149,7 @@ export function MessageList({
         <ol aria-label={`Messages in #${channelName}`} className="flex flex-col">
           {rows.map((row) =>
             row.kind === "day" ? (
-              <li key={row.key} className="flex items-center gap-3 px-5 py-2" aria-label={row.label}>
+              <li key={row.key} className="flex items-center gap-3 px-5 py-2 max-md:px-4" aria-label={row.label}>
                 <span className="bg-border h-px flex-1" />
                 <span className="bg-primary text-ink rounded-full px-2.5 py-[3px] text-[0.6875rem] font-bold tracking-[0.06em] uppercase">
                   {row.label}

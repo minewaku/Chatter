@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useSession } from "@/shared/api/session";
+import { useIsPhone } from "@/shared/hooks/useIsPhone";
 import { type SendInput, useJumpToPresent, useMessages, useSendMessage } from "../api";
 import type { Message } from "../cache";
 import { Composer } from "./Composer";
@@ -19,6 +20,7 @@ export function ChannelMessages({
 }) {
   const [replyTo, setReplyTo] = useState<Message | undefined>();
   const [editingId, setEditingId] = useState<string>();
+  const phone = useIsPhone();
   const composer = useRef<HTMLTextAreaElement>(null);
   const self = useSession((s) => s.userId);
   const history = useMessages(channelId);
@@ -38,10 +40,12 @@ export function ChannelMessages({
     setEditingId(last.id);
     return true;
   };
+  // on a phone the focus would open the keyboard, which nobody asked for
+  const focusComposer = () => !phone && composer.current?.focus();
   // when an edit ends the keyboard goes back to the composer
   const changeEditing = (messageId: string | undefined) => {
     setEditingId(messageId);
-    if (!messageId) composer.current?.focus();
+    if (!messageId) focusComposer();
   };
   const retry = (message: Message) =>
     message.nonce &&
@@ -60,7 +64,7 @@ export function ChannelMessages({
         ownerId={ownerId}
         viewerIsOwner={viewerIsOwner}
         onReply={setReplyTo}
-        onReacted={() => composer.current?.focus()}
+        onReacted={focusComposer}
         onRetry={retry}
         editingId={editingId}
         onEditingChange={changeEditing}

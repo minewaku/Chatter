@@ -38,7 +38,12 @@ function EmojiTabs({ reactions }: { reactions: Reaction[] }) {
         className="scroll-px-21 [scrollbar-width:none] overflow-x-auto"
       >
         {reactions.map(({ emoji = "", count = 0 }) => (
-          <TabsTrigger key={emoji} value={emoji} aria-label={`${emoji} ${count}`} className="flex-none px-3.5">
+          <TabsTrigger
+            key={emoji}
+            value={emoji}
+            aria-label={`${emoji} ${count}`}
+            className="flex-none px-3.5 max-md:px-4"
+          >
             <span className="font-emoji text-lg leading-none">{emoji}</span>
             {count}
           </TabsTrigger>
@@ -87,10 +92,10 @@ function ReactionUserRow({
   const name = useDisplayName(userId);
   return (
     <li
-      className="group hover:bg-muted focus-within:bg-muted flex h-12 shrink-0 items-center gap-3 rounded-lg px-2"
+      className="group hover:bg-muted focus-within:bg-muted flex h-12 shrink-0 items-center gap-3 rounded-lg px-2 max-md:h-14 max-md:text-base"
       data-testid="reaction-user"
     >
-      <UserAvatar userId={userId} />
+      <UserAvatar userId={userId} className="max-md:size-9.5" />
       <span className={cn("min-w-0 flex-1 truncate font-semibold", nameTintFor(userId))}>{name}</span>
       {onRemove && (
         <Button
@@ -99,7 +104,7 @@ function ReactionUserRow({
           disabled={pending}
           aria-label={`Remove ${name}’s reaction`}
           onClick={onRemove}
-          className="h-8 px-3 text-[0.8125rem] opacity-0 shadow-none group-hover:opacity-100 focus-visible:opacity-100 group-hover:disabled:opacity-50"
+          className="max-md:border-destructive-border max-md:bg-destructive-surface max-md:text-pink-soft h-8 px-3 text-[0.8125rem] opacity-0 shadow-none group-hover:opacity-100 focus-visible:opacity-100 group-hover:disabled:opacity-50 max-md:h-11 max-md:rounded-xl max-md:border-2 max-md:text-sm max-md:opacity-100"
         >
           <X strokeWidth={2.6} /> Remove
         </Button>
@@ -142,7 +147,10 @@ function ReactionUsers({
   return (
     <div className="flex flex-col gap-4.5">
       <FormAlert message={remove.isError ? "Could not remove the reaction. Try again." : undefined} />
-      <ul aria-label="People who reacted" className="-mx-2 flex h-62 flex-col gap-0.5 overflow-y-auto">
+      <ul
+        aria-label="People who reacted"
+        className="-mx-2 flex h-62 flex-col gap-0.5 overflow-y-auto max-md:h-56 max-md:gap-0"
+      >
         {list.data?.pages
           .flatMap((page) => page.userIds)
           .map((userId) => (
@@ -207,7 +215,7 @@ export function ReactionsDialog({
       <DialogContent className="grid-cols-1 gap-4.5">
         <DialogHeader icon={<Smile strokeWidth={2.4} />} tone="warning">
           <DialogTitle>Reactions</DialogTitle>
-          <DialogDescription className="truncate">
+          <DialogDescription className="truncate max-md:line-clamp-3 max-md:whitespace-normal">
             <strong className={cn("font-semibold", nameTintFor(message.authorId))}>{author}</strong>{" "}
             {message.content || "attachment"}
           </DialogDescription>

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { cn } from "@/shared/lib/utils";
 import { toast } from "@/shared/lib/toast";
 import { paths } from "@/shared/paths";
-import { Button } from "@/shared/ui/button";
+import { Button, phoneButtonClass } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { FormAlert } from "@/shared/ui/form-field";
 import { Label } from "@/shared/ui/label";
@@ -44,7 +44,14 @@ function CopyButton({ text }: { text: string }) {
     setTimeout(() => setCopied(false), 1500);
   };
   return (
-    <Button type="button" variant="info" size="icon-sm" aria-label="Copy invite link" onClick={() => void copy()}>
+    <Button
+      type="button"
+      variant="info"
+      size="icon-sm"
+      className="max-md:size-11 max-md:rounded-xl"
+      aria-label="Copy invite link"
+      onClick={() => void copy()}
+    >
       {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
     </Button>
   );
@@ -58,12 +65,22 @@ function InviteRow({ guildId, invite }: { guildId: string; invite: Invite }) {
   const expires = invite.expiresAt ? `expires ${new Date(invite.expiresAt).toLocaleString()}` : "never expires";
   return (
     <li
-      className={cn("flex items-center gap-2.5 rounded-lg px-3 py-2.5", usable && "bg-background")}
+      className={cn(
+        "flex items-center gap-2.5 rounded-lg px-3 py-2.5 max-md:min-h-16 max-md:gap-1.5 max-md:rounded-xl max-md:py-1.5 max-md:pr-2 max-md:pl-3.5",
+        usable ? "bg-background" : "max-md:bg-background",
+      )}
       data-testid="invite-row"
     >
       <div className="min-w-0 flex-1">
-        <div className={cn("text-ui font-mono", !usable && "text-faint-foreground line-through")}>{code}</div>
-        <div className="text-muted-foreground mt-0.5 text-xs">
+        <div
+          className={cn(
+            "text-ui font-mono wrap-anywhere max-md:font-semibold",
+            !usable && "text-faint-foreground line-through",
+          )}
+        >
+          {code}
+        </div>
+        <div className="text-muted-foreground mt-0.5 text-xs max-md:text-[0.8125rem]">
           {uses} · {usable ? expires : "no longer usable"}
         </div>
       </div>
@@ -72,7 +89,7 @@ function InviteRow({ guildId, invite }: { guildId: string; invite: Invite }) {
         type="button"
         variant="ghost"
         size="icon-sm"
-        className="bg-muted text-pink-soft hover:text-pink-soft"
+        className="bg-muted text-pink-soft hover:text-pink-soft max-md:size-11 max-md:rounded-xl max-md:bg-transparent"
         aria-label={`Revoke invite ${code}`}
         disabled={revoke.isPending}
         onClick={() =>
@@ -139,6 +156,7 @@ export function InviteDialog({
         <Button
           type="button"
           size="lg"
+          className={phoneButtonClass}
           disabled={create.isPending}
           onClick={() => create.mutate({ expiresInSeconds: expiry || undefined, maxUses: maxUses || undefined })}
         >
@@ -155,11 +173,13 @@ export function InviteDialog({
         )}
 
         <div className="grid min-w-0 gap-2">
-          <div className="text-faint-foreground text-[0.6875rem] font-bold tracking-[0.08em] uppercase">Invites</div>
+          <div className="text-faint-foreground text-[0.6875rem] font-bold tracking-[0.08em] uppercase max-md:text-xs">
+            Invites
+          </div>
           {invites.isPending ? (
             <p className="text-muted-foreground text-sm">Loading…</p>
           ) : invites.data?.length ? (
-            <ul className="grid max-h-56 gap-1 overflow-y-auto">
+            <ul className="grid gap-1 max-md:gap-2 md:max-h-56 md:overflow-y-auto">
               {invites.data.map((invite) => (
                 <InviteRow key={invite.code} guildId={guildId} invite={invite} />
               ))}

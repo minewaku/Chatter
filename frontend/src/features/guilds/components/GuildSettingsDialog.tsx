@@ -9,9 +9,10 @@ import { paths } from "@/shared/paths";
 import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
 import { useSession } from "@/shared/api/session";
 import { toast } from "@/shared/lib/toast";
-import { Button } from "@/shared/ui/button";
+import { Button, phoneButtonClass } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import { phoneSaveBarClass } from "@/shared/ui/dialog-parts";
 import { FieldError, FormAlert, FormField } from "@/shared/ui/form-field";
 import { ImageCropDialog } from "@/shared/ui/image-crop-dialog";
 import { Label } from "@/shared/ui/label";
@@ -70,19 +71,26 @@ function IconPicker({ guild }: { guild: Guild }) {
         : undefined);
 
   return (
-    <div className="bg-background flex items-center gap-4.5 rounded-2xl p-4">
-      <div className="rounded-squircle flex size-20 shrink-0 -rotate-6 items-center justify-center overflow-hidden">
+    <div className="bg-background flex items-center gap-4.5 rounded-2xl p-4 max-md:gap-4 max-md:bg-transparent max-md:p-0">
+      <div className="rounded-squircle flex size-20 shrink-0 -rotate-6 items-center justify-center overflow-hidden max-md:size-21 max-md:rotate-0">
         <GuildIcon guild={guild} className="text-[1.75rem]" />
       </div>
       <div className="grid gap-2">
         <div className="flex gap-2">
-          <Button type="button" variant="info" disabled={setIcon.isPending} onClick={() => input.current?.click()}>
+          <Button
+            type="button"
+            variant="info"
+            className="max-md:bg-secondary max-md:text-foreground max-md:text-ui max-md:h-11 max-md:rounded-xl"
+            disabled={setIcon.isPending}
+            onClick={() => input.current?.click()}
+          >
             <ImageUp /> {setIcon.isPending ? "Uploading…" : "Upload icon"}
           </Button>
           {guild.iconId && (
             <Button
               type="button"
               variant="ghost"
+              className="max-md:h-11 max-md:px-3"
               disabled={removeIcon.isPending}
               onClick={() => removeIcon.mutate(undefined, { onSuccess: () => toast.success("Guild icon removed") })}
             >
@@ -136,9 +144,13 @@ function OverviewTab({ guild }: { guild: Guild }) {
   );
   const { errors, isDirty } = form.formState;
   return (
-    <div className="grid gap-4.5">
+    <div className="grid gap-4.5 max-md:flex max-md:flex-1 max-md:shrink-0 max-md:flex-col max-md:gap-5">
       <IconPicker guild={guild} />
-      <form className="grid gap-4.5" noValidate onSubmit={submit}>
+      <form
+        className="grid gap-4.5 max-md:flex max-md:flex-1 max-md:flex-col max-md:gap-5"
+        noValidate
+        onSubmit={submit}
+      >
         <FormAlert message={update.isError ? guildErrorMessage(update.error) : undefined} />
         <FormField
           id="settings-guild-name"
@@ -157,8 +169,8 @@ function OverviewTab({ guild }: { guild: Guild }) {
           />
           {errors.description?.message && <FieldError>{errors.description.message}</FieldError>}
         </div>
-        <div className="flex justify-end">
-          <Button type="submit" size="lg" disabled={!isDirty || update.isPending}>
+        <div className={`flex justify-end ${phoneSaveBarClass}`}>
+          <Button type="submit" size="lg" className={phoneButtonClass} disabled={!isDirty || update.isPending}>
             {update.isPending ? "Saving…" : "Save changes"}
           </Button>
         </div>
@@ -173,19 +185,25 @@ function BansTab({ guildId }: { guildId: string }) {
   if (bans.isPending) return <p className="text-muted-foreground text-sm">Loading…</p>;
   if (!bans.data?.length) return <p className="text-muted-foreground text-sm">Nobody is banned.</p>;
   return (
-    <ul className="grid max-h-80 gap-1.5 overflow-y-auto">
+    <ul className="grid gap-1.5 max-md:shrink-0 max-md:gap-2 max-md:pb-5 md:max-h-80 md:overflow-y-auto">
       {bans.data.map((ban) => (
-        <li key={ban.userId} className="bg-background flex items-center gap-3 rounded-lg px-3 py-2.5">
-          <UserAvatar userId={ban.userId} className="size-9" />
+        <li
+          key={ban.userId}
+          className="bg-background flex items-center gap-3 rounded-lg px-3 py-2.5 max-md:min-h-16 max-md:rounded-2xl max-md:py-2 max-md:pr-2.5 max-md:pl-3.5"
+        >
+          <UserAvatar userId={ban.userId} className="size-9 max-md:size-9.5" />
           <div className="min-w-0 flex-1">
-            <div className="text-ui truncate font-semibold">
+            <div className="text-ui truncate font-semibold max-md:text-base">
               <UserName userId={ban.userId} />
             </div>
-            <div className="text-muted-foreground truncate text-xs">{ban.reason || "No reason given"}</div>
+            <div className="text-muted-foreground truncate text-xs max-md:text-[0.8125rem]">
+              {ban.reason || "No reason given"}
+            </div>
           </div>
           <Button
             variant="secondary"
             size="sm"
+            className="max-md:h-11 max-md:rounded-xl max-md:px-4 max-md:font-bold"
             disabled={unban.isPending}
             onClick={() => {
               const userId = ban.userId;
@@ -227,14 +245,16 @@ function OwnershipTab({ guild, onClose }: { guild: Guild; onClose: () => void })
   const remove = useDeleteGuild(guildId);
 
   return (
-    <div className="grid gap-4">
-      <section className="bg-background grid gap-3 rounded-2xl p-4.5">
+    <div className="grid gap-4 max-md:shrink-0 max-md:gap-5 max-md:pb-5">
+      <section className="bg-background max-md:bg-ink grid gap-3 rounded-2xl p-4.5 max-md:gap-3.5 max-md:px-4">
         <h3 className="text-[1.0625rem] font-bold">Transfer ownership</h3>
-        <p className="text-muted-foreground text-sm">The new owner gets every owner right; you stay a member.</p>
-        <div className="flex gap-2.5">
+        <p className="text-muted-foreground text-sm max-md:-mt-2.5">
+          The new owner gets every owner right; you stay a member.
+        </p>
+        <div className="flex gap-2.5 max-md:flex-col max-md:gap-3.5">
           <NativeSelect
             aria-label="New owner"
-            className="bg-popover flex-1"
+            className="bg-popover max-md:bg-background flex-1 max-md:flex-none"
             value={target}
             onChange={(e) => setTarget(e.target.value)}
           >
@@ -243,19 +263,29 @@ function OwnershipTab({ guild, onClose }: { guild: Guild; onClose: () => void })
               <MemberOption key={m.userId} userId={m.userId ?? ""} />
             ))}
           </NativeSelect>
-          <Button variant="owner-outline" className="h-11.5" disabled={!target} onClick={() => setConfirm("transfer")}>
+          <Button
+            variant="owner-outline"
+            className={`h-11.5 ${phoneButtonClass}`}
+            disabled={!target}
+            onClick={() => setConfirm("transfer")}
+          >
             Transfer
           </Button>
         </div>
       </section>
-      <section className="bg-destructive-surface border-destructive-border flex items-center gap-4 rounded-2xl border p-4.5">
+      <section className="bg-destructive-surface border-destructive-border flex items-center gap-4 rounded-2xl border p-4.5 max-md:flex-col max-md:items-stretch max-md:gap-3.5 max-md:px-4">
         <div className="grid flex-1 gap-1.5">
           <h3 className="text-pink-soft text-[1.0625rem] font-bold">Delete guild</h3>
           <p className="text-destructive-surface-foreground text-sm">
             Deletes every channel and message. This cannot be undone.
           </p>
         </div>
-        <Button variant="destructive" size="lg" onClick={() => setConfirm("delete")}>
+        <Button
+          variant="destructive"
+          size="lg"
+          className={`${phoneButtonClass} max-md:shadow-none`}
+          onClick={() => setConfirm("delete")}
+        >
           <Trash2 /> Delete guild
         </Button>
       </section>
@@ -326,7 +356,7 @@ export function GuildSettingsDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="content-start sm:max-w-150">
+      <DialogContent phone="screen" className="content-start md:max-w-150">
         <DialogHeader icon={<SlidersHorizontal />} tone="violet">
           <DialogTitle>Guild settings</DialogTitle>
           <DialogDescription>{guild.name}</DialogDescription>

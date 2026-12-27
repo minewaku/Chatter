@@ -1,4 +1,4 @@
-import { Hash, Plus, SlidersHorizontal } from "lucide-react";
+import { Hash, Pencil, Plus, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { NavLink } from "react-router";
 import { paths } from "@/shared/paths";
@@ -8,8 +8,11 @@ import { Button } from "@/shared/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import { CreateChannelDialog, EditChannelDialog } from "./ChannelDialog";
 
-/** The guild's channels in the sidebar; the owner can add channels and edit each one. */
-export function ChannelList({ guild }: { guild: Guild }) {
+/**
+ * The guild's channels in the sidebar; the owner can add channels and edit each one. `onOpenChannel` runs when one is
+ * chosen or created, so that a drawer around the list can close.
+ */
+export function ChannelList({ guild, onOpenChannel }: { guild: Guild; onOpenChannel?: () => void }) {
   const guildId = guild.id ?? "";
   const isOwner = useIsGuildOwner(guild);
   const [creating, setCreating] = useState(false);
@@ -18,14 +21,14 @@ export function ChannelList({ guild }: { guild: Guild }) {
 
   return (
     <>
-      <div className="text-faint-foreground flex items-center pt-2 pr-1 pb-1.5 pl-2 text-[0.6875rem] font-bold tracking-[0.08em] uppercase">
+      <div className="text-faint-foreground flex items-center pt-2 pr-1 pb-1.5 pl-2 text-[0.6875rem] font-bold tracking-[0.08em] uppercase max-md:h-11 max-md:py-0 max-md:pr-0 max-md:pl-2.5 max-md:text-xs">
         <span className="flex-1">Channels</span>
         {isOwner && (
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
                 size="icon-xs"
-                className="size-6.5 shadow-none"
+                className="max-md:text-label-foreground size-6.5 shadow-none max-md:size-11 max-md:rounded-xl max-md:bg-transparent max-md:[&_svg]:size-4.5!"
                 aria-label="Create channel"
                 onClick={() => setCreating(true)}
               >
@@ -43,11 +46,13 @@ export function ChannelList({ guild }: { guild: Guild }) {
             <li key={channel.id} className="group relative">
               <NavLink
                 to={paths.channel(guildId, channel.id)}
+                onClick={onOpenChannel}
                 className={({ isActive }) =>
                   cn(
-                    "text-muted-foreground hover:bg-muted hover:text-foreground text-ui flex items-center gap-2 rounded-md px-2.5 py-2",
-                    isActive && "bg-secondary hover:bg-secondary [&>svg]:text-primary font-semibold text-white",
-                    isOwner && "pr-10",
+                    "text-muted-foreground hover:bg-muted hover:text-foreground text-ui flex items-center gap-2 rounded-md px-2.5 py-2 max-md:h-11.5 max-md:gap-2.5 max-md:rounded-xl max-md:text-base max-md:font-medium",
+                    isActive &&
+                      "bg-secondary hover:bg-secondary [&>svg]:text-primary font-semibold text-white max-md:font-semibold",
+                    isOwner && "pr-10 max-md:pr-12",
                   )
                 }
               >
@@ -59,10 +64,11 @@ export function ChannelList({ guild }: { guild: Guild }) {
                   variant="ghost"
                   size="icon-xs"
                   aria-label={`Edit channel ${channel.name}`}
-                  className="absolute top-1/2 right-1.5 -translate-y-1/2 opacity-0 group-hover:opacity-100 group-has-[[aria-current=page]]:opacity-100 focus-visible:opacity-100"
+                  className="max-md:text-faint-foreground absolute top-1/2 right-1.5 -translate-y-1/2 opacity-0 group-hover:opacity-100 group-has-[[aria-current=page]]:opacity-100 focus-visible:opacity-100 max-md:right-0 max-md:size-11 max-md:rounded-xl max-md:opacity-100"
                   onClick={() => setEditing(channel)}
                 >
-                  <SlidersHorizontal />
+                  <SlidersHorizontal className="max-md:hidden" />
+                  <Pencil className="size-4 md:hidden" />
                 </Button>
               )}
             </li>
@@ -71,7 +77,7 @@ export function ChannelList({ guild }: { guild: Guild }) {
       </ul>
       {isOwner && (
         <>
-          <CreateChannelDialog guildId={guildId} open={creating} onOpenChange={setCreating} />
+          <CreateChannelDialog guildId={guildId} open={creating} onOpenChange={setCreating} onCreated={onOpenChannel} />
           {editing && <EditChannelDialog channel={editing} open onOpenChange={(open) => !open && setEditing(null)} />}
         </>
       )}

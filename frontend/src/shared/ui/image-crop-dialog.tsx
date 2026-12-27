@@ -2,7 +2,7 @@ import { Crop, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useState } from "react";
 import Cropper, { type Area } from "react-easy-crop";
 import { cropImage } from "@/shared/lib/crop-image";
-import { Button } from "@/shared/ui/button";
+import { Button, phoneButtonClass } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { FormAlert } from "@/shared/ui/form-field";
 
@@ -77,7 +77,7 @@ export function ImageCropDialog({
   return (
     <Dialog open={!!file} onOpenChange={(open) => !open && onCancel()}>
       <DialogContent
-        className="content-start sm:max-w-130"
+        className="content-start md:max-w-130"
         onAnimationEnd={(e) => e.target === e.currentTarget && setSettled(true)}
       >
         <DialogHeader icon={<Crop />} tone="info">
@@ -109,6 +109,7 @@ export function ImageCropDialog({
             type="button"
             variant="ghost"
             size="icon-sm"
+            className="max-md:size-11"
             aria-label="Zoom out"
             disabled={zoom <= MIN_ZOOM}
             onClick={() => zoomBy(-ZOOM_STEP)}
@@ -129,6 +130,7 @@ export function ImageCropDialog({
             type="button"
             variant="ghost"
             size="icon-sm"
+            className="max-md:size-11"
             aria-label="Zoom in"
             disabled={zoom >= MAX_ZOOM}
             onClick={() => zoomBy(ZOOM_STEP)}
@@ -139,10 +141,15 @@ export function ImageCropDialog({
         </div>
         <FormAlert message={error} />
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={onCancel}>
+          <Button
+            type="button"
+            variant="ghost"
+            className={`${phoneButtonClass} max-md:bg-secondary`}
+            onClick={onCancel}
+          >
             Cancel
           </Button>
-          <Button type="button" disabled={!area || working} onClick={() => void apply()}>
+          <Button type="button" className={phoneButtonClass} disabled={!area || working} onClick={() => void apply()}>
             {working ? "Cropping…" : "Apply"}
           </Button>
         </DialogFooter>

@@ -25,10 +25,14 @@ const pitches: Record<string, AuthPitch> = {
   },
 };
 
+/** The pages whose form needs the height of a phone screen. */
+const compactPages: string[] = [paths.register, paths.verifyEmail];
+
 /** Sign-in, registration, email verification and password reset: a lime brand panel next to the form. */
 export function AuthLayout() {
+  const { pathname } = useLocation();
   return (
-    <AuthSplit pitch={pitches[useLocation().pathname] ?? pitches[paths.login]!}>
+    <AuthSplit pitch={pitches[pathname] ?? pitches[paths.login]!} compact={compactPages.includes(pathname)}>
       <Outlet />
     </AuthSplit>
   );

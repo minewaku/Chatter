@@ -1,6 +1,6 @@
 # Frontend roadmap
 
-Decisions (2026-12-08): React/Vite/TS SPA, desktop only, AI-led visual design within shadcn/ui + Tailwind
+Decisions (2026-12-08): React/Vite/TS SPA, desktop first, AI-led visual design within shadcn/ui + Tailwind
 constraints, owner reviews screenshots at the end of each phase. Each phase is a vertical slice verified in a browser.
 
 ## Phase 0 — API contract for agents
@@ -71,3 +71,12 @@ Built in the look of the canvas's Concept boards, limited to what the backend se
 - [x] Account: email, username, password change, sessions list and revocation, account closure (Settings dialog,
       Account tab; email and "this device" come from the token's `email` and `sid` claims)
 - [x] Playwright `e2e/account.spec.ts` green against the running stack (2026-12-16)
+
+## Phase 6 — Phone layout
+
+Every board of the canvas's Phone page, below 768 px (`specs/021-phone-layout`).
+
+- [x] Auth pages, home, guild with its drawers, messages with long-press actions, profile sheets, guild dialogs,
+      settings, toasts; `e2e/phone.spec.ts` (mocked API) green (2026-12-23)
+- [ ] Desktop e2e suite run again against the running stack
+- [ ] Try it on a real phone: the keyboard over the composer and sheets on iOS, long press, swipes

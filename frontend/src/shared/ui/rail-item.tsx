@@ -34,7 +34,7 @@ export function RailItem({
   );
   return (
     <div className="relative flex shrink-0 items-center">
-      {active && <span className="bg-primary absolute -left-3.5 h-9 w-[5px] rounded-r-sm" aria-hidden />}
+      {active && <span className="bg-primary absolute -left-3.5 h-9 w-[5px] rounded-r-sm max-md:-left-3" aria-hidden />}
       <Tooltip>
         <TooltipTrigger asChild>
           {to ? (

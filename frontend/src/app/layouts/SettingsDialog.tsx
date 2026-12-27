@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="content-start sm:max-w-150">
+      <DialogContent phone="screen" className="content-start md:max-w-150">
         <DialogHeader icon={<SlidersHorizontal />} tone="violet">
           <DialogTitle>Settings</DialogTitle>
           <DialogDescription>Your profile and your account.</DialogDescription>

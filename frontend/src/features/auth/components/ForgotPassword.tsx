@@ -16,7 +16,11 @@ export function ForgotPasswordForm() {
   const tooOften = request.error instanceof ApiRequestError && request.error.code === "too_many_attempts";
 
   return (
-    <form className="grid gap-5" noValidate onSubmit={form.handleSubmit((values) => request.mutate(values))}>
+    <form
+      className="grid gap-5 max-md:gap-4.5"
+      noValidate
+      onSubmit={form.handleSubmit((values) => request.mutate(values))}
+    >
       <FormAlert
         message={
           request.isError ? (tooOften ? "Asked too often. Wait a bit first." : "Could not send. Try again.") : undefined
@@ -39,7 +43,7 @@ export function ForgotPasswordForm() {
         error={form.formState.errors.email?.message}
         {...form.register("email")}
       />
-      <Button type="submit" size="xl" className="mt-1 w-full" disabled={request.isPending}>
+      <Button type="submit" size="xl" className="mt-1 w-full max-md:mt-0" disabled={request.isPending}>
         {request.isPending ? "Sending…" : "Send reset link"}
         <ArrowRight className="size-4.5" strokeWidth={2.6} aria-hidden />
       </Button>

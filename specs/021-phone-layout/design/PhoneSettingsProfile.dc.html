@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone settings, profile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Color+Emoji&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0D12}
+a{color:#2EE6FF;text-decoration:none}a:hover{color:#8AF2FF}
+button{font:inherit;cursor:pointer}
+input::placeholder,textarea::placeholder{color:#8A91A8;opacity:1}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){*{animation:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #12151C; color: #ECEEF5; font-family: Inter, system-ui, sans-serif; font-size: 15px">
+<header style="min-height: 60px; box-sizing: border-box; flex-shrink: 0; display: flex; align-items: center; gap: 4px; padding: 8px 6px"><a href="PhoneNav.dc.html" aria-label="Back" style="width: 44px; height: 44px; flex-shrink: 0; border: 0; padding: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #C4C9D8"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="m15 18-6-6 6-6"></path></svg></a><div style="flex: 1; min-width: 0"><h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 20px; line-height: 1.2">Settings</h1><p style="margin: 1px 0 0; font-size: 13px; color: #9AA1B5">Your profile and your account.</p></div></header><main style="flex: 1; min-height: 0; overflow: hidden; padding: 6px 16px 20px; display: flex; flex-direction: column; gap: 20px"><div role="tablist" style="display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: #0B0D12; flex-shrink: 0"><a role="tab" aria-selected="true" href="PhoneSettingsProfile.dc.html" style="flex: 1; height: 44px; border: 0; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: {{volt}}; color: #0B0D12; font-weight: 700; font-size: 14px">Profile</a><a role="tab" aria-selected="false" href="PhoneSettingsAccount.dc.html" style="flex: 1; height: 44px; border: 0; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: transparent; color: #9AA1B5; font-weight: 700; font-size: 14px">Account</a></div><div style="flex-shrink: 0; border-radius: 18px; background: #171B24; overflow: hidden"><div style="height: 110px; background: #7C4DFF"></div><div style="padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px"><span style="margin-top: -36px; width: 72px; height: 72px; box-sizing: border-box; border-radius: 24px; border: 4px solid #171B24; background: #FF3D8B; color: #0B0D12; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 26px">M</span><strong style="font-family: 'Space Grotesk', Inter, sans-serif; font-size: 19px">Mira Kové</strong><span style="font-size: 14px; line-height: 1.4; color: #C4C9D8">Night shift designer. Mostly pixels, sometimes plants.</span></div></div><div style="display: flex; gap: 10px"><button style="height: 46px; box-sizing: border-box; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 16px; padding: 0 16px; background: #222736; color: #ECEEF5; border: 0; width: 100%; font-size: 14px; padding: 0 8px">Change avatar</button><button style="height: 46px; box-sizing: border-box; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 16px; padding: 0 16px; background: #222736; color: #ECEEF5; border: 0; width: 100%; font-size: 14px; padding: 0 8px">Change banner</button></div><label for="s-n" style="display: flex; flex-direction: column; gap: 8px"><span style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #C4C9D8">DISPLAY NAME</span><input id="s-n" type="text" value="Mira Kové" placeholder="" style="height: 50px; padding: 0 14px; box-sizing: border-box; width: 100%; border-radius: 14px; border: 2px solid #2C3244; background: #171B24; color: #ECEEF5; font: inherit; font-size: 16px; outline: 0"></label><label for="s-b" style="display: flex; flex-direction: column; gap: 8px"><span style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #C4C9D8">BIO<span style="font-weight: 500; letter-spacing: 0; color: #8A91A8">54/190</span></span><textarea id="s-b" placeholder="" style="height: 72px; padding: 12px 14px; resize: none; line-height: 1.4; box-sizing: border-box; width: 100%; border-radius: 14px; border: 2px solid #2C3244; background: #171B24; color: #ECEEF5; font: inherit; font-size: 16px; outline: 0">Night shift designer. Mostly pixels, sometimes plants.</textarea></label></main><div style="flex-shrink: 0; padding: 12px 16px 24px; border-top: 1px solid #222736; background: #12151C"><div style="display: flex; gap: 10px"><button style="height: 50px; box-sizing: border-box; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 16px; padding: 0 16px; background: transparent; color: #C4C9D8; border: 0; ">Reset</button><div style="flex: 1"><button style="height: 50px; box-sizing: border-box; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 16px; padding: 0 16px; background: {{volt}}; color: #0B0D12; border: 0; box-shadow: 0 5px 0 #6B8A12; width: 100%; ">Save changes</button></div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"volt":{"editor":"color","default":"#C8FF2E","options":["#C8FF2E","#2EE6FF","#FF3D8B","#FFB21E"],"section":"Theme"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { volt: this.props.volt ?? '#C8FF2E' };
+  }
+}
+</script>
+</body>
+</html>

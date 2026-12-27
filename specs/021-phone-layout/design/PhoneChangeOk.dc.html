@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone email change — confirmed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Color+Emoji&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0D12}
+a{color:#2EE6FF;text-decoration:none}a:hover{color:#8AF2FF}
+button{font:inherit;cursor:pointer}
+input::placeholder,textarea::placeholder{color:#8A91A8;opacity:1}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){*{animation:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #0B0D12; color: #ECEEF5; font-family: Inter, system-ui, sans-serif; font-size: 15px">
+<section style="position: relative; height: 272px; box-sizing: border-box; flex-shrink: 0; overflow: hidden; background: {{volt}}; color: #0B0D12; padding: 18px 24px 24px; display: flex; flex-direction: column; justify-content: space-between"><div style="display: flex; align-items: center; gap: 10px"><span style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 12px; background: #0B0D12; display: flex; align-items: center; justify-content: center; transform: rotate(-6deg)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{volt}}" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M17 7.5A6.5 6.5 0 1 0 17 16.5"></path><circle cx="18.5" cy="12" r="1.2" fill="{{volt}}"></circle></svg></span><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.02em">Chatter</span></div><div aria-hidden="true"><div style="position: absolute; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 17px; padding: 10px 15px; white-space: nowrap; left: 24px; top: 72px; border-radius: 18px 18px 18px 5px; background: #0B0D12; color: #FFFFFF; transform: rotate(-4deg)">address updated</div><div style="position: absolute; font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 17px; padding: 10px 15px; white-space: nowrap; left: 138px; top: 112px; border-radius: 18px 18px 5px 18px; background: #FF3D8B; color: #0B0D12; transform: rotate(3deg)">same you</div><div style="position: absolute; right: 26px; top: 58px; width: 42px; height: 42px; border-radius: 14px; background: #2EE6FF; transform: rotate(12deg)"></div></div><p style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 38px; line-height: 1; letter-spacing: -0.03em; font-weight: 700">New address,<br>same you.</p></section><section style="flex: 1; padding: 28px 24px 32px; display: flex; flex-direction: column; gap: 18px">
+      <span style="width: 56px; height: 56px; border-radius: 18px; background: {{volt}}; color: #0B0D12; display: flex; align-items: center; justify-content: center; transform: rotate(-6deg)"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg></span>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; line-height: 1.15; letter-spacing: -0.02em">Email changed</h1>
+        <p style="margin: 0; color: #9AA1B5; font-size: 15px; line-height: 1.5">Chatter now uses this address. Use it the next time you sign in.</p>
+      </div>
+      <a href="PhoneHome.dc.html" style="height: 50px; box-sizing: border-box; border-radius: 14px; background: {{volt}}; color: #0B0D12; box-shadow: 0 6px 0 #6B8A12; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; margin-top: 6px">Open Chatter</a>
+
+    </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"volt":{"editor":"color","default":"#C8FF2E","options":["#C8FF2E","#2EE6FF","#FF3D8B","#FFB21E"],"section":"Theme"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { volt: this.props.volt ?? '#C8FF2E' };
+  }
+}
+</script>
+</body>
+</html>

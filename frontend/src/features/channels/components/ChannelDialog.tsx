@@ -7,8 +7,10 @@ import { z } from "zod";
 import { paths } from "@/shared/paths";
 import { type Channel, guildErrorMessage } from "@/features/guilds";
 import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
+import { useIsPhone } from "@/shared/hooks/useIsPhone";
 import { toast } from "@/shared/lib/toast";
-import { Button } from "@/shared/ui/button";
+import { cn } from "@/shared/lib/utils";
+import { Button, phoneButtonClass } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { FieldError, FormAlert, FormField } from "@/shared/ui/form-field";
@@ -39,6 +41,7 @@ function ChannelForm({
 }) {
   const form = useForm({ resolver: zodResolver(schema), defaultValues: defaults });
   const { errors } = form.formState;
+  const phone = useIsPhone();
   const setFieldErrors = (e: ApiRequestError) => applyFieldErrors(e, ["name", "topic"], form.setError);
   return (
     <form
@@ -51,7 +54,8 @@ function ChannelForm({
         id="channel-name"
         label="Channel name"
         autoComplete="off"
-        autoFocus
+        // on a phone the keyboard waits for a tap, so it does not cover the sheet
+        autoFocus={!phone}
         error={errors.name?.message}
         {...form.register("name")}
       />
@@ -60,9 +64,9 @@ function ChannelForm({
         <Textarea id="channel-topic" rows={2} placeholder="What is this channel about?" {...form.register("topic")} />
         {errors.topic?.message && <FieldError>{errors.topic.message}</FieldError>}
       </div>
-      <DialogFooter className="sm:justify-between">
+      <DialogFooter className="max-md:gap-3.5 md:justify-between">
         {extra}
-        <Button type="submit" size="lg" className={extra ? undefined : "w-full"} disabled={pending}>
+        <Button type="submit" size="lg" className={cn(phoneButtonClass, !extra && "w-full")} disabled={pending}>
           {submitLabel}
         </Button>
       </DialogFooter>
@@ -72,7 +76,12 @@ function ChannelForm({
 
 type DialogProps = { open: boolean; onOpenChange: (open: boolean) => void };
 
-export function CreateChannelDialog({ guildId, open, onOpenChange }: DialogProps & { guildId: string }) {
+export function CreateChannelDialog({
+  guildId,
+  open,
+  onOpenChange,
+  onCreated,
+}: DialogProps & { guildId: string; onCreated?: () => void }) {
   const navigate = useNavigate();
   const create = useCreateChannel(guildId);
   return (
@@ -100,6 +109,7 @@ export function CreateChannelDialog({ guildId, open, onOpenChange }: DialogProps
                     toast.success("Channel created", { description: `#${channel.name} is ready.` });
                     onOpenChange(false);
                     if (channel.id) navigate(paths.channel(guildId, channel.id));
+                    onCreated?.();
                   },
                   onError: (e) => e instanceof ApiRequestError && setFieldErrors(e),
                 },
@@ -148,7 +158,13 @@ export function EditChannelDialog({ channel, open, onOpenChange }: DialogProps &
                 })
               }
               extra={
-                <Button type="button" variant="destructive-outline" size="lg" onClick={() => setConfirming(true)}>
+                <Button
+                  type="button"
+                  variant="destructive-outline"
+                  size="lg"
+                  className={`${phoneButtonClass} max-md:border-destructive-border max-md:bg-destructive-surface`}
+                  onClick={() => setConfirming(true)}
+                >
                   <Trash2 /> Delete channel
                 </Button>
               }

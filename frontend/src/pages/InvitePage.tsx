@@ -32,7 +32,7 @@ export function InvitePage() {
         : guildErrorMessage(join.error);
 
   return (
-    <section className="bg-card border-border shadow-dialog flex w-full max-w-110 flex-col items-center gap-4.5 rounded-[1.75rem] border px-8 pt-9 pb-8 text-center">
+    <section className="bg-card border-border shadow-dialog flex w-full max-w-110 flex-col items-center gap-4.5 rounded-[1.75rem] border px-8 pt-9 pb-8 text-center max-md:px-6 max-md:pt-8 max-md:pb-7">
       {join.isError ? (
         <span className="bg-destructive text-ink flex size-18 -rotate-6 items-center justify-center rounded-3xl">
           <X className="size-9" strokeWidth={2.6} aria-hidden />
@@ -42,7 +42,14 @@ export function InvitePage() {
           <span className="border-input border-t-primary size-8.5 animate-spin rounded-full border-4" />
         </span>
       )}
-      <h1 className="text-3xl font-bold tracking-tight">{join.isError ? "Could not join" : "Joining…"}</h1>
+      <h1 className="text-3xl font-bold tracking-tight max-md:text-[1.75rem]">
+        {join.isError ? "Could not join" : "Joining…"}
+      </h1>
+      {!join.isError && (
+        <p className="text-muted-foreground md:hidden">
+          Invite <code className="text-foreground font-mono">{code}</code>
+        </p>
+      )}
       {join.isError && (
         <>
           <p className="text-muted-foreground text-ui" role="alert">

@@ -5,12 +5,12 @@ import { ScrollArea } from "@/shared/ui/scroll-area";
 /** Left column after the rail: a header, a scrolling list, and the signed-in user's panel at the bottom. */
 export function Sidebar({ header, children, footer }: { header: ReactNode; children: ReactNode; footer?: ReactNode }) {
   return (
-    <aside className="bg-surface-sidebar w-sidebar rounded-tl-shell mt-2 flex shrink-0 flex-col overflow-hidden">
-      <div className="h-header font-display border-secondary flex shrink-0 items-center border-b px-4 text-base font-bold">
+    <aside className="bg-surface-sidebar w-sidebar rounded-tl-shell mt-2 flex shrink-0 flex-col overflow-hidden max-md:mt-0 max-md:w-auto max-md:min-w-0 max-md:flex-1 max-md:rounded-none">
+      <div className="h-header font-display border-secondary flex shrink-0 items-center border-b px-4 text-base font-bold max-md:text-[1.0625rem]">
         {header}
       </div>
       <ScrollArea className="min-h-0 flex-1">
-        <div className="p-2">{children}</div>
+        <div className="p-2 max-md:py-2.5">{children}</div>
       </ScrollArea>
       {footer && <div className="shrink-0">{footer}</div>}
     </aside>
@@ -21,8 +21,8 @@ export function Sidebar({ header, children, footer }: { header: ReactNode; child
 export function MainColumn({ header, children }: { header: ReactNode; children: ReactNode }) {
   return (
     // without a sidebar it sits next to the rail and takes the rounded corner
-    <main className="bg-surface-main [nav+&]:rounded-tl-shell mt-2 flex min-w-0 flex-1 flex-col">
-      <header className="h-header font-display border-secondary flex shrink-0 items-center gap-3 border-b px-5 text-lg font-bold">
+    <main className="bg-surface-main [nav+&]:rounded-tl-shell mt-2 flex min-w-0 flex-1 flex-col max-md:mt-0">
+      <header className="h-header font-display border-secondary flex shrink-0 items-center gap-3 border-b px-5 text-lg font-bold max-md:gap-1 max-md:px-1.5 max-md:text-[1.0625rem]">
         {header}
       </header>
       <div className="flex min-h-0 flex-1 flex-col">{children}</div>
@@ -47,7 +47,9 @@ export function EmptyState({ art, title, children }: { art?: ReactNode; title: s
   return (
     <div className="text-muted-foreground flex flex-1 flex-col items-center justify-center gap-4.5 p-8 text-center">
       {art && <div aria-hidden>{art}</div>}
-      <h1 className="text-foreground text-[2.125rem] font-bold tracking-tight break-words">{title}</h1>
+      <h1 className="text-foreground text-[2.125rem] font-bold tracking-tight break-words max-md:text-[1.75rem]">
+        {title}
+      </h1>
       {children && <div className="text-ui flex max-w-sm flex-col items-center gap-4 leading-normal">{children}</div>}
     </div>
   );

@@ -6,7 +6,8 @@ import { z } from "zod";
 import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
 import { useSession } from "@/shared/api/session";
 import { toast } from "@/shared/lib/toast";
-import { Button } from "@/shared/ui/button";
+import { Button, phoneButtonClass } from "@/shared/ui/button";
+import { phoneSaveBarClass } from "@/shared/ui/dialog-parts";
 import { FieldError, FormAlert, FormField } from "@/shared/ui/form-field";
 import { ImageCropDialog } from "@/shared/ui/image-crop-dialog";
 import { Label } from "@/shared/ui/label";
@@ -106,28 +107,38 @@ function ImageControls({ slot, hasImage }: { slot: ProfileImageSlot; hasImage: b
   const busy = image.set.isPending || image.remove.isPending;
   return (
     <div className="grid content-start gap-1.5">
-      <span className="text-faint-foreground font-sans text-[0.6875rem] font-bold tracking-[0.08em] uppercase">
+      <span className="text-faint-foreground font-sans text-[0.6875rem] font-bold tracking-[0.08em] uppercase max-md:hidden">
         {image.rules.label}
       </span>
-      <div className="flex gap-1.5">
-        <Button type="button" variant="info" size="sm" disabled={busy} onClick={image.choose}>
-          <ImageUp /> {image.set.isPending ? "Uploading…" : hasImage ? "Change" : "Upload"}
+      <div className="flex gap-1.5 max-md:flex-col">
+        <Button
+          type="button"
+          variant="info"
+          size="sm"
+          className="max-md:bg-secondary max-md:text-foreground max-md:h-11.5 max-md:rounded-xl"
+          disabled={busy}
+          onClick={image.choose}
+        >
+          <ImageUp className="max-md:hidden" /> {image.set.isPending ? "Uploading…" : hasImage ? "Change" : "Upload"}
+          {!image.set.isPending && <span className="-ml-0.5 md:hidden">{slot}</span>}
         </Button>
         {hasImage && (
           <Button
             type="button"
             variant="ghost"
             size="sm"
+            className="max-md:h-11"
             disabled={busy}
             onClick={() =>
               image.remove.mutate(undefined, { onSuccess: () => toast.success(`${image.rules.label} removed`) })
             }
           >
             {image.remove.isPending ? "Removing…" : "Remove"}
+            <span className="-ml-0.5 md:hidden">{slot}</span>
           </Button>
         )}
       </div>
-      <p className="text-muted-foreground text-xs">
+      <p className="text-muted-foreground text-xs max-md:hidden">
         JPEG, PNG or WebP. You crop it next; it is saved at up to {image.rules.maxPixels} pixels wide.
       </p>
       <FormAlert message={image.error} />
@@ -137,10 +148,10 @@ function ImageControls({ slot, hasImage }: { slot: ProfileImageSlot; hasImage: b
   );
 }
 
-/** How others see the profile: the same card, at the same width, as the popover they open. */
+/** How others see the profile: the same card, at the same width, as the popover they open (on a phone as wide as the page). */
 function Preview({ profile, userId, name, bio }: { profile: Profile; userId?: string; name: string; bio: string }) {
   return (
-    <div className="bg-popover border-input rounded-shell mx-auto w-80 overflow-hidden border">
+    <div className="bg-popover border-input rounded-shell max-md:bg-background mx-auto w-80 overflow-hidden border max-md:w-full max-md:shrink-0 max-md:border-0">
       <ProfileCard
         userId={userId}
         name={name}
@@ -148,6 +159,7 @@ function Preview({ profile, userId, name, bio }: { profile: Profile; userId?: st
         avatarUrl={profile.avatarUrl}
         bannerUrl={profile.bannerUrl}
         online
+        compact
       />
     </div>
   );
@@ -175,18 +187,22 @@ function ProfileForm({ profile }: { profile: Profile }) {
   );
 
   return (
-    <div className="grid gap-4.5">
+    <div className="grid gap-4.5 max-md:flex max-md:flex-1 max-md:shrink-0 max-md:flex-col max-md:gap-5">
       <Preview
         profile={profile}
         userId={userId}
         name={displayName.trim() || displayNameOf(profile, userId)}
         bio={bio.trim()}
       />
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-4 max-md:gap-2.5">
         <ImageControls slot="avatar" hasImage={!!profile.avatarUrl} />
         <ImageControls slot="banner" hasImage={!!profile.bannerUrl} />
       </div>
-      <form className="grid gap-4.5" noValidate onSubmit={submit}>
+      <form
+        className="grid gap-4.5 max-md:flex max-md:flex-1 max-md:flex-col max-md:gap-5"
+        noValidate
+        onSubmit={submit}
+      >
         <FormAlert message={save.isError ? profileErrorMessage(save.error) : undefined} />
         <FormField
           id="profile-display-name"
@@ -217,13 +233,24 @@ function ProfileForm({ profile }: { profile: Profile }) {
           />
           {errors.bio?.message && <FieldError>{errors.bio.message}</FieldError>}
         </div>
-        <div className="flex justify-end gap-2">
+        <div className={`flex justify-end gap-2 ${phoneSaveBarClass}`}>
           {isDirty && (
-            <Button type="button" variant="ghost" size="lg" onClick={() => form.reset()}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="lg"
+              className="max-md:h-12.5 max-md:text-base max-md:font-bold"
+              onClick={() => form.reset()}
+            >
               Reset
             </Button>
           )}
-          <Button type="submit" size="lg" disabled={!isDirty || save.isPending}>
+          <Button
+            type="submit"
+            size="lg"
+            className={`${phoneButtonClass} max-md:flex-1`}
+            disabled={!isDirty || save.isPending}
+          >
             {save.isPending ? "Saving…" : "Save changes"}
           </Button>
         </div>

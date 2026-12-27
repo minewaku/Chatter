@@ -5,7 +5,7 @@ import { type FieldValues, type Path, type UseFormSetError, useForm } from "reac
 import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
 import { useSession } from "@/shared/api/session";
 import { toast } from "@/shared/lib/toast";
-import { Button } from "@/shared/ui/button";
+import { Button, phoneButtonClass } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { FormAlert, FormField } from "@/shared/ui/form-field";
 import {
@@ -45,7 +45,7 @@ function formError(error: unknown): string | undefined {
 
 function Section({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
   return (
-    <section className="bg-background grid gap-3.5 rounded-2xl p-4.5">
+    <section className="bg-background max-md:bg-ink grid gap-3.5 rounded-2xl p-4.5 max-md:px-4">
       <div className="grid gap-1">
         <h3 className="text-[1.0625rem] font-bold">{title}</h3>
         {hint && <p className="text-muted-foreground text-sm">{hint}</p>}
@@ -93,7 +93,7 @@ function EmailSection() {
       )}
       <form className="grid gap-3.5" noValidate onSubmit={submit}>
         <FormAlert message={formError(request.error)} />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1 max-md:gap-3.5">
           <FormField
             id="account-new-email"
             label="New email"
@@ -112,7 +112,7 @@ function EmailSection() {
           />
         </div>
         <div className="flex justify-end">
-          <Button type="submit" disabled={request.isPending}>
+          <Button type="submit" className={phoneButtonClass} disabled={request.isPending}>
             {request.isPending ? "Sending…" : "Send confirmation link"}
           </Button>
         </div>
@@ -141,7 +141,7 @@ function UsernameSection() {
     >
       <form className="grid gap-3.5" noValidate onSubmit={submit}>
         <FormAlert message={formError(change.error)} />
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-3 max-md:flex-col max-md:items-stretch max-md:gap-3.5">
           <div className="flex-1">
             <FormField
               id="account-username"
@@ -151,7 +151,7 @@ function UsernameSection() {
               {...form.register("username")}
             />
           </div>
-          <Button type="submit" className="mt-5.5 h-11.5" disabled={change.isPending}>
+          <Button type="submit" className={`mt-5.5 h-11.5 max-md:mt-0 ${phoneButtonClass}`} disabled={change.isPending}>
             {change.isPending ? "Saving…" : "Change"}
           </Button>
         </div>
@@ -188,7 +188,7 @@ function PasswordSection() {
           error={errors.currentPassword?.message}
           {...form.register("currentPassword")}
         />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 max-md:grid-cols-1 max-md:gap-3.5">
           <FormField
             id="account-new-password"
             label="New password"
@@ -207,7 +207,7 @@ function PasswordSection() {
           />
         </div>
         <div className="flex justify-end">
-          <Button type="submit" disabled={change.isPending}>
+          <Button type="submit" className={phoneButtonClass} disabled={change.isPending}>
             <KeyRound /> {change.isPending ? "Changing…" : "Change password"}
           </Button>
         </div>
@@ -291,10 +291,13 @@ function SessionRow({
   onRevoke: () => void;
 }) {
   return (
-    <li className="bg-card flex items-center gap-3 rounded-lg px-3 py-2.5" data-testid="account-session">
+    <li
+      className="bg-card max-md:bg-background flex items-center gap-3 rounded-lg px-3 py-2.5 max-md:rounded-xl max-md:py-3"
+      data-testid="account-session"
+    >
       <MonitorSmartphone className="text-muted-foreground size-5 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
-        <div className="text-ui flex items-center gap-2 font-semibold">
+        <div className="text-ui flex items-center gap-2 font-semibold max-md:flex-wrap max-md:gap-y-1">
           <span className="truncate" title={session.deviceInfo}>
             {session.deviceInfo || "Unknown device"}
           </span>
@@ -304,12 +307,17 @@ function SessionRow({
             </span>
           )}
         </div>
-        <div className="text-muted-foreground text-xs">
+        <div className="text-muted-foreground text-xs max-md:mt-0.5 max-md:text-[0.8125rem]">
           Last used {when(session.lastUsedAt ?? session.issuedAt)} · signed in {when(session.issuedAt)}
         </div>
       </div>
       {!current && (
-        <Button variant="secondary" size="sm" onClick={onRevoke}>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="max-md:h-11 max-md:rounded-xl max-md:font-bold"
+          onClick={onRevoke}
+        >
           Sign out
         </Button>
       )}
@@ -338,7 +346,7 @@ function SessionsSection() {
       ) : sessions.isError ? (
         <FormAlert message="Could not load your sessions." />
       ) : (
-        <ul className="grid max-h-72 grid-cols-1 gap-1.5 overflow-y-auto">
+        <ul className="grid grid-cols-1 gap-1.5 max-md:gap-2 md:max-h-72 md:overflow-y-auto">
           {[...(sessions.data ?? [])]
             .sort((a, b) => Number(b.sessionId === currentId) - Number(a.sessionId === currentId))
             .map((session) => (
@@ -353,7 +361,11 @@ function SessionsSection() {
       )}
       {others.length > 0 && (
         <div className="flex justify-end">
-          <Button variant="destructive-outline" onClick={() => setTarget("others")}>
+          <Button
+            variant="destructive-outline"
+            className={`${phoneButtonClass} max-md:border-destructive-border max-md:bg-destructive-surface`}
+            onClick={() => setTarget("others")}
+          >
             <LogOut /> Sign out all other sessions
           </Button>
         </div>
@@ -416,14 +428,19 @@ function CloseAccountSection() {
   const closeAccount = useCloseAccount();
   const [open, setOpen] = useState(false);
   return (
-    <section className="bg-destructive-surface border-destructive-border flex items-center gap-4 rounded-2xl border p-4.5">
+    <section className="bg-destructive-surface border-destructive-border flex items-center gap-4 rounded-2xl border p-4.5 max-md:flex-col max-md:items-stretch max-md:gap-3.5 max-md:px-4">
       <div className="grid flex-1 gap-1.5">
         <h3 className="text-pink-soft text-[1.0625rem] font-bold">Close account</h3>
         <p className="text-destructive-surface-foreground text-sm">
           Signs you out everywhere and closes your account for good.
         </p>
       </div>
-      <Button variant="destructive" size="lg" onClick={() => setOpen(true)}>
+      <Button
+        variant="destructive"
+        size="lg"
+        className={`${phoneButtonClass} max-md:shadow-none`}
+        onClick={() => setOpen(true)}
+      >
         <Trash2 /> Close account
       </Button>
       <PasswordConfirm
@@ -449,7 +466,7 @@ function CloseAccountSection() {
 /** Email, username, password, sessions and closure: everything identity-access lets the caller change. */
 export function AccountSettings() {
   return (
-    <div className="grid gap-4.5">
+    <div className="grid gap-4.5 max-md:shrink-0 max-md:gap-5 max-md:pb-6">
       <EmailSection />
       <UsernameSection />
       <PasswordSection />

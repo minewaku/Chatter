@@ -2,6 +2,7 @@ import { Crown, MoreHorizontal } from "lucide-react";
 import { ProfileAvatar, displayNameOf, useProfile } from "@/features/profile";
 import { useGuildPresence, useOnlineMap } from "@/features/realtime";
 import { useSession } from "@/shared/api/session";
+import { useIsPhone } from "@/shared/hooks/useIsPhone";
 import { useSeen } from "@/shared/hooks/useSeen";
 import { nameTintFor } from "@/shared/lib/tint";
 import { cn } from "@/shared/lib/utils";
@@ -34,6 +35,7 @@ function MemberRow({
   const [ref, seen] = useSeen<HTMLLIElement>();
   const profile = useProfile(userId, { enabled: seen });
   const name = displayNameOf(profile.data, userId);
+  const phone = useIsPhone();
   const loading = !profile.data && !profile.isError;
   const act = (kind: MemberAction["kind"]) => () => onAction({ kind, userId, name });
   return (
@@ -45,14 +47,22 @@ function MemberRow({
       <ProfilePopover userId={userId} name={name} side="left">
         <button
           type="button"
-          className="focus-visible:ring-ring/60 flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-[3px]"
+          className="focus-visible:ring-ring/60 flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-[3px] max-md:h-12.5 max-md:gap-3 max-md:rounded-xl max-md:py-0"
         >
-          <span className={cn("relative shrink-0", !online && "opacity-45 grayscale")}>
-            <ProfileAvatar name={loading ? "" : name} avatarUrl={profile.data?.avatarUrl} seed={userId} />
-            {online && (
+          <span className={cn("relative shrink-0", !online && (phone ? "opacity-60" : "opacity-45 grayscale"))}>
+            <ProfileAvatar
+              name={loading ? "" : name}
+              avatarUrl={profile.data?.avatarUrl}
+              seed={userId}
+              className="max-md:size-9"
+            />
+            {(online || phone) && (
               <span
-                className="bg-online border-surface-sidebar absolute -right-[3px] -bottom-[3px] box-content size-2.5 rounded-full border-[3px]"
-                aria-label="Online"
+                className={cn(
+                  "border-surface-sidebar absolute -right-[3px] -bottom-[3px] box-content size-2.5 rounded-full border-[3px]",
+                  online ? "bg-online" : "bg-faint-foreground",
+                )}
+                aria-label={online ? "Online" : "Offline"}
                 role="img"
               />
             )}
@@ -64,8 +74,9 @@ function MemberRow({
           ) : (
             <span
               className={cn(
-                "text-ui min-w-0 flex-1 truncate font-semibold",
-                online ? nameTintFor(userId) : "text-faint-foreground font-normal",
+                "text-ui min-w-0 flex-1 truncate font-semibold max-md:text-base",
+                online || phone ? nameTintFor(userId) : "text-faint-foreground font-normal",
+                phone && !online && "opacity-60",
               )}
             >
               {name}
@@ -81,7 +92,7 @@ function MemberRow({
               variant="ghost"
               size="icon-xs"
               aria-label={`Manage ${name}`}
-              className="bg-input text-foreground mr-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+              className="bg-input text-foreground mr-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 max-md:hidden"
             >
               <MoreHorizontal />
             </Button>
@@ -125,10 +136,10 @@ export function MemberList({ guild }: { guild: Guild }) {
     <div className="flex flex-col gap-3.5" aria-label="Members" role="group">
       {groups.map((group) => (
         <section key={group.label} className="flex flex-col gap-1">
-          <h3 className="text-faint-foreground px-2 pt-1 pb-1.5 font-sans text-[0.6875rem] font-bold tracking-[0.08em] uppercase">
+          <h3 className="text-faint-foreground px-2 pt-1 pb-1.5 font-sans text-[0.6875rem] font-bold tracking-[0.08em] uppercase max-md:text-xs">
             {group.label} — {group.members.length}
           </h3>
-          <ul className="grid grid-cols-1 gap-1" aria-label={group.label}>
+          <ul className="grid grid-cols-1 gap-1 max-md:gap-0" aria-label={group.label}>
             {group.members.map((member) => (
               <MemberRow
                 key={member.userId}

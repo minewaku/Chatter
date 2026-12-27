@@ -7,7 +7,7 @@ const twMerge = extendTailwindMerge({
     theme: {
       text: ["ui"],
       radius: ["shell", "dialog", "squircle"],
-      shadow: ["pop-primary", "pop-primary-lg", "pop-destructive", "focus", "popover", "dialog"],
+      shadow: ["pop-primary", "pop-primary-lg", "pop-destructive", "focus", "popover", "dialog", "sheet"],
     },
   },
 });

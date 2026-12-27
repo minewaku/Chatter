@@ -3,7 +3,8 @@ import { Plus } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { ApiRequestError, applyFieldErrors } from "@/shared/api/errors";
-import { Button } from "@/shared/ui/button";
+import { isPhone } from "@/shared/hooks/useIsPhone";
+import { Button, phoneButtonClass } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { FormAlert, FormField } from "@/shared/ui/form-field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
@@ -35,12 +36,12 @@ function CreateGuildForm({ onDone }: { onDone: () => void }) {
       <FormField
         id="guild-name"
         label="Guild name"
-        autoFocus
+        autoFocus={!isPhone()}
         autoComplete="off"
         error={form.formState.errors.name?.message}
         {...form.register("name")}
       />
-      <Button type="submit" size="lg" disabled={create.isPending}>
+      <Button type="submit" size="lg" className={phoneButtonClass} disabled={create.isPending}>
         {create.isPending ? "Creating…" : "Create guild"}
       </Button>
     </form>
@@ -64,7 +65,7 @@ function JoinGuildForm({ onDone }: { onDone: () => void }) {
         error={form.formState.errors.invite?.message}
         {...form.register("invite")}
       />
-      <Button type="submit" variant="destructive" size="lg" disabled={join.isPending}>
+      <Button type="submit" variant="destructive" size="lg" className={phoneButtonClass} disabled={join.isPending}>
         {join.isPending ? "Joining…" : "Join guild"}
       </Button>
     </form>
@@ -81,7 +82,7 @@ export function AddGuildDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <DialogTitle>Add a guild</DialogTitle>
           <DialogDescription>Start your own guild, or join one with an invite.</DialogDescription>
         </DialogHeader>
-        <Tabs defaultValue="create" className="gap-5.5">
+        <Tabs defaultValue="create" className="gap-5.5 max-md:gap-4.5 max-md:pb-1">
           <TabsList>
             <TabsTrigger value="create">Create</TabsTrigger>
             <TabsTrigger value="join">Join</TabsTrigger>

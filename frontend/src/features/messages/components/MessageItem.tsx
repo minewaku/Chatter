@@ -3,6 +3,8 @@ import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 
 import { OwnerBadge, ProfilePopover } from "@/features/guilds";
 import { UserAvatar, useDisplayName } from "@/features/profile";
 import { useSession } from "@/shared/api/session";
+import { useIsPhone } from "@/shared/hooks/useIsPhone";
+import { useLongPress } from "@/shared/hooks/useLongPress";
 import { nameTintFor } from "@/shared/lib/tint";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -12,7 +14,8 @@ import { useDeleteMessage, useEditMessage, useJumpToMessage, useReact, useRefere
 import type { Message } from "../cache";
 import { formatTime, messageElementId } from "../lib";
 import { useHistoryState } from "../store";
-import { EmojiPicker } from "./EmojiPicker";
+import { EmojiPicker, EmojiSheet } from "./EmojiPicker";
+import { MessageActionsSheet } from "./MessageActionsSheet";
 import { Attachments, MessageText } from "./MessageContent";
 import { MAX_REACTIONS, Reactions } from "./Reactions";
 import { ReactionsDialog } from "./ReactionsDialog";
@@ -61,7 +64,7 @@ function ReplyReference({ channelId, messageId }: { channelId: string; messageId
       )}
       {original ? (
         <>
-          <span className="shrink-0">replying to</span>
+          <span className="shrink-0 max-md:hidden">replying to</span>
           <span className={cn("shrink-0", nameTintFor(original.authorId))}>@{name}</span>
           <span className="text-faint-foreground group-hover/reply:text-muted-foreground truncate">
             {loading ? "Loading the message…" : original.content || "attachment"}
@@ -77,6 +80,7 @@ function ReplyReference({ channelId, messageId }: { channelId: string; messageId
 function EditBox({ message, channelId, onDone }: { message: Message; channelId: string; onDone: () => void }) {
   const [text, setText] = useState(message.content ?? "");
   const [kept, setKept] = useState(message.attachments ?? []);
+  const phone = useIsPhone();
   const edit = useEditMessage(channelId);
   const textbox = useRef<HTMLTextAreaElement>(null);
   const empty = !text.trim() && kept.length === 0;
@@ -87,7 +91,8 @@ function EditBox({ message, channelId, onDone }: { message: Message; channelId: 
     edit.mutate({ message, content, kept }, { onSuccess: onDone });
   };
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+    // on a phone Enter breaks the line, and the buttons below save or cancel
+    if (e.key === "Enter" && !phone && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       save();
     }
@@ -97,6 +102,14 @@ function EditBox({ message, channelId, onDone }: { message: Message; channelId: 
     setKept((list) => list.filter((a) => a.id !== id));
     textbox.current?.focus();
   };
+  const problem = (
+    <>
+      {empty && (
+        <span className="text-pink-soft md:ml-2">A message needs text or an attachment; delete it instead.</span>
+      )}
+      {edit.isError && <span className="text-pink-soft md:ml-2">Could not save the change. Try again.</span>}
+    </>
+  );
   return (
     // Escape cancels from anywhere in the box, not only the text
     <div className="flex flex-col gap-1.5" onKeyDown={(e) => e.key === "Escape" && onDone()}>
@@ -109,23 +122,38 @@ function EditBox({ message, channelId, onDone }: { message: Message; channelId: 
         onChange={(e) => setText(e.target.value)}
         onKeyDown={onKeyDown}
         onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
-        className="bg-secondary border-input focus:border-primary text-ui field-sizing-content max-h-80 min-h-11 w-full resize-none rounded-xl border-[1.5px] px-3.5 py-2.5 outline-none"
+        className="bg-secondary border-input focus:border-primary text-ui max-md:border-primary max-md:bg-background field-sizing-content max-h-80 min-h-11 w-full resize-none rounded-xl border-[1.5px] px-3.5 py-2.5 outline-none max-md:mt-1 max-md:border-2 max-md:text-base max-md:leading-snug"
       />
       <Attachments channelId={channelId} attachments={kept} onRemove={(attachment) => remove(attachment.id)} />
-      <div className="text-faint-foreground text-xs">
-        escape to{" "}
-        <button type="button" className="text-info hover:underline" onClick={onDone}>
-          cancel
-        </button>{" "}
-        · enter to{" "}
-        <button type="button" className="text-info hover:underline" onClick={save}>
-          save
-        </button>
-        {empty && (
-          <span className="text-pink-soft ml-2">A message needs text or an attachment; delete it instead.</span>
-        )}
-        {edit.isError && <span className="text-pink-soft ml-2">Could not save the change. Try again.</span>}
-      </div>
+      {phone ? (
+        <>
+          <div className="text-xs">{problem}</div>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" className="h-11 rounded-xl text-base font-bold" onClick={onDone}>
+              Cancel
+            </Button>
+            <Button
+              className="h-11 rounded-xl px-5.5 text-base shadow-none"
+              disabled={empty || edit.isPending}
+              onClick={save}
+            >
+              Save
+            </Button>
+          </div>
+        </>
+      ) : (
+        <div className="text-faint-foreground text-xs">
+          escape to{" "}
+          <button type="button" className="text-info hover:underline" onClick={onDone}>
+            cancel
+          </button>{" "}
+          · enter to{" "}
+          <button type="button" className="text-info hover:underline" onClick={save}>
+            save
+          </button>
+          {problem}
+        </div>
+      )}
     </div>
   );
 }
@@ -133,7 +161,8 @@ function EditBox({ message, channelId, onDone }: { message: Message; channelId: 
 /**
  * One message. A "continued" message (same author, a few minutes later) drops the avatar and name. Hovering shows
  * react, who reacted, reply, and for the author edit and delete; the guild owner may delete any message. Whether it is being edited is
- * decided by the channel, so the composer can start an edit too (arrow up).
+ * decided by the channel, so the composer can start an edit too (arrow up). On a phone a long press opens the actions in a
+ * sheet instead.
  */
 export function MessageItem({
   message,
@@ -165,6 +194,8 @@ export function MessageItem({
   const article = useRef<HTMLElement>(null);
   const [deleting, setDeleting] = useState(false);
   const [picking, setPicking] = useState(false);
+  const phone = useIsPhone();
+  const [acting, setActing] = useState(false);
   const [viewingReactions, setViewingReactions] = useState(false);
   const remove = useDeleteMessage(channelId);
   const react = useReact(channelId, message.id ?? "");
@@ -179,6 +210,7 @@ export function MessageItem({
     if (editing) article.current?.scrollIntoView({ block: "nearest" });
   }, [editing]);
   const mine = message.authorId === self;
+  const longPress = useLongPress(phone && sent && !editing ? () => setActing(true) : undefined);
 
   const body = (
     <>
@@ -228,22 +260,25 @@ export function MessageItem({
       id={message.id ? messageElementId(message.id) : undefined}
       aria-label={`${name}: ${message.content ?? ""}`}
       data-testid="message"
+      {...longPress}
       className={cn(
-        "group hover:bg-message-hover focus-within:bg-message-hover relative flex gap-3.5 px-5",
-        continued ? "py-0.5" : "mt-1 py-2",
+        "group hover:bg-message-hover focus-within:bg-message-hover relative flex gap-3.5 px-5 max-md:gap-3 max-md:px-4",
+        // holding a finger opens the actions, not the text selection
+        phone && !editing && "select-none [-webkit-touch-callout:none]",
+        continued ? "py-0.5" : "mt-1 py-2 max-md:mt-0",
         message.state === "sending" && "opacity-60",
-        editing && "bg-message-hover",
+        (editing || acting) && "bg-message-hover",
       )}
     >
       {continued ? (
-        <time className="text-faint-foreground w-10 shrink-0 pt-0.5 text-right text-[0.6875rem] opacity-0 group-hover:opacity-100">
+        <time className="text-faint-foreground w-10 shrink-0 pt-0.5 text-right text-[0.6875rem] opacity-0 group-hover:opacity-100 max-md:w-9.5">
           {formatTime(message.createdAt)}
         </time>
       ) : (
         <ProfilePopover userId={message.authorId} name={name} side="right">
           {/* the name next to it is the keyboard's way to the same profile */}
           <button type="button" tabIndex={-1} aria-label={`Profile of ${name}`} className="self-start">
-            <UserAvatar userId={message.authorId} className="size-10" />
+            <UserAvatar userId={message.authorId} className="size-10 max-md:size-9.5" />
           </button>
         </ProfilePopover>
       )}
@@ -270,7 +305,7 @@ export function MessageItem({
         )}
         {body}
       </div>
-      {sent && !editing && (
+      {sent && !editing && !phone && (
         <div
           className={cn(
             "bg-card border-input absolute -top-3.5 right-5 flex gap-0.5 rounded-xl border p-[3px] group-focus-within:visible group-hover:visible",
@@ -311,6 +346,19 @@ export function MessageItem({
           )}
         </div>
       )}
+      {acting && (
+        <MessageActionsSheet
+          message={message}
+          onClose={() => setActing(false)}
+          onReact={(emoji, add) => react.mutate({ emoji, add })}
+          onMoreEmoji={() => setPicking(true)}
+          onReply={() => onReply(message)}
+          onViewReactions={reactions.length > 0 ? () => setViewingReactions(true) : undefined}
+          onEdit={mine ? () => onEditingChange(true) : undefined}
+          onDelete={mine || viewerIsOwner ? () => setDeleting(true) : undefined}
+        />
+      )}
+      {phone && picking && <EmojiSheet onClose={() => setPicking(false)} onPick={pick} />}
       {viewingReactions && (
         <ReactionsDialog
           channelId={channelId}

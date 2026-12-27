@@ -37,7 +37,11 @@ export function SignInForm() {
   const formError = signIn.error instanceof ApiRequestError ? messages[signIn.error.code] : undefined;
 
   return (
-    <form className="grid gap-5" noValidate onSubmit={form.handleSubmit((values) => signIn.mutate(values))}>
+    <form
+      className="grid gap-5 max-md:gap-4.5"
+      noValidate
+      onSubmit={form.handleSubmit((values) => signIn.mutate(values))}
+    >
       <FormAlert message={signIn.isError ? (formError ?? "Something went wrong. Try again.") : undefined} />
       <AuthField
         id="login-email"
@@ -57,11 +61,11 @@ export function SignInForm() {
       />
       <Link
         to={paths.forgotPassword}
-        className="text-pink-soft -mt-2 justify-self-start text-sm font-bold hover:underline"
+        className="text-pink-soft max-md:text-info -mt-2 justify-self-start text-sm font-bold hover:underline max-md:-mt-3.5 max-md:-mb-2.5 max-md:justify-self-end max-md:py-3.25 max-md:font-semibold"
       >
         Forgot password?
       </Link>
-      <Button type="submit" size="xl" className="mt-1 w-full" disabled={signIn.isPending}>
+      <Button type="submit" size="xl" className="mt-1 w-full max-md:mt-0" disabled={signIn.isPending}>
         {signIn.isPending ? "Signing in…" : "Sign in"}
         <ArrowRight className="size-4.5" strokeWidth={2.6} aria-hidden />
       </Button>

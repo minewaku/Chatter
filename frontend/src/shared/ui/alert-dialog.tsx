@@ -3,7 +3,15 @@ import { cn } from "@/shared/lib/utils";
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
 
 import { Button } from "@/shared/ui/button";
-import { dialogDescriptionClass, DialogHeading, dialogTitleClass } from "@/shared/ui/dialog-parts";
+import { isPhone } from "@/shared/hooks/useIsPhone";
+import { useSheetDrag } from "@/shared/hooks/useSheetDrag";
+import {
+  dialogDescriptionClass,
+  DialogHeading,
+  dialogTitleClass,
+  phoneSheetClass,
+  SheetHandle,
+} from "@/shared/ui/dialog-parts";
 
 function AlertDialog({ ...props }: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
@@ -33,22 +41,33 @@ function AlertDialogOverlay({ className, ...props }: React.ComponentProps<typeof
 function AlertDialogContent({
   className,
   size = "default",
+  onDismiss,
+  children,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
   size?: "default" | "sm";
+  /** Called on a phone when the sheet is dragged down or the page beside it is tapped. */
+  onDismiss?: () => void;
 }) {
+  const drag = useSheetDrag(() => onDismiss?.());
   return (
     <AlertDialogPortal>
-      <AlertDialogOverlay />
+      <AlertDialogOverlay onClick={() => isPhone() && onDismiss?.()} />
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
-          "group/alert-dialog-content bg-card shadow-dialog rounded-dialog data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-5.5 border p-7 duration-200 data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-[26.25rem]",
+          "group/alert-dialog-content bg-card shadow-dialog rounded-dialog data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-5.5 border p-7 duration-200 data-[size=sm]:max-w-xs data-[size=default]:md:max-w-[26.25rem]",
+          phoneSheetClass,
+          "max-md:overflow-y-auto max-md:data-[size=sm]:max-w-none",
           className,
         )}
+        {...drag}
         {...props}
-      />
+      >
+        <SheetHandle />
+        {children}
+      </AlertDialogPrimitive.Content>
     </AlertDialogPortal>
   );
 }
@@ -62,7 +81,7 @@ function AlertDialogFooter({ className, ...props }: React.ComponentProps<"div">)
     <div
       data-slot="alert-dialog-footer"
       className={cn(
-        "flex flex-col-reverse gap-2.5 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
+        "flex flex-col-reverse gap-2.5 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 md:flex-row md:justify-end",
         className,
       )}
       {...props}

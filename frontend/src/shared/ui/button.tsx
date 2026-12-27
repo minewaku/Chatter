@@ -41,6 +41,9 @@ const buttonVariants = cva(
   },
 );
 
+/** The full-width button of phone forms and sheets; nothing changes from 768 px up. */
+const phoneButtonClass = "max-md:h-12.5 max-md:w-full max-md:rounded-xl max-md:text-base max-md:font-bold";
+
 function Button({
   className,
   variant = "default",
@@ -64,4 +67,4 @@ function Button({
   );
 }
 
-export { Button, buttonVariants };
+export { Button, buttonVariants, phoneButtonClass };

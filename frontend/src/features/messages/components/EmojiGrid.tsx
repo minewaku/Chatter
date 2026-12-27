@@ -1,8 +1,8 @@
+import { Search } from "lucide-react";
 import { type KeyboardEvent, memo, useMemo, useRef, useState } from "react";
+import { useIsPhone } from "@/shared/hooks/useIsPhone";
 import { Input } from "@/shared/ui/input";
 import { type EmojiSection, emojiSections, searchEmoji } from "../emoji";
-
-const COLUMNS = 9;
 
 const Sections = memo(function Sections({
   sections,
@@ -13,10 +13,10 @@ const Sections = memo(function Sections({
 }) {
   return sections.map((section) => (
     <section key={section.id} aria-label={section.label}>
-      <h3 className="bg-popover text-faint-foreground sticky top-0 z-10 px-1 py-1.5 font-sans text-xs font-semibold">
+      <h3 className="bg-popover text-faint-foreground max-md:bg-card sticky top-0 z-10 px-1 py-1.5 font-sans text-xs font-semibold max-md:px-0 max-md:font-bold max-md:tracking-[0.08em] max-md:uppercase">
         {section.label}
       </h3>
-      <div className="grid grid-cols-9">
+      <div className="grid grid-cols-9 max-md:grid-cols-7 max-md:gap-0.5 max-md:pb-2.5">
         {section.emojis.map(({ native, name }) => (
           <button
             key={native}
@@ -26,7 +26,7 @@ const Sections = memo(function Sections({
             title={name}
             aria-label={name}
             onClick={() => onPick(native)}
-            className="hover:bg-accent focus-visible:bg-accent focus-visible:ring-ring font-emoji flex size-9 items-center justify-center rounded-md text-xl outline-none focus-visible:ring-2"
+            className="hover:bg-accent focus-visible:bg-accent focus-visible:ring-ring font-emoji flex size-9 items-center justify-center rounded-md text-xl outline-none focus-visible:ring-2 max-md:h-12 max-md:w-auto max-md:rounded-xl max-md:text-[1.6875rem]"
           >
             {native}
           </button>
@@ -38,6 +38,8 @@ const Sections = memo(function Sections({
 
 /** Search and every emoji by category. Arrow keys move through the grid; Enter in the search takes the first match. */
 export default function EmojiGrid({ onPick }: { onPick: (emoji: string) => void }) {
+  const phone = useIsPhone();
+  const columns = phone ? 7 : 9;
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -55,7 +57,7 @@ export default function EmojiGrid({ onPick }: { onPick: (emoji: string) => void 
       if (searching && first) onPick(first.native);
       return;
     }
-    const step = { ArrowDown: COLUMNS, ArrowUp: -COLUMNS, ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    const step = { ArrowDown: columns, ArrowUp: -columns, ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!step || (inSearch && e.key !== "ArrowDown")) return;
     e.preventDefault();
     const buttons = [...(list.current?.querySelectorAll<HTMLButtonElement>("[data-emoji]") ?? [])];
@@ -66,10 +68,12 @@ export default function EmojiGrid({ onPick }: { onPick: (emoji: string) => void 
 
   return (
     <div className="flex h-full flex-col" onKeyDown={onKeyDown}>
-      <div className="p-2.5 pb-1.5">
+      <div className="relative p-2.5 pb-1.5 max-md:p-0 max-md:pb-2.5">
+        <Search className="text-muted-foreground absolute top-3.75 left-3.5 size-5 md:hidden" aria-hidden />
         <Input
           ref={search}
-          autoFocus
+          autoFocus={!phone}
+          className="max-md:pl-11"
           aria-label="Search emoji"
           placeholder="Search emoji"
           value={query}
@@ -79,7 +83,7 @@ export default function EmojiGrid({ onPick }: { onPick: (emoji: string) => void 
           }}
         />
       </div>
-      <div ref={list} className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+      <div ref={list} className="min-h-0 flex-1 overflow-y-auto px-2 pb-2 max-md:px-0 max-md:pb-5">
         {first ? (
           <Sections sections={sections} onPick={onPick} />
         ) : (

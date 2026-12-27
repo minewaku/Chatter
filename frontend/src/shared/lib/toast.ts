@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { create } from "zustand";
+import { isPhone } from "@/shared/hooks/useIsPhone";
 
 /** How the action went; it picks the tile colour, the icon and how long the toast stays. */
 export type ToastKind = "success" | "info" | "owner" | "error" | "warning" | "pending";
@@ -33,8 +34,9 @@ const durations: Record<ToastKind, number> = {
   pending: Infinity,
 };
 
-/** More than this and the oldest goes. */
+/** More than this and the oldest goes; a phone has room for fewer. */
 export const TOAST_LIMIT = 3;
+const PHONE_TOAST_LIMIT = 2;
 
 export const useToasts = create<{ toasts: Toast[] }>(() => ({ toasts: [] }));
 
@@ -47,7 +49,7 @@ function show(kind: ToastKind, title: ReactNode, options: ToastOptions = {}): st
   useToasts.setState(({ toasts }) => {
     const at = toasts.findIndex((t) => t.id === id);
     if (at >= 0) return { toasts: toasts.map((t, i) => (i === at ? next : t)) };
-    return { toasts: [...toasts, next].slice(-TOAST_LIMIT) };
+    return { toasts: [...toasts, next].slice(-(isPhone() ? PHONE_TOAST_LIMIT : TOAST_LIMIT)) };
   });
   return id;
 }

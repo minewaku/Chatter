@@ -9,7 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/shared/ui/alert-dialog";
-import { Button } from "@/shared/ui/button";
+import { Button, phoneButtonClass } from "@/shared/ui/button";
 import { dialogCloseClass, type DialogTone } from "@/shared/ui/dialog-parts";
 import { FormAlert } from "@/shared/ui/form-field";
 
@@ -44,27 +44,37 @@ export function ConfirmDialog({
 }) {
   return (
     <AlertDialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
-      <AlertDialogContent>
+      <AlertDialogContent onDismiss={() => !pending && onOpenChange(false)}>
         <button
           type="button"
           aria-label="Close"
           disabled={pending}
           onClick={() => onOpenChange(false)}
-          className={`${dialogCloseClass} absolute top-7 right-7`}
+          className={`${dialogCloseClass} absolute top-7 right-7 max-md:hidden`}
         >
           <XIcon className="size-4" aria-hidden />
         </button>
-        <AlertDialogHeader icon={icon} tone={tone}>
+        <AlertDialogHeader icon={icon} tone={tone} className="max-md:pr-0">
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         {children}
         <FormAlert message={error} />
         <AlertDialogFooter>
-          <AlertDialogCancel size="lg" disabled={pending}>
+          <AlertDialogCancel
+            size="lg"
+            disabled={pending}
+            className={`${phoneButtonClass} max-md:bg-secondary max-md:border-0`}
+          >
             Cancel
           </AlertDialogCancel>
-          <Button variant="destructive" size="lg" disabled={pending} onClick={onConfirm}>
+          <Button
+            variant="destructive"
+            size="lg"
+            disabled={pending}
+            onClick={onConfirm}
+            className={`${phoneButtonClass} max-md:shadow-none ${tone === "warning" ? "max-md:bg-warning" : ""}`}
+          >
             {confirmLabel}
           </Button>
         </AlertDialogFooter>

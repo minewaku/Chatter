@@ -62,7 +62,12 @@ function LinkResult({ outcome, copy, children }: { outcome: Outcome; copy: Copy;
   const { tone, icon: Icon, tile } = look[outcome];
   return (
     <AuthSplit tone={tone} pitch={copy.pitch}>
-      <span className={cn("flex size-16 -rotate-6 items-center justify-center rounded-[1.25rem]", tile)}>
+      <span
+        className={cn(
+          "flex size-16 -rotate-6 items-center justify-center rounded-[1.25rem] max-md:size-14 max-md:rounded-[1.125rem]",
+          tile,
+        )}
+      >
         <Icon className="size-7.5" strokeWidth={2.2} aria-hidden />
       </span>
       <div role="status" aria-live="polite">
@@ -75,7 +80,7 @@ function LinkResult({ outcome, copy, children }: { outcome: Outcome; copy: Copy;
 
 function PrimaryLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Button asChild size="lg" className="mt-1.5 w-full">
+    <Button asChild size="lg" className="mt-1.5 w-full max-md:h-12.5">
       <Link to={to}>{children}</Link>
     </Button>
   );
@@ -83,7 +88,7 @@ function PrimaryLink({ to, children }: { to: string; children: ReactNode }) {
 
 function RetryButton({ onClick }: { onClick: () => void }) {
   return (
-    <Button type="button" variant="outline" size="lg" className="w-full font-bold" onClick={onClick}>
+    <Button type="button" variant="outline" size="lg" className="w-full font-bold max-md:h-12.5" onClick={onClick}>
       Try again
     </Button>
   );

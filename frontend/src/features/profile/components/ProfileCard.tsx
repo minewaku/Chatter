@@ -14,6 +14,7 @@ export function ProfileCard({
   avatarUrl,
   bannerUrl,
   online = false,
+  compact = false,
   badge,
   children,
 }: {
@@ -23,6 +24,8 @@ export function ProfileCard({
   avatarUrl?: string;
   bannerUrl?: string;
   online?: boolean;
+  /** Smaller on a phone: a preview on a page, not a sheet of its own. */
+  compact?: boolean;
   badge?: ReactNode;
   children?: ReactNode;
 }) {
@@ -33,17 +36,25 @@ export function ProfileCard({
         style={bannerUrl ? { backgroundImage: `url("${bannerUrl}")` } : undefined}
         data-testid="profile-banner"
       />
-      <div className="flex flex-col gap-3 px-4 pb-4">
-        <span className="relative -mt-11 self-start">
+      <div className={cn("flex flex-col gap-3 px-4 pb-4", !compact && "max-md:gap-4 max-md:px-5 max-md:pb-7")}>
+        <span className={cn("relative -mt-11 self-start", !compact && "max-md:-mt-12")}>
           <ProfileAvatar
             name={name}
             avatarUrl={avatarUrl}
             seed={userId}
-            className="border-popover size-21 border-[5px] [&_[data-slot=avatar-fallback]]:text-[1.75rem]"
+            className={cn(
+              "border-popover size-21 border-[5px] [&_[data-slot=avatar-fallback]]:text-[1.75rem]",
+              compact
+                ? "max-md:border-background max-md:size-18 max-md:border-4"
+                : "max-md:size-23 max-md:[&_[data-slot=avatar-fallback]]:text-[2rem]",
+            )}
           />
           {online && (
             <span
-              className="bg-online border-popover absolute -right-0.5 -bottom-0.5 box-content size-4 rounded-full border-4"
+              className={cn(
+                "bg-online border-popover absolute -right-0.5 -bottom-0.5 box-content size-4 rounded-full border-4",
+                compact && "max-md:border-background max-md:size-3.5",
+              )}
               aria-label="Online"
               role="img"
             />
@@ -51,10 +62,17 @@ export function ProfileCard({
         </span>
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <strong className="font-display min-w-0 text-xl leading-[1.2] font-bold wrap-anywhere">{name}</strong>
+            <strong
+              className={cn(
+                "font-display min-w-0 text-xl leading-[1.2] font-bold wrap-anywhere",
+                !compact && "max-md:text-2xl",
+              )}
+            >
+              {name}
+            </strong>
             {badge}
           </div>
-          {bio && <p className="text-label-foreground text-sm leading-snug wrap-anywhere">{bio}</p>}
+          {bio && <p className="text-label-foreground max-md:text-ui text-sm leading-snug wrap-anywhere">{bio}</p>}
         </div>
         {children}
       </div>
@@ -67,7 +85,7 @@ export function ProfileCardSkeleton() {
   return (
     <div aria-busy="true">
       <div className="bg-muted aspect-[5/2] animate-pulse" />
-      <div className="flex flex-col gap-3.5 px-4 pb-4">
+      <div className="flex flex-col gap-3.5 px-4 pb-4 max-md:px-5 max-md:pb-10">
         <div className="bg-input border-popover rounded-squircle relative -mt-11 size-21 border-[5px]" />
         <div className="flex animate-pulse flex-col gap-3">
           <span className="bg-input h-4.5 w-37 rounded-sm" />

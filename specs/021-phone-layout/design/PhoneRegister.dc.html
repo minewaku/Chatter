@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone /register</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Color+Emoji&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0D12}
+a{color:#2EE6FF;text-decoration:none}a:hover{color:#8AF2FF}
+button{font:inherit;cursor:pointer}
+input::placeholder,textarea::placeholder{color:#8A91A8;opacity:1}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){*{animation:none !important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #0B0D12; color: #ECEEF5; font-family: Inter, system-ui, sans-serif; font-size: 15px">
+<section style="flex-shrink: 0; background: {{volt}}; color: #0B0D12; padding: 18px 24px; display: flex"><div style="display: flex; align-items: center; gap: 10px"><span style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 12px; background: #0B0D12; display: flex; align-items: center; justify-content: center; transform: rotate(-6deg)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{volt}}" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M17 7.5A6.5 6.5 0 1 0 17 16.5"></path><circle cx="18.5" cy="12" r="1.2" fill="{{volt}}"></circle></svg></span><span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.02em">Chatter</span></div></section><section style="flex: 1; padding: 28px 24px 32px; display: flex; flex-direction: column; gap: 18px"><div style="display: flex; flex-direction: column; gap: 6px"><h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 30px; line-height: 1.15; letter-spacing: -0.02em">Create an account</h1><p style="margin: 0; color: #9AA1B5; font-size: 15px; line-height: 1.5">We will send a link to verify your email.</p></div><label for="r-e" style="display: flex; flex-direction: column; gap: 8px"><span style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #C4C9D8">EMAIL</span><input id="r-e" type="email" value="rhea@example.com" placeholder="" style="height: 50px; padding: 0 14px; box-sizing: border-box; width: 100%; border-radius: 14px; border: 2px solid #2C3244; background: #171B24; color: #ECEEF5; font: inherit; font-size: 16px; outline: 0"></label><label for="r-u" style="display: flex; flex-direction: column; gap: 8px"><span style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #C4C9D8">USERNAME</span><input id="r-u" type="text" value="nightowl" placeholder="" style="height: 50px; padding: 0 14px; box-sizing: border-box; width: 100%; border-radius: 14px; border: 2px solid #FF3D8B; background: #171B24; color: #ECEEF5; font: inherit; font-size: 16px; outline: 0"><span style="display: flex; align-items: flex-start; gap: 6px; font-size: 13px; line-height: 1.4; font-weight: 600; color: #FF6FA8"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg>An account with this email or username already exists.</span></label><label for="r-b" style="display: flex; flex-direction: column; gap: 8px"><span style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #C4C9D8">BIRTHDAY</span><input id="r-b" type="date" value="2001-04-17" placeholder="" style="height: 50px; padding: 0 14px; box-sizing: border-box; width: 100%; border-radius: 14px; border: 2px solid #2C3244; background: #171B24; color: #ECEEF5; font: inherit; font-size: 16px; outline: 0"></label><label for="r-p" style="display: flex; flex-direction: column; gap: 8px"><span style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #C4C9D8">PASSWORD</span><input id="r-p" type="password" value="hunter22hunter" placeholder="" style="height: 50px; padding: 0 14px; box-sizing: border-box; width: 100%; border-radius: 14px; border: 2px solid #2C3244; background: #171B24; color: #ECEEF5; font: inherit; font-size: 16px; outline: 0"></label><a href="PhoneVerifyEmail.dc.html" style="height: 52px; box-sizing: border-box; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 16px; padding: 0 16px; background: {{volt}}; color: #0B0D12; border: 0; box-shadow: 0 5px 0 #6B8A12; width: 100%; ">Register</a><p style="margin: 0; font-size: 15px; color: #9AA1B5">Already registered? <a href="PhoneLogin.dc.html" style="display: inline-block; padding: 13px 0; color: #FF6FA8; font-weight: 700">Sign in</a></p></section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"volt":{"editor":"color","default":"#C8FF2E","options":["#C8FF2E","#2EE6FF","#FF3D8B","#FFB21E"],"section":"Theme"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { volt: this.props.volt ?? '#C8FF2E' };
+  }
+}
+</script>
+</body>
+</html>

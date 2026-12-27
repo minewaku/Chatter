@@ -1,6 +1,6 @@
 # Chatter frontend
 
-Desktop-only web client for Chatter (no mobile/responsive work yet). Plan and progress: `docs/roadmap.md`.
+Web client for Chatter: one layout for desktop (from 768 px) and one for phones. Plan and progress: `docs/roadmap.md`.
 
 ## Stack
 
@@ -55,7 +55,12 @@ these rules.
 
 Prefer cheap checks: `npm run typecheck`, `npm run lint`, `npm run format:check`, then `npm run test:e2e` (headless,
 starts the dev server itself, writes screenshots to `e2e/screenshots/`). Look at a screenshot only at the end of a
-slice or when a layout bug is suspected; the viewport is fixed at 1440x900. The app shell has a 64rem minimum width.
+slice or when a layout bug is suspected; the viewport is fixed at 1440x900. On desktop the app shell has a 64rem minimum
+width.
+
+`npx playwright test phone` checks the phone layout at 390x844 against a mocked API (`e2e/support/mock-api.ts`), so it
+needs no stack; screenshots go to `e2e/screenshots/phone/`. A page that never loads with `ERR_NETWORK_CHANGED` in the
+trace is the machine's network changing under Chromium, not the app: run it again.
 
 The e2e tests register real users, so they need the stack running and identity-access sending mail to Mailpit (start
 it with `IDENTITY_ACCESS_MAIL_HOST=localhost IDENTITY_ACCESS_MAIL_PORT=1025 IDENTITY_ACCESS_MAIL_AUTH=false
@@ -72,6 +77,12 @@ pink text), plus `info`, `warning`, `violet` and `owner`; headings use `font-dis
 matches their avatar. A custom token in the `text-*`, `radius-*` or `shadow-*` namespaces must also be listed in
 `src/shared/lib/utils.ts`, or tailwind-merge drops classes. Base text is 15px with the font's own
 line height (as in the design boards); only running text gets a `leading-*` class. Dialog headers take `icon` and `tone`.
+
+The phone layout is everything below 768 px (`specs/021-phone-layout`). Looks change with `max-md:` classes next to the
+desktop ones; use `useIsPhone()` only for what CSS cannot do. There, `DialogContent` is a bottom sheet, or the whole
+screen with `phone="screen"` (dialogs with tabs, saving in a `phoneSaveBarClass` bar); menus and hover toolbars become
+sheets of `SheetMenu` items; `Drawer` holds the rail with the channels, and the members. Form text is 16px (smaller
+makes iOS zoom in), touch targets are 44px, full-width buttons use `phoneButtonClass`.
 
 After an action the user starts and waits on (saving, uploads, kick/ban, deletions), answer with a toast:
 `toast.success(title, { description })` from `shared/lib/toast.ts` (also `info`, `owner`, `error`, `warning`, `pending`;
