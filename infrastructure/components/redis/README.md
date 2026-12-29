@@ -1,6 +1,6 @@
 # Redis (shared)
 
-One shared Redis 7 instance for the whole project. Services share it by key prefix; identity-access writes keys under `identity-access:`.
+One shared Redis 7 instance for the whole project. Services share it by key prefix; identity-access writes keys under `identity-access:`, message under `message:`, and the api-gateway keeps its rate-limit buckets under `api-gateway:rate-limit:`.
 
 - Image: `redis:7`
 - Container: `redis-chatter`

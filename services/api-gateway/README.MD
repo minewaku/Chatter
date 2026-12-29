@@ -23,7 +23,7 @@ Built on Spring Cloud Gateway (WebFlux), Bucket4j on Redis, and Log4j2.
 
 ## Run
 
-Needs the service registry, Vault, and the gateway's own Redis.
+Needs the service registry, Vault, and the shared Redis (`infrastructure/components/redis`).
 
 Vault must hold:
 
@@ -33,16 +33,8 @@ Vault must hold:
 | `secret/apigateway` | `redis.username`, `redis.password` | — |
 
 `configure-secrets.sh apigateway` (in `infrastructure/components/vault/scripts`) writes `secret/apigateway` from
-`APIGATEWAY_REDIS_USERNAME` and `APIGATEWAY_REDIS_PASSWORD` in the Vault `.env`.
-
-**Redis.** The gateway has a Redis of its own on port 6380 (6379 + 1, owned by the gateway). Start it from this folder:
-
-```bash
-docker compose -p apigateway_chatter -f docker-compose.yml up -d
-```
-
-It reads its users from `environment/redis/.data/users.acl` (gitignored), which must hold the user that Vault gives the
-gateway.
+`APIGATEWAY_REDIS_USERNAME` and `APIGATEWAY_REDIS_PASSWORD` in the Vault `.env`; both are copied from the shared Redis's
+own `.env`.
 
 **Service.** Create `.env` here (gitignored; it is read when the gateway starts from this folder) with at least
 `VAULT_TOKEN`, then:
@@ -62,7 +54,7 @@ Environment variables:
 | Variable | Default | Meaning |
 |---|---|---|
 | `SERVER_PORT` | `5001` | HTTP port |
-| `REDIS_HOST`, `REDIS_PORT` | `localhost`, `6380` | Rate-limit Redis |
+| `REDIS_HOST`, `REDIS_PORT` | `localhost`, `6379` | Shared Redis, for the rate-limit buckets |
 | `REDIS_SSL_ENABLED` | `false` | TLS to Redis |
 | `VAULT_TOKEN` | — (**required**) | Vault token |
 | `VAULT_SCHEME`, `VAULT_HOST`, `VAULT_PORT` | `http`, `localhost`, `8200` | Vault address |
@@ -142,7 +134,7 @@ site should set `CORS_ALLOWED_ORIGINS=https://chatter.minewaku.id.vn`.
 ## Rate limiting
 
 `RequestThrottlingFilter` takes the first rule in `bucket4j.yml` whose `pathPattern` matches the request path, and
-spends one token from the bucket `<pathPattern>|<client>`, where `<client>` is `user:<id>` for a valid token, otherwise
+spends one token from the bucket `api-gateway:rate-limit:<pathPattern>|<client>`, where `<client>` is `user:<id>` for a valid token, otherwise
 `ip:<address>`. Buckets live in Redis, so every gateway instance shares them. An empty bucket answers 429 with
 `Retry-After` set to the rule's period in seconds; a request that matches no rule is not limited.
 

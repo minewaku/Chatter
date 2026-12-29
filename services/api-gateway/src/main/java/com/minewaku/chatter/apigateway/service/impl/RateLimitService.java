@@ -12,6 +12,9 @@ import org.springframework.stereotype.Service;
 @Service
 public class RateLimitService implements IRateLimitService {
 
+    /** The Redis is shared with other services, which keep their keys apart by prefix. */
+    static final String KEY_PREFIX = "api-gateway:rate-limit:";
+
     @Autowired
     public ProxyManager<String> lettuceBasedProxyManager;
 
@@ -24,6 +27,6 @@ public class RateLimitService implements IRateLimitService {
     public Bucket redisBucket(String key, Bandwidth bandwidth) {
         Supplier<BucketConfiguration> configurationLazySupplier = bucketConfiguration(bandwidth);
         ProxyManager<String> proxyManager = lettuceBasedProxyManager;
-        return proxyManager.builder().build(key, configurationLazySupplier);
+        return proxyManager.builder().build(KEY_PREFIX + key, configurationLazySupplier);
     }
 }

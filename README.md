@@ -83,6 +83,7 @@ flowchart LR
     client -- HTTPS / WSS --> gw
     gw -. lookup .-> reg
     gw --> ia & pf & msg
+    gw -- rate-limit buckets --> redis
     ia & pf & msg -. register .-> reg
 
     ia --> pg & redis
@@ -108,7 +109,7 @@ flowchart LR
 | Service | Port | Responsibility | Stores |
 |---|---|---|---|
 | [`service-registry`](services/service-registry/README.md) | 5000 | Eureka server; every other service registers here | — |
-| [`api-gateway`](services/api-gateway/README.MD) | 5001 | Single entry point: routing, CORS, rate limiting | Redis (own instance, 6380) |
+| [`api-gateway`](services/api-gateway/README.MD) | 5001 | Single entry point: routing, CORS, rate limiting | Redis |
 | [`identity-access`](services/identity-access/README.md) | 5002 | Accounts, email verification, authentication, sessions, account changes | PostgreSQL, Redis |
 | [`profile`](services/profile/README.md) | 5003 | User profiles, avatars and banners; removes the profile of a closed account | PostgreSQL, R2 |
 | [`message`](services/message/README.md) | 5004 | Guilds, channels, members, invites, messages, attachments, realtime socket, typing, presence | PostgreSQL, ScyllaDB, Redis, R2 |
