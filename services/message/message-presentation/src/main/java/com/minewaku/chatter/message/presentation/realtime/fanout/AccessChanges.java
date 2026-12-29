@@ -2,10 +2,9 @@ package com.minewaku.chatter.message.presentation.realtime.fanout;
 
 import com.minewaku.chatter.message.message.api.command.ApplyMembershipChangeUseCase;
 import com.minewaku.chatter.message.message.api.command.ApplyMembershipChangeUseCase.ChannelDeleted;
-import com.minewaku.chatter.message.message.api.command.ApplyMembershipChangeUseCase.FeedStarted;
-import com.minewaku.chatter.message.message.api.command.ApplyMembershipChangeUseCase.FeedStopped;
 import com.minewaku.chatter.message.message.api.command.ApplyMembershipChangeUseCase.GuildDeleted;
 import com.minewaku.chatter.message.message.api.command.ApplyMembershipChangeUseCase.MemberChanged;
+import com.minewaku.chatter.message.message.api.command.ApplyMembershipChangeUseCase.UnknownChange;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -14,8 +13,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Passes the guild events that take access away to the message context's membership cache (research R19), and tells it
- * when the feed stops or starts reading them. Runs on the feed's thread, before the event is dispatched to sessions.
+ * Passes the guild events that take access away to the message context's membership cache (research R19). Runs on the
+ * feed's thread, before the event is dispatched to sessions.
  */
 @Component
 public class AccessChanges {
@@ -67,14 +66,6 @@ public class AccessChanges {
         }
     }
 
-    void feedStarted() {
-        applyChange.handle(new FeedStarted());
-    }
-
-    void feedStopped() {
-        applyChange.handle(new FeedStopped());
-    }
-
     private void member(long guildId, long userId) {
         if (guildId > 0 && userId > 0) {
             applyChange.handle(new MemberChanged(guildId, userId));
@@ -86,8 +77,7 @@ public class AccessChanges {
     /** When an event cannot say whose access it takes away, everyone's is forgotten. */
     private void forgetAll(String why) {
         log.warn("membership cache cleared after {}", why);
-        feedStopped();
-        feedStarted();
+        applyChange.handle(new UnknownChange());
     }
 
     private JsonNode read(String payload) {

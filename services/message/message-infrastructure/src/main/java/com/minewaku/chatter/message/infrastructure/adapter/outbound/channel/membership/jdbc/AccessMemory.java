@@ -29,7 +29,6 @@ final class AccessMemory {
     private final long ttlNanos;
     private final int maxEntries;
     private final LongSupplier nanoTime;
-    private volatile boolean enabled;
 
     AccessMemory(Duration ttl, int maxEntries, LongSupplier nanoTime) {
         if (ttl.isNegative() || ttl.isZero() || maxEntries <= 0) {
@@ -48,7 +47,7 @@ final class AccessMemory {
         }
         long seen = epoch.get();
         ChannelAccess access = lookup.get();
-        if (!access.canPost() || !enabled || seen != epoch.get()) {
+        if (!access.canPost() || seen != epoch.get()) {
             return access;
         }
         if (entries.size() >= maxEntries) {
@@ -65,17 +64,6 @@ final class AccessMemory {
     void forget(BiPredicate<Key, ChannelAccess> matches) {
         epoch.incrementAndGet();
         entries.entrySet().removeIf(e -> matches.test(e.getKey(), e.getValue().access()));
-    }
-
-    void disable() {
-        enabled = false;
-        epoch.incrementAndGet();
-        entries.clear();
-    }
-
-    void enable() {
-        epoch.incrementAndGet();
-        enabled = true;
     }
 
     int size() {

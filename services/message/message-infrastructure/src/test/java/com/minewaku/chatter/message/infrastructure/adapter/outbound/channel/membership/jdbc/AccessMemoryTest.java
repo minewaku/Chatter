@@ -24,9 +24,8 @@ class AccessMemoryTest {
     private AccessMemory memory;
 
     @BeforeEach
-    void enabled() {
+    void create() {
         memory = new AccessMemory(Duration.ofMinutes(5), 3, now::get);
-        memory.enable();
     }
 
     private Supplier<ChannelAccess> database(ChannelAccess answer) {
@@ -57,23 +56,6 @@ class AccessMemoryTest {
     }
 
     @Test
-    void nothingIsRememberedWhileDisabled() {
-        memory.disable();
-        memory.get(KEY, database(MEMBER));
-
-        assertThat(memory.size()).isZero();
-    }
-
-    @Test
-    void disablingForgetsEverything() {
-        memory.get(KEY, database(MEMBER));
-        memory.disable();
-        memory.enable();
-
-        assertThat(memory.size()).isZero();
-    }
-
-    @Test
     void aLookupThatRacedAForgetStoresNothing() {
         ChannelAccess read = memory.get(KEY, () -> {
             memory.forget((key, access) -> true); // the kick is announced while the old row is being read
@@ -81,17 +63,6 @@ class AccessMemoryTest {
         });
 
         assertThat(read).isEqualTo(MEMBER);
-        assertThat(memory.size()).isZero();
-    }
-
-    @Test
-    void aLookupThatRacedEnablingStoresNothing() {
-        memory.disable();
-        memory.get(KEY, () -> {
-            memory.enable(); // read before the feed was trusted
-            return MEMBER;
-        });
-
         assertThat(memory.size()).isZero();
     }
 

@@ -5,8 +5,8 @@ import com.minewaku.chatter.message.shared.model.GuildId;
 import com.minewaku.chatter.message.shared.model.UserId;
 
 /**
- * Access that {@link ChannelMembership} may remember, and what makes it forget. It starts suspended: nothing is
- * remembered until {@link #resume()}, which is called once every membership change is sure to be announced.
+ * What makes {@link ChannelMembership} forget access it remembers. Access is also forgotten after a short while, which
+ * bounds how long a change that was announced late, or not at all, can matter.
  */
 public interface ChannelAccessCache {
 
@@ -16,8 +16,5 @@ public interface ChannelAccessCache {
 
     void forgetGuild(GuildId guildId);
 
-    /** Forgets everything and remembers nothing until {@link #resume()}. */
-    void suspend();
-
-    void resume();
+    void forgetAll();
 }

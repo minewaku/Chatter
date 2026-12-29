@@ -81,8 +81,8 @@ class MembershipJdbcTest extends GuildJdbcTestSupport {
     }
 
     @AfterEach
-    void suspendCache() {
-        cache.suspend();
+    void clearCache() {
+        cache.forgetAll();
     }
 
     @Test
@@ -104,16 +104,16 @@ class MembershipJdbcTest extends GuildJdbcTestSupport {
     }
 
     @Test
-    void aSuspendedCacheRemembersNothing() {
+    void aClearedCacheReadsAgain() {
         assertThat(membership.canPost(MEMBER, CHANNEL)).isTrue();
         members.delete(GUILD, MEMBER);
+        cache.forgetAll();
 
         assertThat(membership.canPost(MEMBER, CHANNEL)).isFalse();
     }
 
     @Test
-    void aResumedCacheRemembersAccessUntilTheChangeIsAnnounced() {
-        cache.resume();
+    void accessIsRememberedUntilTheChangeIsAnnounced() {
         assertThat(membership.canPost(MEMBER, CHANNEL)).isTrue();
         members.delete(GUILD, MEMBER);
 
@@ -126,7 +126,6 @@ class MembershipJdbcTest extends GuildJdbcTestSupport {
 
     @Test
     void noAccessIsNeverRemembered() {
-        cache.resume();
         assertThat(membership.canPost(STRANGER, CHANNEL)).isFalse();
         members.insert(new Member(GUILD, STRANGER, T0));
 
@@ -135,7 +134,6 @@ class MembershipJdbcTest extends GuildJdbcTestSupport {
 
     @Test
     void aDeletedChannelOrGuildIsForgotten() {
-        cache.resume();
         assertThat(membership.canPost(MEMBER, CHANNEL)).isTrue();
         assertThat(membership.canPost(OWNER, CHANNEL)).isTrue();
         members.delete(GUILD, MEMBER);
@@ -156,7 +154,6 @@ class MembershipJdbcTest extends GuildJdbcTestSupport {
 
     @Test
     void anOwnershipChangeIsForgottenPerMember() {
-        cache.resume();
         assertThat(membership.accessOf(MEMBER, CHANNEL).role()).isEqualTo(Role.MEMBER);
         guilds.update(guilds.find(GUILD).orElseThrow().withOwner(MEMBER));
 

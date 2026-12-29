@@ -100,8 +100,12 @@ Client duties:
   while any of their sockets is identified and heartbeating; a socket that vanishes without closing counts for up to
   90 s (`message.presence.session-lifetime`) plus one sweep.
 
-How it runs between instances: every instance reads `message.message.v1` and `message.guild.v1` in full, without a
-consumer group, and sends each event to its own sockets. Typing (`TypingStarted`) and presence (`PresenceUpdated`) ride
-on `message.message.v1`. Live sessions are kept in Redis under `message:presence:*`, renewed on every heartbeat; one
+How it runs between instances: every instance reads `message.message.v1` and `message.guild.v1` in full and sends each
+event to its own sockets. To do so each start of an instance is its own consumer group, `message-realtime-<uuid>`,
+beginning at the end of the topics; after a Kafka outage it goes on from where it was, and Kafka removes the groups of
+stopped instances once their offsets expire. The same events clear remembered channel access, so while they are late or
+missed a removed member may keep it for up to `message.membership-cache.ttl` (1 minute).
+
+Typing (`TypingStarted`) and presence (`PresenceUpdated`) ride on `message.message.v1`. Live sessions are kept in Redis under `message:presence:*`, renewed on every heartbeat; one
 Lua script per change decides atomically whether a user came online or went offline, so each change is announced once,
 and a sweep on every instance (every 15 s) announces the users of crashed instances offline.

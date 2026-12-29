@@ -25,8 +25,7 @@ public class ApplyMembershipChangeService implements ApplyMembershipChangeUseCas
             case MemberChanged c -> cache.forgetMember(GuildId.of(c.guildId()), UserId.of(c.userId()));
             case ChannelDeleted c -> cache.forgetChannel(ChannelId.of(c.channelId()));
             case GuildDeleted c -> cache.forgetGuild(GuildId.of(c.guildId()));
-            case FeedStopped c -> cache.suspend();
-            case FeedStarted c -> cache.resume();
+            case UnknownChange c -> cache.forgetAll();
         }
         return new Result();
     }

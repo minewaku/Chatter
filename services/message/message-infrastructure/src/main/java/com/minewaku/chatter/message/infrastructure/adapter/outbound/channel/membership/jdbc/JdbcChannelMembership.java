@@ -19,9 +19,9 @@ import org.springframework.stereotype.Component;
  * another guild's channel cannot pass. One indexed query per lookup (channel by id, its guild by id, the member row by
  * primary key).
  *
- * <p>Nothing is remembered until the realtime feed reads the guild context's announcements ({@link #resume()}); they
- * make the memory forget a member who left or was removed, an owner who changed, a deleted channel or guild. The
- * time limit only bounds how long a missed announcement can matter.
+ * <p>The guild context's announcements make the memory forget a member who left or was removed, an owner who changed, a
+ * deleted channel or guild. The time limit bounds how long access can outlive a change while announcements are late or
+ * missed, as when Kafka is down.
  */
 @Component
 public class JdbcChannelMembership implements ChannelMembership, ChannelAccessCache {
@@ -31,7 +31,7 @@ public class JdbcChannelMembership implements ChannelMembership, ChannelAccessCa
 
     JdbcChannelMembership(
             JdbcClient jdbc,
-            @Value("${message.membership-cache.ttl:PT5M}") String ttl,
+            @Value("${message.membership-cache.ttl:PT1M}") String ttl,
             @Value("${message.membership-cache.max-entries:100000}") String maxEntries) {
         this.jdbc = jdbc;
         this.memory = new AccessMemory(
@@ -59,13 +59,8 @@ public class JdbcChannelMembership implements ChannelMembership, ChannelAccessCa
     }
 
     @Override
-    public void suspend() {
-        memory.disable();
-    }
-
-    @Override
-    public void resume() {
-        memory.enable();
+    public void forgetAll() {
+        memory.forget((key, access) -> true);
     }
 
     private ChannelAccess read(UserId userId, ChannelId channelId) {

@@ -1,20 +1,18 @@
 package com.minewaku.chatter.message.presentation.realtime.fanout;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.minewaku.chatter.message.message.api.command.ApplyMembershipChangeUseCase;
 import com.minewaku.chatter.message.message.api.command.ApplyMembershipChangeUseCase.ChannelDeleted;
-import com.minewaku.chatter.message.message.api.command.ApplyMembershipChangeUseCase.FeedStarted;
-import com.minewaku.chatter.message.message.api.command.ApplyMembershipChangeUseCase.FeedStopped;
 import com.minewaku.chatter.message.message.api.command.ApplyMembershipChangeUseCase.GuildDeleted;
 import com.minewaku.chatter.message.message.api.command.ApplyMembershipChangeUseCase.MemberChanged;
+import com.minewaku.chatter.message.message.api.command.ApplyMembershipChangeUseCase.UnknownChange;
 import org.junit.jupiter.api.Test;
-import org.mockito.InOrder;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Which guild events take access away, and what happens with one that cannot say whose. */
@@ -63,11 +61,7 @@ class AccessChangesTest {
         changes.onGuildEvent("MemberRemoved", "{\"guildId\":\"1\"}");
         changes.onGuildEvent("GuildDeleted", "not json");
 
-        InOrder order = inOrder(applyChange);
-        for (int i = 0; i < 2; i++) {
-            order.verify(applyChange).handle(new FeedStopped());
-            order.verify(applyChange).handle(new FeedStarted());
-        }
+        verify(applyChange, times(2)).handle(new UnknownChange());
         verify(applyChange, never()).handle(any(MemberChanged.class));
     }
 }

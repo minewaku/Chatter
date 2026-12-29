@@ -7,7 +7,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 
-import com.minewaku.chatter.message.presentation.realtime.RealtimeProperties;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
@@ -16,7 +15,6 @@ import java.util.UUID;
 import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.AdminClientConfig;
 import org.apache.kafka.clients.admin.NewTopic;
-import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -25,10 +23,19 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.support.GenericApplicationContext;
+import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
+import org.springframework.kafka.listener.MessageListenerContainer;
 import org.testcontainers.kafka.ConfluentKafkaContainer;
 
-/** The feed reads every partition without a consumer group, from the end, and finds topics created later. */
+/** Every instance reads every partition, from the end, and goes on after an outage or an event that fails. */
 class EventFeedTest {
 
     private static final ConfluentKafkaContainer KAFKA = new ConfluentKafkaContainer("confluentinc/cp-kafka:7.6.0");
@@ -40,7 +47,7 @@ class EventFeedTest {
     private final AccessChanges accessChanges = mock(AccessChanges.class);
     private final String messages = "messages-" + UUID.randomUUID();
     private final String guilds = "guilds-" + UUID.randomUUID();
-    private EventFeed feed;
+    private ConfigurableApplicationContext feed;
 
     @BeforeAll
     static void startKafka() {
@@ -62,7 +69,7 @@ class EventFeedTest {
     @AfterEach
     void stopFeed() {
         if (feed != null) {
-            feed.stop();
+            feed.close();
         }
     }
 
@@ -73,7 +80,6 @@ class EventFeedTest {
         send(messages, "MessageCreated", "{\"old\":true}");
 
         start();
-        await().atMost(Duration.ofSeconds(30)).until(feed::isAssigned);
         send(messages, "MessageCreated", "{\"id\":\"1\"}");
         send(guilds, "MemberRemoved", "{\"guildId\":\"101\"}");
 
@@ -85,31 +91,37 @@ class EventFeedTest {
     }
 
     @Test
-    void theCacheTrustsTheFeedOnlyWhileItReadsTheGuildTopic() throws Exception {
-        createTopic(messages, 1);
+    void everyInstanceReadsEveryEvent() throws Exception {
+        createTopic(messages, 3);
+        createTopic(guilds, 3);
+        RealtimeDispatcher otherDispatcher = mock(RealtimeDispatcher.class);
 
         start();
-        await().atMost(Duration.ofSeconds(30)).until(() -> feed.partitions() == 1);
-        verify(accessChanges, never()).feedStarted();
+        try (ConfigurableApplicationContext other = startInstance(otherDispatcher)) {
+            send(messages, "TypingStarted", "{\"id\":\"1\"}");
 
-        createTopic(guilds, 1);
-        verify(accessChanges, timeout(15_000)).feedStarted();
-
-        feed.stop();
-        verify(accessChanges, timeout(10_000)).feedStopped();
+            verify(dispatcher, timeout(10_000)).onMessageEvent("TypingStarted", "{\"id\":\"1\"}");
+            verify(otherDispatcher, timeout(10_000)).onMessageEvent("TypingStarted", "{\"id\":\"1\"}");
+        }
     }
 
     @Test
-    void aTopicCreatedLaterIsReadFromItsBeginning() throws Exception {
-        createTopic(messages, 2);
-
-        start();
-        await().atMost(Duration.ofSeconds(30)).until(() -> feed.partitions() == 2);
+    void anOutageLosesNoEvents() throws Exception {
+        createTopic(messages, 1);
         createTopic(guilds, 1);
-        send(guilds, "GuildCreated", "{\"guildId\":\"101\"}"); // likely before the feed sees the topic
+        start();
+        send(guilds, "MemberRemoved", "{\"guildId\":\"1\"}");
+        verify(dispatcher, timeout(10_000)).onGuildEvent("MemberRemoved", "{\"guildId\":\"1\"}");
 
-        verify(dispatcher, timeout(15_000)).onGuildEvent("GuildCreated", "{\"guildId\":\"101\"}");
-        await().atMost(Duration.ofSeconds(10)).until(feed::isAssigned);
+        KAFKA.getDockerClient().pauseContainerCmd(KAFKA.getContainerId()).exec();
+        try {
+            Thread.sleep(Duration.ofSeconds(15));
+        } finally {
+            KAFKA.getDockerClient().unpauseContainerCmd(KAFKA.getContainerId()).exec();
+        }
+        send(guilds, "MemberRemoved", "{\"guildId\":\"2\"}"); // as soon as Kafka is back
+
+        verify(dispatcher, timeout(60_000)).onGuildEvent("MemberRemoved", "{\"guildId\":\"2\"}");
     }
 
     @Test
@@ -121,7 +133,6 @@ class EventFeedTest {
                 .onMessageEvent("MessageCreated", "{\"bad\":true}");
 
         start();
-        await().atMost(Duration.ofSeconds(30)).until(feed::isAssigned);
         send(messages, "MessageCreated", "{\"bad\":true}");
         send(messages, "MessageCreated", "{\"good\":true}");
 
@@ -130,13 +141,48 @@ class EventFeedTest {
     }
 
     private void start() {
-        DefaultKafkaConsumerFactory<String, String> consumers = new DefaultKafkaConsumerFactory<>(
-                Map.of(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers()));
-        RealtimeProperties properties =
-                new RealtimeProperties(null, null, null, null, null, null, null, Duration.ofMillis(300));
-        feed = new EventFeed(consumers, dispatcher, accessChanges, properties, messages, guilds);
-        feed.start();
+        feed = startInstance(dispatcher);
     }
+
+    /** The listener as one instance of the service runs it; returns once it holds every partition. */
+    private ConfigurableApplicationContext startInstance(RealtimeDispatcher dispatcher) {
+        ConfigurableApplicationContext context = new SpringApplicationBuilder(Config.class)
+                .web(WebApplicationType.NONE)
+                .initializers(c -> {
+                    ((GenericApplicationContext) c).registerBean(RealtimeDispatcher.class, () -> dispatcher);
+                    ((GenericApplicationContext) c).registerBean(AccessChanges.class, () -> accessChanges);
+                })
+                .properties(Map.of(
+                        "spring.kafka.bootstrap-servers", KAFKA.getBootstrapServers(),
+                        "message.messaging.messages-topic", messages,
+                        "message.messaging.guild-topic", guilds))
+                .run();
+        MessageListenerContainer container = context.getBean(KafkaListenerEndpointRegistry.class)
+                .getListenerContainer(EventFeed.LISTENER_ID);
+        await().atMost(Duration.ofSeconds(30)).until(() -> isReading(container));
+        return context;
+    }
+
+    private boolean isReading(MessageListenerContainer container) throws Exception {
+        int partitions = admin.describeTopics(List.of(messages, guilds)).allTopicNames().get().values().stream()
+                .mapToInt(topic -> topic.partitions().size())
+                .sum();
+        var assigned = container.getAssignedPartitions();
+        if (assigned == null || assigned.size() != partitions) {
+            return false;
+        }
+        // Spring commits the starting offsets once the positions are fixed
+        return admin.listConsumerGroupOffsets(container.getGroupId())
+                        .partitionsToOffsetAndMetadata()
+                        .get()
+                        .size()
+                == partitions;
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @ImportAutoConfiguration(KafkaAutoConfiguration.class)
+    @Import(EventFeed.class)
+    static class Config {}
 
     private static void createTopic(String name, int partitions) throws Exception {
         admin.createTopics(List.of(new NewTopic(name, partitions, (short) 1))).all().get();
