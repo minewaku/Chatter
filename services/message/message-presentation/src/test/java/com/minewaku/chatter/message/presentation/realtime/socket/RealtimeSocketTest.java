@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.minewaku.chatter.message.guild.api.query.ListMyGuildsUseCase;
@@ -111,6 +111,8 @@ class RealtimeSocketTest {
         if (client != null) {
             client.session.close();
         }
+        // the server closes its side a little later; a session left over would call the next test's mocks
+        await().atMost(Duration.ofSeconds(5)).until(() -> registry.all().isEmpty());
     }
 
     @Test
@@ -158,7 +160,8 @@ class RealtimeSocketTest {
         client.send("{\"op\":\"IDENTIFY\",\"d\":{\"token\":\"bad\"}}");
         assertThat(client.closeCode()).isEqualTo(4002);
         Thread.sleep(200);
-        verifyNoInteractions(presence);
+        verify(presence, never()).alive(any());
+        verify(presence, never()).gone(eq(0L), any()); // 0: no user; the session before this one may still report 7
     }
 
     @Test
