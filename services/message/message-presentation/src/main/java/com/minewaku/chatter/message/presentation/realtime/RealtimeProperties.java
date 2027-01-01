@@ -15,8 +15,7 @@ public record RealtimeProperties(
         Duration heartbeatTimeout,
         Duration sendTimeLimit,
         DataSize sendBufferLimit,
-        DataSize maxFrameSize,
-        Duration reapInterval) {
+        DataSize maxFrameSize) {
 
     public RealtimeProperties {
         heartbeatInterval = heartbeatInterval == null ? Duration.ofSeconds(30) : heartbeatInterval;
@@ -25,6 +24,5 @@ public record RealtimeProperties(
         sendTimeLimit = sendTimeLimit == null ? Duration.ofSeconds(10) : sendTimeLimit;
         sendBufferLimit = sendBufferLimit == null ? DataSize.ofKilobytes(512) : sendBufferLimit;
         maxFrameSize = maxFrameSize == null ? DataSize.ofKilobytes(16) : maxFrameSize;
-        reapInterval = reapInterval == null ? Duration.ofSeconds(5) : reapInterval;
     }
 }

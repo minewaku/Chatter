@@ -36,6 +36,7 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.oauth2.jwt.BadJwtException;
@@ -64,9 +65,16 @@ class RealtimeSocketTest {
 
     @SpringBootConfiguration
     @EnableAutoConfiguration
+    @EnableScheduling
     @EnableWebSecurity
     @EnableConfigurationProperties(RealtimeProperties.class)
-    @Import({RealtimeSocketConfiguration.class, SessionRegistry.class, SessionReaper.class})
+    @Import({
+        RealtimeSocketConfiguration.class,
+        RealtimeSocketHandler.class,
+        FrameCodec.class,
+        SessionRegistry.class,
+        SessionReaper.class
+    })
     static class App {
 
         @Bean

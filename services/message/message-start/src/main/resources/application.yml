@@ -29,6 +29,11 @@ spring:
         # secret/common/storage, shared by all services: storage.account-id, storage.bucket, storage.access-key and
         # storage.secret-key
         default-context: common/storage
+  task:
+    scheduling:
+      pool:
+        # one thread per @Scheduled job, so a slow one never delays the others; the default is 1 for all of them
+        size: 5
   datasource:
     url: ${MESSAGE_DB_URL:jdbc:postgresql://localhost:5432/chatter?currentSchema=message}
     username: ${MESSAGE_DB_USERNAME:admin}

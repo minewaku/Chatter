@@ -15,26 +15,26 @@ import org.springframework.stereotype.Component;
  * events from while the instance was down are not replayed, clients recover messages with {@code after}, and a
  * reconnect reads membership afresh. After a Kafka outage the group goes on from where it was.
  *
- * <p>One thread, as {@link RealtimeDispatcher} expects. Guild events also go to {@link AccessChanges}, before they are
- * dispatched. An event that fails is logged and skipped, never retried: it would hold up the ones behind it.
+ * <p>One thread, as {@link RealtimeDispatcher} expects. Guild events also go to {@link AccessCacheInvalidator}, before
+ * they are dispatched. An event that fails is logged and skipped, never retried: it would hold up the ones behind it.
  */
 @Component
-public class EventFeed {
+public class RealtimeEventListener {
 
-    static final String LISTENER_ID = "realtime-feed";
+    static final String LISTENER_ID = "realtime-events";
 
-    private static final Logger log = LoggerFactory.getLogger(EventFeed.class);
+    private static final Logger log = LoggerFactory.getLogger(RealtimeEventListener.class);
 
     private final RealtimeDispatcher dispatcher;
-    private final AccessChanges accessChanges;
+    private final AccessCacheInvalidator accessCache;
     private final String guildTopic;
 
-    EventFeed(
+    RealtimeEventListener(
             RealtimeDispatcher dispatcher,
-            AccessChanges accessChanges,
+            AccessCacheInvalidator accessCache,
             @Value("${message.messaging.guild-topic}") String guildTopic) {
         this.dispatcher = dispatcher;
-        this.accessChanges = accessChanges;
+        this.accessCache = accessCache;
         this.guildTopic = guildTopic;
     }
 
@@ -55,7 +55,7 @@ public class EventFeed {
         String eventType = header == null ? null : new String(header.value(), StandardCharsets.UTF_8);
         try {
             if (record.topic().equals(guildTopic)) {
-                accessChanges.onGuildEvent(eventType, record.value());
+                accessCache.onGuildEvent(eventType, record.value());
                 dispatcher.onGuildEvent(eventType, record.value());
             } else {
                 dispatcher.onMessageEvent(eventType, record.value());

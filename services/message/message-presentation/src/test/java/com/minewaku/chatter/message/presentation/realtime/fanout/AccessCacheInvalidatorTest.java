@@ -16,21 +16,22 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Which guild events take access away, and what happens with one that cannot say whose. */
-class AccessChangesTest {
+class AccessCacheInvalidatorTest {
 
     private final ApplyMembershipChangeUseCase applyChange = mock(ApplyMembershipChangeUseCase.class);
-    private final AccessChanges changes = new AccessChanges(applyChange, JsonMapper.builder().build());
+    private final AccessCacheInvalidator invalidator =
+            new AccessCacheInvalidator(applyChange, JsonMapper.builder().build());
 
     @Test
     void aRemovedMemberIsForgotten() {
-        changes.onGuildEvent("MemberRemoved", "{\"guildId\":\"1\",\"userId\":\"8\",\"reason\":\"KICKED\"}");
+        invalidator.onGuildEvent("MemberRemoved", "{\"guildId\":\"1\",\"userId\":\"8\",\"reason\":\"KICKED\"}");
 
         verify(applyChange).handle(new MemberChanged(1, 8));
     }
 
     @Test
     void bothOwnersAreForgottenOnATransfer() {
-        changes.onGuildEvent(
+        invalidator.onGuildEvent(
                 "OwnershipTransferred", "{\"guildId\":\"1\",\"previousOwnerId\":\"7\",\"newOwnerId\":\"8\"}");
 
         verify(applyChange).handle(new MemberChanged(1, 7));
@@ -39,8 +40,8 @@ class AccessChangesTest {
 
     @Test
     void deletedChannelsAndGuildsAreForgotten() {
-        changes.onGuildEvent("ChannelDeleted", "{\"guildId\":\"1\",\"channelId\":\"10\"}");
-        changes.onGuildEvent("GuildDeleted", "{\"guildId\":\"1\"}");
+        invalidator.onGuildEvent("ChannelDeleted", "{\"guildId\":\"1\",\"channelId\":\"10\"}");
+        invalidator.onGuildEvent("GuildDeleted", "{\"guildId\":\"1\"}");
 
         verify(applyChange).handle(new ChannelDeleted(10));
         verify(applyChange).handle(new GuildDeleted(1));
@@ -48,18 +49,18 @@ class AccessChangesTest {
 
     @Test
     void joiningAndUpdatesChangeNothing() {
-        changes.onGuildEvent("MemberAdded", "{\"guildId\":\"1\",\"userId\":\"8\"}");
-        changes.onGuildEvent("GuildUpdated", "{\"guildId\":\"1\",\"guild\":{}}");
-        changes.onGuildEvent("ChannelCreated", "{\"guildId\":\"1\",\"channel\":{}}");
-        changes.onGuildEvent("MemberRemoved", null); // a tombstone
+        invalidator.onGuildEvent("MemberAdded", "{\"guildId\":\"1\",\"userId\":\"8\"}");
+        invalidator.onGuildEvent("GuildUpdated", "{\"guildId\":\"1\",\"guild\":{}}");
+        invalidator.onGuildEvent("ChannelCreated", "{\"guildId\":\"1\",\"channel\":{}}");
+        invalidator.onGuildEvent("MemberRemoved", null); // a tombstone
 
         verifyNoInteractions(applyChange);
     }
 
     @Test
     void anEventThatCannotSayWhoseAccessItTakesClearsEverything() {
-        changes.onGuildEvent("MemberRemoved", "{\"guildId\":\"1\"}");
-        changes.onGuildEvent("GuildDeleted", "not json");
+        invalidator.onGuildEvent("MemberRemoved", "{\"guildId\":\"1\"}");
+        invalidator.onGuildEvent("GuildDeleted", "not json");
 
         verify(applyChange, times(2)).handle(new UnknownChange());
         verify(applyChange, never()).handle(any(MemberChanged.class));

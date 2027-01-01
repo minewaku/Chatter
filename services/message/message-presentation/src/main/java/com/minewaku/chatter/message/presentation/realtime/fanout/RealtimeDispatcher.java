@@ -6,7 +6,7 @@ import com.minewaku.chatter.message.guild.api.view.GuildView;
 import com.minewaku.chatter.message.presentation.guild.dto.GuildResponse;
 import com.minewaku.chatter.message.presentation.realtime.session.RealtimeSession;
 import com.minewaku.chatter.message.presentation.realtime.session.SessionRegistry;
-import com.minewaku.chatter.message.presentation.realtime.socket.Frames;
+import com.minewaku.chatter.message.presentation.realtime.socket.FrameCodec;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
@@ -33,13 +33,13 @@ public class RealtimeDispatcher {
     private static final Logger log = LoggerFactory.getLogger(RealtimeDispatcher.class);
 
     private final SessionRegistry registry;
-    private final Frames frames;
+    private final FrameCodec codec;
     private final ObjectMapper json;
     private final GetGuildUseCase getGuild;
 
-    RealtimeDispatcher(SessionRegistry registry, Frames frames, ObjectMapper json, GetGuildUseCase getGuild) {
+    RealtimeDispatcher(SessionRegistry registry, FrameCodec codec, ObjectMapper json, GetGuildUseCase getGuild) {
         this.registry = registry;
-        this.frames = frames;
+        this.codec = codec;
         this.json = json;
         this.getGuild = getGuild;
     }
@@ -75,7 +75,7 @@ public class RealtimeDispatcher {
             log.warn("realtime skipped message event without a guild eventType={}", eventType);
             return;
         }
-        broadcast(guildId, frames.dispatch(type, payload));
+        broadcast(guildId, codec.dispatch(type, payload));
     }
 
     /**
@@ -107,7 +107,7 @@ public class RealtimeDispatcher {
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("userId", Long.toString(userId));
         d.put("status", status);
-        send(sessions, frames.dispatch("PRESENCE_UPDATE", d));
+        send(sessions, codec.dispatch("PRESENCE_UPDATE", d));
     }
 
     public void onGuildEvent(String eventType, String payload) {
@@ -130,7 +130,7 @@ public class RealtimeDispatcher {
                 Map<String, Object> d = new LinkedHashMap<>();
                 d.put("guildId", Long.toString(guildId));
                 d.put("channelId", event.path("channelId").asString(null));
-                broadcast(guildId, frames.dispatch("CHANNEL_DELETE", d));
+                broadcast(guildId, codec.dispatch("CHANNEL_DELETE", d));
             }
             case "MemberAdded" -> {
                 long userId = id(event, "userId");
@@ -139,7 +139,7 @@ public class RealtimeDispatcher {
                 d.put("userId", Long.toString(userId));
                 d.put("joinedAt", event.path("joinedAt").asString(null));
                 d.put("owner", false);
-                broadcast(guildId, frames.dispatch("GUILD_MEMBER_ADD", d)); // the others, before the user is in
+                broadcast(guildId, codec.dispatch("GUILD_MEMBER_ADD", d)); // the others, before the user is in
                 joined(userId, guildId);
             }
             case "MemberRemoved" -> removed(id(event, "userId"), guildId, event.path("reason").asString("LEFT"));
@@ -163,25 +163,25 @@ public class RealtimeDispatcher {
         }
         List<RealtimeSession> added = registry.addGuild(userId, guildId);
         if (!added.isEmpty()) {
-            send(added, frames.dispatch("GUILD_CREATE", GuildResponse.from(guild)));
+            send(added, codec.dispatch("GUILD_CREATE", GuildResponse.from(guild)));
         }
     }
 
     private void removed(long userId, long guildId, String reason) {
         List<RealtimeSession> removed = registry.removeGuild(userId, guildId);
         if (!removed.isEmpty()) {
-            send(removed, frames.dispatch("GUILD_DELETE", guildDelete(guildId, reason)));
+            send(removed, codec.dispatch("GUILD_DELETE", guildDelete(guildId, reason)));
         }
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("guildId", Long.toString(guildId));
         d.put("userId", Long.toString(userId));
-        broadcast(guildId, frames.dispatch("GUILD_MEMBER_REMOVE", d));
+        broadcast(guildId, codec.dispatch("GUILD_MEMBER_REMOVE", d));
     }
 
     private void deleted(long guildId) {
         List<RealtimeSession> dropped = registry.dropGuild(guildId);
         if (!dropped.isEmpty()) {
-            send(dropped, frames.dispatch("GUILD_DELETE", guildDelete(guildId, "DELETED")));
+            send(dropped, codec.dispatch("GUILD_DELETE", guildDelete(guildId, "DELETED")));
         }
     }
 
@@ -190,7 +190,7 @@ public class RealtimeDispatcher {
             log.warn("realtime skipped {} without its body guildId={}", type, guildId);
             return;
         }
-        broadcast(guildId, frames.dispatch(type, json.writeValueAsString(d)));
+        broadcast(guildId, codec.dispatch(type, json.writeValueAsString(d)));
     }
 
     private void broadcast(long guildId, String frame) {

@@ -14,17 +14,17 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Passes the guild events that take access away to the message context's membership cache (research R19). Runs on the
- * feed's thread, before the event is dispatched to sessions.
+ * listener's thread, before the event is dispatched to sessions.
  */
 @Component
-public class AccessChanges {
+public class AccessCacheInvalidator {
 
-    private static final Logger log = LoggerFactory.getLogger(AccessChanges.class);
+    private static final Logger log = LoggerFactory.getLogger(AccessCacheInvalidator.class);
 
     private final ApplyMembershipChangeUseCase applyChange;
     private final ObjectMapper json;
 
-    AccessChanges(ApplyMembershipChangeUseCase applyChange, ObjectMapper json) {
+    AccessCacheInvalidator(ApplyMembershipChangeUseCase applyChange, ObjectMapper json) {
         this.applyChange = applyChange;
         this.json = json;
     }

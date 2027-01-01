@@ -15,7 +15,7 @@ import com.minewaku.chatter.message.guild.api.view.ChannelView;
 import com.minewaku.chatter.message.guild.api.view.GuildView;
 import com.minewaku.chatter.message.presentation.realtime.session.RealtimeSession;
 import com.minewaku.chatter.message.presentation.realtime.session.SessionRegistry;
-import com.minewaku.chatter.message.presentation.realtime.socket.Frames;
+import com.minewaku.chatter.message.presentation.realtime.socket.FrameCodec;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
@@ -40,7 +40,7 @@ class RealtimeDispatcherTest {
     private final SessionRegistry registry = new SessionRegistry();
     private final GetGuildUseCase getGuild = mock(GetGuildUseCase.class);
     private final RealtimeDispatcher dispatcher =
-            new RealtimeDispatcher(registry, new Frames(json), json, getGuild);
+            new RealtimeDispatcher(registry, new FrameCodec(json), json, getGuild);
     private final AtomicInteger ids = new AtomicInteger();
 
     /** A ready session of {@code userId} in {@code guilds}; returns what it receives. */

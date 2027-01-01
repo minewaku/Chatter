@@ -6,7 +6,7 @@ import com.minewaku.chatter.message.presentation.realtime.RealtimeProperties;
 import com.minewaku.chatter.message.presentation.realtime.presence.PresenceTracker;
 import com.minewaku.chatter.message.presentation.realtime.session.RealtimeSession;
 import com.minewaku.chatter.message.presentation.realtime.session.SessionRegistry;
-import com.minewaku.chatter.message.presentation.realtime.socket.Frames.ClientFrame;
+import com.minewaku.chatter.message.presentation.realtime.socket.FrameCodec.ClientFrame;
 import com.minewaku.chatter.message.presentation.shared.security.AccessPrincipal;
 import java.time.Clock;
 import java.util.List;
@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
@@ -33,12 +34,13 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
  *
  * <p>The container calls the handler one frame at a time per socket, so a session's frames never race each other.
  */
+@Component
 public class RealtimeSocketHandler extends TextWebSocketHandler {
 
     private static final Logger log = LoggerFactory.getLogger(RealtimeSocketHandler.class);
 
     private final SessionRegistry registry;
-    private final Frames frames;
+    private final FrameCodec codec;
     private final JwtDecoder tokens;
     private final ListMyGuildsUseCase myGuilds;
     private final PresenceTracker presence;
@@ -48,14 +50,14 @@ public class RealtimeSocketHandler extends TextWebSocketHandler {
 
     public RealtimeSocketHandler(
             SessionRegistry registry,
-            Frames frames,
+            FrameCodec codec,
             JwtDecoder tokens,
             ListMyGuildsUseCase myGuilds,
             PresenceTracker presence,
             RealtimeProperties properties,
             Clock clock) {
         this.registry = registry;
-        this.frames = frames;
+        this.codec = codec;
         this.tokens = tokens;
         this.myGuilds = myGuilds;
         this.presence = presence;
@@ -73,7 +75,7 @@ public class RealtimeSocketHandler extends TextWebSocketHandler {
                 clock.instant());
         sessions.put(socket.getId(), session);
         registry.opened(session);
-        session.send(frames.hello(properties.heartbeatInterval().toMillis()));
+        session.send(codec.hello(properties.heartbeatInterval().toMillis()));
     }
 
     @Override
@@ -82,7 +84,7 @@ public class RealtimeSocketHandler extends TextWebSocketHandler {
         if (session == null) {
             return;
         }
-        Optional<ClientFrame> frame = frames.read(message.getPayload());
+        Optional<ClientFrame> frame = codec.read(message.getPayload());
         if (frame.isEmpty()) {
             session.close(CloseCodes.MALFORMED_FRAME);
             return;
@@ -95,7 +97,7 @@ public class RealtimeSocketHandler extends TextWebSocketHandler {
                     return;
                 }
                 session.heartbeat(clock.instant());
-                session.send(frames.heartbeatAck());
+                session.send(codec.heartbeatAck());
                 presence.alive(session);
             }
         }
@@ -125,7 +127,7 @@ public class RealtimeSocketHandler extends TextWebSocketHandler {
             return; // closed meanwhile
         }
         session.heartbeat(clock.instant()); // the heartbeat clock starts at READY
-        session.send(frames.ready(userId, guildIds.stream().sorted().toList()));
+        session.send(codec.ready(userId, guildIds.stream().sorted().toList()));
         presence.alive(session);
     }
 

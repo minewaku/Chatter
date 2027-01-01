@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -13,7 +14,8 @@ import tools.jackson.databind.ObjectMapper;
  * ids are strings. A dispatch payload arrives already serialized, from Kafka, and is inserted as is, so each event is
  * serialized once whatever the number of sessions it goes to.
  */
-public final class Frames {
+@Component
+public class FrameCodec {
 
     /** The ops a client may send. */
     public enum ClientOp {
@@ -28,7 +30,7 @@ public final class Frames {
 
     private final ObjectMapper json;
 
-    public Frames(ObjectMapper json) {
+    public FrameCodec(ObjectMapper json) {
         this.json = json;
     }
 
