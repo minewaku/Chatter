@@ -197,3 +197,11 @@ services/identity-access/email.txt
 
 # worktrees created by Claude Code
 .claude/worktrees/
+
+# personal notes
+*.local.md
+.notes/
+
+# memory limits for this machine (load tests)
+docker-compose.override.yml
+/services/run.sh
